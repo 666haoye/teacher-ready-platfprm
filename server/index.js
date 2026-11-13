@@ -4,10 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleMobileUpload } from './mobileUpload.js';
 import { handleAiProxy } from './aiProxy.js';
-
-try { process.loadEnvFile('.env.local'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+import { loadProjectEnv } from './env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// 密钥固定从项目根目录读取：不依赖启动时的工作目录，与 vite.config.js 的开发环境共用同一份加载逻辑
+loadProjectEnv(path.resolve(__dirname, '..'));
+
 const DIST = path.resolve(__dirname, '..', 'dist');
 const PORT = Number(process.env.DEPLOY_RUN_PORT) || 5000;
 

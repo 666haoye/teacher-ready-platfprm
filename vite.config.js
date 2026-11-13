@@ -1,9 +1,14 @@
 import { defineConfig, loadEnv } from 'vite';
 import { handleMobileUpload } from './server/mobileUpload.js';
 import { handleAiProxy } from './server/aiProxy.js';
+import { loadProjectEnv } from './server/env.js';
+
+// 项目根目录：显式传给 loadEnv/loadProjectEnv，避免换成其它工作目录启动时读不到 .env.local
+const PROJECT_ROOT = process.cwd();
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+  // 与 server/index.js 共用同一个加载器：优先 .env.local，其次 .env，进程环境变量最优先
+  const env = { ...loadEnv(mode, PROJECT_ROOT, ''), ...loadProjectEnv(PROJECT_ROOT) };
   return {
   base: './',
   plugins: [{
