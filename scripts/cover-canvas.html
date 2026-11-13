@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>cover extractor</title>
+  <style>
+    body { margin: 0; background: #fff; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="page"></canvas>
+  <script type="module">
+    // 一次性工具：把 PDF 第 1 页渲染到 canvas，供无头浏览器截图
+    import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs';
+
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
+
+    const params = new URLSearchParams(location.search);
+    const file = params.get('file');
+    const scale = Number(params.get('scale') ?? 1.6);
+    window.__status = 'loading';
+
+    try {
+      const doc = await pdfjs.getDocument({ url: file }).promise;
+      const page = await doc.getPage(1);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.querySelector('#page');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: context, viewport }).promise;
+      window.__status = 'done';
+      window.__size = { w: canvas.width, h: canvas.height };
+    } catch (error) {
+      window.__status = 'error: ' + (error?.message ?? String(error));
+    }
+  </script>
+</body>
+</html>

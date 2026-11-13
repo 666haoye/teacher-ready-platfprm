@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>模型生命周期巡检</title>
+<style>body{margin:0}#stage{width:960px;height:540px}</style><div id="stage"></div>
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import { Engine } from '/src/core/Engine.js';
+import { createRegistry } from '/src/core/ModelRegistry.js';
+window.auditResult = (async () => {
+  const check = (ok, message) => { if (!ok) throw new Error(message); };
+  const frames = new Set();
+  const raf = window.requestAnimationFrame.bind(window);
+  const caf = window.cancelAnimationFrame.bind(window);
+  window.requestAnimationFrame = callback => {
+    const id = raf(time => { frames.delete(id); callback(time); });
+    frames.add(id); return id;
+  };
+  window.cancelAnimationFrame = id => { frames.delete(id); caf(id); };
+  const stage = document.querySelector('#stage');
+  const registry = createRegistry();
+  const engine = new Engine(stage, registry);
+  let lost = false;
+  engine.renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; });
+  const ids = registry.definitions.filter(d => d.available).map(d => d.id);
+  const perModel = new Map();
+  const snapshots = [];
+  try {
+    for (let cycle = 0; cycle < 10; cycle++) {
+      for (const id of ids) {
+        const model = await engine.models.select(id);
+        engine.setView(model.definition.camera);
+        for (let frame = 0; frame < 120; frame++) model.update(1 / 120);
+        engine.renderNow();
+        const memory = { ...engine.renderer.info.memory };
+        if (cycle > 0) check(JSON.stringify(memory) === JSON.stringify(perModel.get(id)), id + ': GPU 资源增长');
+        perModel.set(id, memory);
+        check(stage.querySelectorAll('canvas').length === 1, 'Canvas 重复');
+        check(frames.size === 1, '动画帧循环数量异常');
+      }
+      snapshots.push({ ...engine.renderer.info.memory });
+    }
+    check(snapshots.slice(1).every(s => s.geometries === snapshots[0].geometries && s.textures === snapshots[0].textures), '循环切换 GPU 资源数量增长');
+    const sizes = [[1024, 768], [1600, 900], [540, 960]];
+    for (const id of ids) {
+      const model = await engine.models.select(id);
+      engine.setView(model.definition.camera);
+      const defaults = Object.fromEntries(model.definition.parameters.map(p => [p.key, p.default]));
+      for (const edge of ['min', 'max']) {
+        const params = Object.fromEntries(model.definition.parameters.map(p => [p.key, p[edge] ?? p.default]));
+        model.reset(params);
+        for (let frame = 0; frame < 720; frame++) {
+          model.update(1 / 120);
+          if (frame % 120 === 0) engine.renderNow();
+        }
+      }
+      model.reset(defaults);
+      stage.style.width = '1024px'; stage.style.height = '768px'; engine.resize();
+      for (let i = 0; i < 60; i++) model.update(1 / 120);
+      engine.renderNow();
+      window.auditCapture = id;
+      while (window.auditCapture) await new Promise(resolve => setTimeout(resolve, 25));
+      for (const [width, height] of sizes) {
+        stage.style.width = width + 'px'; stage.style.height = height + 'px';
+        await new Promise(resolve => setTimeout(resolve, 80));
+        const actual = engine.renderer.getSize(new THREE.Vector2());
+        check(actual.x === width && actual.y === height, 'ResizeObserver 未更新 Canvas');
+        check(Math.abs(engine.camera.aspect - width / height) < 1e-9, '相机比例错误');
+      }
+    }
+    check(!lost, 'WebGL 上下文丢失');
+    return { models: ids.length, switches: ids.length * 11, cycles: snapshots, viewportChecks: ids.length * 3, extremeRuns: ids.length * 2, contextLost: lost };
+  } finally {
+    engine.dispose();
+    check(frames.size === 0, '退出后仍有动画帧');
+    check(!stage.querySelector('canvas'), '退出后 Canvas 残留');
+    check(engine.models.current === null && engine.resources.size === 0, '退出后资源未释放');
+    window.requestAnimationFrame = raf;
+    window.cancelAnimationFrame = caf;
+  }
+})();
+</script></html>

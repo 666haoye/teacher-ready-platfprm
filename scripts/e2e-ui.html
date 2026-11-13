@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>UI 端到端自检</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <style>
+      body { margin: 0; font-family: ui-sans-serif, system-ui; }
+      #report { margin: 12px; padding: 12px; background: #0f172a; color: #e2e8f0; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <pre id="e2e-result">RUNNING</pre>
+    <script type="module">
+      import { Chart } from 'chart.js';
+      import { App } from '/src/app/App.js';
+      import { composeSceneImage } from '/src/utils/capture.js';
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const waitFor = async (probe, timeout = 8000) => {
+        const started = performance.now();
+        while (performance.now() - started < timeout) {
+          if (probe()) return true;
+          await sleep(80);
+        }
+        return false;
+      };
+
+      const report = { ok: false, problems: [], steps: [] };
+      const flush = () => {
+        const el = document.querySelector('#e2e-result');
+        if (el) el.textContent = JSON.stringify(report, null, 2);
+      };
+      const note = (step, detail) => {
+        report.steps.push(`${step}${detail ? ` → ${detail}` : ''}`);
+        flush();
+      };
+      window.__report = report;
+
+      async function run() {
+        const app = new App(document.querySelector('#app'));
+        window.__app = app;
+
+        // ① 首页：六张教材卡 + 模型库入口
+        const homeActive = document.querySelector('#home-view').classList.contains('is-active');
+        const bookCards = document.querySelectorAll('.book-card');
+        const libraryEntry = document.querySelector('[data-open-library]');
+        if (!homeActive) report.problems.push('首页未激活');
+        if (bookCards.length !== 6) report.problems.push(`教材卡应为 6 张，实际 ${bookCards.length}`);
+        if (!libraryEntry) report.problems.push('首页缺少模型库入口');
+        if (app.engine) report.problems.push('停留在首页时不应创建 WebGL 引擎');
+        note('首页', `${bookCards.length} 张教材卡 · 模型库入口=${!!libraryEntry} · 引擎懒加载=${app.engine === null}`);
+
+        // ② 进入模型库：按学科领域分区
+        libraryEntry?.click();
+        await sleep(200);
+        const domainChips = [...document.querySelectorAll('.domain-chip')];
+        const tiles = [...document.querySelectorAll('.model-tile')];
+        const domainNames = domainChips.map((chip) => chip.dataset.domain);
+        if (!['mechanics', 'thermodynamics', 'optics', 'electromagnetism'].every((id) => domainNames.includes(id))) {
+          report.problems.push(`领域标签不全：${domainNames.join(',')}`);
+        }
+        if (tiles.length < 20) report.problems.push(`力学领域模型过少：${tiles.length}`);
+        // 切到电学领域：应出现 6 张卡片
+        document.querySelector('[data-domain="electromagnetism"]')?.click();
+        await sleep(200);
+        const electricTiles = document.querySelectorAll('.model-tile').length;
+        if (electricTiles < 6) report.problems.push(`电学领域模型过少：${electricTiles}`);
+        document.querySelector('[data-domain="mechanics"]')?.click();
+        await sleep(200);
+        const mechTiles = [...document.querySelectorAll('.model-tile')];
+        note('模型库', `${domainChips.length} 个领域 · 力学 ${mechTiles.length} 张 · 电学 ${electricTiles} 张`);
+
+        // ③ 点击卡片进入沙盒
+        const target = mechTiles.find((tile) => tile.dataset.modelId === 'selective-1-ch2-3') ?? mechTiles[0];
+        target.click();
+        const entered = await waitFor(() => document.querySelector('#sandbox-view').classList.contains('is-active') && app.activeModel);
+        if (!entered) report.problems.push('点击卡片后未进入沙盒');
+        await sleep(400);
+        if (!app.engine) report.problems.push('沙盒视图缺少 WebGL 引擎');
+        if (!location.search.includes('model=selective-1-ch2-3')) report.problems.push(`URL 未同步模型参数：${location.search}`);
+        if (!document.querySelector('#home-view').classList.contains('is-active')) note('首页已切换', '正确');
+        note('进入沙盒', location.search);
+
+        // ④ 面板 / 图表
+        const params = document.querySelectorAll('[data-parameter]').length;
+        const sliders = document.querySelectorAll('.parameter-slider').length;
+        const options = document.querySelectorAll('[data-view-option]').length;
+        const charts = document.querySelectorAll('#chart-body canvas').length;
+        if (params !== 5) report.problems.push(`单摆参数应为 5，实际 ${params}`);
+        if (sliders !== params) report.problems.push(`滑块数量与参数不一致：${sliders}/${params}`);
+        if (charts !== 2) report.problems.push(`单摆图表应为 2，实际 ${charts}`);
+        note('参数面板', `${params} 参数 / ${sliders} 滑块 / ${options} 显示开关`);
+        note('图表', `${charts} 张 · Chart 实例 ${Chart.instances ? Object.keys(Chart.instances).length : 'n/a'}`);
+
+        // ⑤ 曲线采样：headless 下 document.hidden 恒为 true，时钟会自暂停，
+        // 因此直接驱动模型步进 + 观测刷新，绕开可见性保护。
+        const before = app.chartPanel.samplers.map((sampler) => sampler.pointCount);
+        for (let i = 0; i < 180; i++) {
+          app.activeModel.update(1 / 120);
+          if (i % 6 === 0) app.renderObservations();
+        }
+        const after = app.chartPanel.samplers.map((sampler) => sampler.pointCount);
+        if (!after.some((count, index) => count > (before[index] ?? 0))) {
+          report.problems.push(`曲线未增长：${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+        }
+        note('曲线采样', `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+
+        // ⑥ 3D 画面确实绘制了内容（用于验证截图不会黑屏）
+        const glCanvas = app.engine.renderer.domElement;
+        const probe = document.createElement('canvas');
+        probe.width = 220;
+        probe.height = 160;
+        const context = probe.getContext('2d');
+        context.drawImage(glCanvas, 0, 0, probe.width, probe.height);
+        const pixels = context.getImageData(0, 0, probe.width, probe.height).data;
+        let opaque = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 8) opaque++;
+        if (opaque < 800) report.problems.push(`WebGL 画面像素过少（${opaque}），截图会接近空白`);
+        note('WebGL 缓冲区', `${opaque} 个不透明像素`);
+
+        // ⑦ 导出 PNG
+        const blob = await composeSceneImage({
+          glCanvas,
+          charts: app.chartPanel.charts.map((chart, index) => ({
+            canvas: chart.canvas,
+            title: app.activeDefinition.charts[index]?.title ?? '',
+          })),
+          title: app.activeDefinition.name,
+          subtitle: app.activeDefinition.summary,
+          meta: ['必修第二册 · 第 2 章 机械振动', '摆长 L 1 m'],
+          accent: app.homeView.accentFor(app.activeDefinition.id),
+        });
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+        if (!isPng) report.problems.push('导出文件不是合法 PNG');
+        if (bytes.length < 40000) report.problems.push(`导出图片过小：${bytes.length} 字节`);
+        report.export = { bytes: bytes.length, png: isPng };
+        note('导出 PNG', `${(bytes.length / 1024).toFixed(1)} kB · PNG 签名=${isPng}`);
+
+        // ⑧ 专注模式
+        document.querySelector('#focus-button').click();
+        await sleep(380);
+        const focused = document.body.classList.contains('focus-mode');
+        const sidebarDisplay = getComputedStyle(document.querySelector('.sidebar')).display;
+        const inspectorDisplay = getComputedStyle(document.querySelector('.inspector')).display;
+        const playbarBox = document.querySelector('.playback-bar').getBoundingClientRect();
+        if (!focused) report.problems.push('点击专注模式后 body 未加 focus-mode');
+        if (sidebarDisplay !== 'none') report.problems.push(`专注模式侧栏未隐藏：${sidebarDisplay}`);
+        if (inspectorDisplay !== 'none') report.problems.push(`专注模式参数栏未隐藏：${inspectorDisplay}`);
+        if (playbarBox.width < 300) report.problems.push('专注模式播放条尺寸异常');
+        report.focus = { sidebarDisplay, inspectorDisplay, playbarWidth: Math.round(playbarBox.width), playbarFixed: getComputedStyle(document.querySelector('.playback-bar')).position };
+        note('专注模式', `侧栏 ${sidebarDisplay} · 参数栏 ${inspectorDisplay} · 播放条 ${Math.round(playbarBox.width)}px`);
+        document.querySelector('#focus-exit').click();
+        await sleep(320);
+        if (document.body.classList.contains('focus-mode')) report.problems.push('退出专注按钮无效');
+
+        // ⑨ 切换模型时的图表销毁
+        const createdBefore = app.chartPanel.constructor.created;
+        await app.openModel('horizontal-projectile');
+        await sleep(500);
+        const live = app.chartPanel.constructor.live;
+        const canvases = document.querySelectorAll('#chart-body canvas').length;
+        if (live !== canvases) report.problems.push(`图表实例泄漏：live=${live} canvas=${canvases}`);
+        note('切换模型', `live=${live} canvas=${canvases} created=${app.chartPanel.constructor.created}`);
+        if (app.chartPanel.constructor.created <= createdBefore) report.problems.push('切换模型后图表未重建');
+
+        // ⑩ 返回首页
+        document.querySelector('.crumb-link').click();
+        await waitFor(() => document.querySelector('#home-view').classList.contains('is-active'));
+        await sleep(320);
+        if (location.search) report.problems.push(`返回首页后 URL 未清空：${location.search}`);
+        if (app.engine.active !== false) report.problems.push('停在首页时渲染循环未停');
+        note('返回首页', `search="${location.search}" · 渲染=${app.engine.active}`);
+
+        report.ok = report.problems.length === 0;
+        return app;
+      }
+
+      run()
+        .then((app) => {
+          document.querySelector('#e2e-result').textContent = JSON.stringify(report, null, 2);
+          if (!report.ok) console.error('E2E FAILED', report.problems);
+          window.__done = true;
+          void app;
+        })
+        .catch((error) => {
+          report.problems.push(`异常：${error?.message ?? error}`);
+          report.ok = false;
+          document.querySelector('#e2e-result').textContent = JSON.stringify(report, null, 2);
+          window.__done = true;
+        });
+    </script>
+  </body>
+</html>

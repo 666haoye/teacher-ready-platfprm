@@ -1,0 +1,30 @@
+{
+  "name": "high-school-physics-sandbox",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "preview": "vite preview",
+    "schema": "node scripts/export-agent-schema.mjs",
+    "verify": "node scripts/verify-models.mjs",
+    "audit:models": "node scripts/audit-models.mjs",
+    "audit:browser": "node scripts/audit-browser.mjs",
+    "verify:api": "node scripts/verify-api.mjs",
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "covers": "node scripts/extract-covers.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "cannon-es": "^0.20.0",
+    "chart.js": "^4.5.1",
+    "cropperjs": "1.6.2",
+    "qrcode": "^1.5.4",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.12"
+  }
+}

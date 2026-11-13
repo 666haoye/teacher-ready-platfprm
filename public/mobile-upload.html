@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>手机上传 · 物理沙盒</title>
+  <link rel="stylesheet" href="/vendor/cropperjs/cropper.min.css">
+  <link rel="stylesheet" href="/mobile-upload.css">
+</head>
+<body>
+  <main class="card">
+    <p class="brand">✦ PHYSICS · AI LAB</p>
+    <h1>拍摄物理题目</h1>
+    <p class="description">拍照或从相册选择题目，上传后电脑将自动生成演示。</p>
+    <p class="tip">请使用微信扫一扫扫描电脑屏幕上的二维码，也可以使用手机浏览器扫码。</p>
+    <p id="wechat-hint" class="tip" hidden>当前正在微信中打开，可以直接拍摄或选择照片上传。</p>
+    <div class="choices">
+      <label class="choice primary">拍摄物理题目<input id="camera" type="file" accept="image/*" capture="environment"></label>
+      <label class="choice">从相册选择<input id="album" type="file" accept="image/*"></label>
+    </div>
+    <section id="crop-area" class="crop-workspace" hidden aria-label="裁剪题目图片">
+      <div class="workspace-toolbar" aria-label="图片工具">
+        <button id="rotate" class="icon-button" type="button" aria-label="顺时针旋转90度" title="旋转90°"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 1-2.34-5.66L20 8.7"/></svg></button>
+        <button id="crop-cancel" class="icon-button danger" type="button" aria-label="重新选择图片" title="重新选择"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      </div>
+      <p class="workspace-hint" id="workspace-hint">拖动框内移动，拖动八个控制点调整；双指缩放图片。</p>
+      <div class="crop-image" id="crop-editor"><img id="crop-image" alt="裁剪原始照片"></div>
+      <div class="crop-result" id="crop-result" hidden><img id="crop-result-image" alt="最终裁剪结果"></div>
+      <div class="workspace-footer">
+        <button id="crop-confirm" class="secondary-action" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>预览结果</span></button>
+        <button id="recrop" class="secondary-action" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8M3 3v5h5"/></svg><span>返回编辑</span></button>
+        <button id="upload" type="button" disabled>确认上传</button>
+      </div>
+    </section>
+    <p class="tip">支持 JPEG、PNG、WebP，原图不超过 30 MB，裁剪后不超过 10 MB。请保持题目完整清晰。</p>
+    <progress max="100" value="0" hidden></progress><p id="upload-count">本次已上传 0 道题</p><div id="thumbnails" aria-label="已上传题目缩略图"></div><button id="next" type="button" hidden>继续添加下一道题</button><button id="reuse" type="button" hidden>继续裁剪这张照片</button><button id="finish" type="button">结束本次上传</button>
+    <p id="status" role="status" aria-live="polite">正在连接电脑…</p>
+    <button id="reconnect" type="button" hidden>重新连接</button>
+  </main>
+  <script src="/vendor/cropperjs/cropper.min.js"></script>
+  <script type="module" src="/mobile-upload.js"></script>
+</body>
+</html>

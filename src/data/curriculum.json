@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "books": [
+    { "id": "compulsory-1", "label": "必修第一册", "chapters": [{ "id": 1, "title": "运动的描述" }, { "id": 2, "title": "匀变速直线运动的研究" }, { "id": 3, "title": "相互作用——力" }, { "id": 4, "title": "运动和力的关系" }] },
+    { "id": "compulsory-2", "label": "必修第二册", "chapters": [{ "id": 5, "title": "抛体运动" }, { "id": 6, "title": "圆周运动" }, { "id": 7, "title": "万有引力与宇宙航行" }, { "id": 8, "title": "机械能守恒定律" }] },
+    { "id": "compulsory-3", "label": "必修第三册", "chapters": [{ "id": 9, "title": "静电场及其应用" }, { "id": 10, "title": "静电场中的能量" }, { "id": 11, "title": "电路及其应用" }, { "id": 12, "title": "电能　能量守恒定律" }, { "id": 13, "title": "电磁感应与电磁波初步" }] },
+    { "id": "selective-1", "label": "选择性必修第一册", "chapters": [{ "id": 1, "title": "动量守恒定律" }, { "id": 2, "title": "机械振动" }, { "id": 3, "title": "机械波" }, { "id": 4, "title": "光" }] },
+    { "id": "selective-2", "label": "选择性必修第二册", "chapters": [{ "id": 1, "title": "安培力与洛伦兹力" }, { "id": 2, "title": "电磁感应" }, { "id": 3, "title": "交变电流" }, { "id": 4, "title": "电磁振荡与电磁波" }, { "id": 5, "title": "传感器" }] },
+    { "id": "selective-3", "label": "选择性必修第三册", "chapters": [{ "id": 1, "title": "分子动理论" }, { "id": 2, "title": "气体、固体和液体" }, { "id": 3, "title": "热力学定律" }, { "id": 4, "title": "原子结构和波粒二象性" }, { "id": 5, "title": "原子核" }] }
+  ]
+}

@@ -1,0 +1,26 @@
+node_modules/
+dist/
+.vite/
+*.log
+
+# 环境变量：只提交模板，其余一律忽略
+.env
+.env.*
+!.env.example
+
+.preview
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+coverage/
+.vercel/
+
+audit-artifacts/
+
+# 历史本地资料与工具产物（不随仓库发布，防止误加）
+.workbuddy/
+start-demo.bat
+平抛运动演示/
+教材资料/
+解析结果/
+（2025年更新）高中物理1 必修第一册 配人教版-教学课件/
