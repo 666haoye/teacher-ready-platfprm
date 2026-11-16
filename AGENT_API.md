@@ -283,27 +283,71 @@ try {
 
 | modelId | 名称 | 教材章节 | 参数（默认值） | 预设 |
 | --- | --- | --- | --- | --- |
+| `compulsory-1-ch1-1` | 质点与参考系 | 必修第一册 · 第 1 章 运动的描述 | frameSpeed=8 m/s、objectSpeed=12 m/s、objectAccel=0 m/s²、duration=8 s | 3 |
+| `compulsory-1-ch1-2` | 打点计时器测速与测加速度 | 必修第一册 · 第 1 章 运动的描述 | frequency=50 Hz、acceleration=2 m/s²、initialSpeed=0.5 m/s、dotCount=30 1 | 3 |
+| `compulsory-1-ch1-3` | 频闪照片与匀变速判据 | 必修第一册 · 第 1 章 运动的描述 | strobeInterval=0.1 s、acceleration=2 m/s²、initialSpeed=1 m/s、frameCount=30 1 | 3 |
+| `compulsory-1-ch2-1` | 小车在重物牵引下的匀加速 | 必修第一册 · 第 2 章 匀变速直线运动的研究 | cartMass=1 kg、hangingMass=0.2 kg、friction=0 1、gravity=9.8 m/s² | 3 |
 | `compulsory-1-ch2-2` | 自由落体 / 牛顿管 | 必修第一册 · 第 2 章 匀变速直线运动的研究 | air=false、featherTerminal=1.2 m/s、height=1.8 m、gravity=9.8 m/s²、strobeInterval=0.08 s | 3 |
+| `compulsory-1-ch2-3` | 伽利略斜面实验与 x∝t² | 必修第一册 · 第 2 章 匀变速直线运动的研究 | angle=15 °、distanceMarks=4 m、gravity=9.8 m/s²、friction=0 1 | 3 |
+| `compulsory-1-ch3-1` | 弹簧弹力与形变量（胡克定律） | 必修第一册 · 第 3 章 相互作用——力 | stiffness=25 N/m、amplitude=0.3 m、mass=1 kg、gravity=9.8 m/s² | 3 |
 | `compulsory-1-ch3-2` | 摩擦力（静摩擦→滑动摩擦） | 必修第一册 · 第 3 章 相互作用——力 | mass=4 kg、staticFriction=0.5、kineticFriction=0.35、pullRate=6 N/s、pullMax=40 N、boardLength=3 m、gravity=9.8 m/s² | 3 |
+| `compulsory-1-ch3-3` | 力的合成与分解（提水桶 / 吊灯） | 必修第一册 · 第 3 章 相互作用——力 | force=50 N、angle=90 °、mass=5 kg、gravity=9.8 m/s² | 3 |
 | `inclined-plane` | 斜面受力与滑动 | 必修第一册 · 第 3 章 相互作用——力 | mass=2 kg、angle=30 °、staticFriction=0.4、kineticFriction=0.3、gravity=9.8 m/s²、strobeInterval=0.15 s | 1 |
+| `compulsory-1-ch3-5` | 共点力的平衡与拉密定理 | 必修第一册 · 第 3 章 相互作用——力 | weight=40 N、angleA=30 °、angleB=50 °、rotation=0 °、gravity=9.8 m/s² | 3 |
+| `compulsory-1-ch3-6` | 作用力与反作用力（牛顿第三定律） | 必修第一册 · 第 3 章 相互作用——力 | force=30 N、massA=2 kg、massB=4 kg、friction=0.1 1、gravity=9.8 m/s² | 3 |
+| `compulsory-1-ch4-1` | 伽利略理想斜面实验与惯性 | 必修第一册 · 第 4 章 运动和力的关系 | height=3 m、angle1=30 °、angle2=30 °、friction=0 1、gravity=9.8 m/s² | 3 |
+| `compulsory-1-ch4-2` | 探究加速度与力、质量的关系 | 必修第一册 · 第 4 章 运动和力的关系 | force=10 N、mass=2 kg、friction=0.1 1、gravity=9.8 m/s²、mode=0 0/1 | 3 |
+| `compulsory-1-ch4-3` | 冰壶在冰面滑行与刹车距离 | 必修第一册 · 第 4 章 运动和力的关系 | speed=8 m/s、friction=0.03 1、mass=20 kg、gravity=9.8 m/s² | 3 |
+| `compulsory-1-ch4-4` | 滑雪者沿山坡下滑与终端速度 | 必修第一册 · 第 4 章 运动和力的关系 | angle=25 °、friction=0.1 1、mass=60 kg、drag=0.05 kg/m、gravity=9.8 m/s² | 3 |
 | `compulsory-1-ch4-5` | 电梯中的超重与失重 | 必修第一册 · 第 4 章 运动和力的关系 | mass=60 kg、accel=1.5 m/s²、motion=up、travelHeight=8 m、gravity=9.8 m/s² | 3 |
+| `compulsory-1-ch4-6` | 蹦极、火箭发射与完全失重 | 必修第一册 · 第 4 章 运动和力的关系 | mass=60 kg、ropeLength=20 m、stiffness=100 N/m、gravity=9.8 m/s²、height=50 m | 3 |
 | `block-on-board` | 滑块—木板模型 | 必修第一册 · 第 4 章 运动和力的关系 | massBlock=1 kg、massBoard=2 kg、initialSpeed=4 m/s、friction=0.3、groundFriction=0.05、gravity=9.8 m/s² | 4 |
 | `compulsory-1-ch4-7` | 水平传送带 | 必修第一册 · 第 4 章 运动和力的关系 | mass=2 kg、beltSpeed=3 m/s、initialSpeed=0 m/s、friction=0.2、gravity=9.8 m/s² | 4 |
+| `compulsory-2-ch5-1` | 曲线运动的速度方向 | 必修第二册 · 第 5 章 抛体运动 | radius=3 m、speed=6 m/s、tangentialAccel=0 m/s²、startAngle=0 ° | 3 |
+| `compulsory-2-ch5-2` | 蜡块在玻璃管中的运动合成 | 必修第二册 · 第 5 章 抛体运动 | tubeSpeed=1 m/s、riseSpeed=0.8 m/s、tubeLength=4 m、tubeHeight=2 m | 3 |
 | `horizontal-projectile` | 平抛运动 | 必修第二册 · 第 5 章 抛体运动 | height=10 m、speedA=5 m/s、speedB=0 m/s、gravity=9.8 m/s²、strobeInterval=0.1 s | 2 |
 | `compulsory-2-ch5-4` | 斜抛运动 | 必修第二册 · 第 5 章 抛体运动 | v0=20 m/s、angle=45 °、height=0 m、gravity=9.8 m/s²、strobeInterval=0.1 s | 3 |
+| `compulsory-2-ch5-5` | 跳水运动员的斜抛轨迹 | 必修第二册 · 第 5 章 抛体运动 | initialSpeed=6 m/s、launchAngle=45 °、platformHeight=10 m、gravity=9.8 m/s² | 3 |
+| `compulsory-2-ch6-1` | 皮带与齿轮传动的角速度关系 | 必修第二册 · 第 6 章 圆周运动 | radiusA=0.3 m、radiusB=0.6 m、omegaA=6 rad/s、mode=0 0/1 | 3 |
+| `compulsory-2-ch6-2` | 绳拴沙袋在竖直面内转动 | 必修第二册 · 第 6 章 圆周运动 | length=1.2 m、mass=0.5 kg、angularSpeed=4 rad/s、gravity=9.8 m/s² | 3 |
 | `compulsory-2-ch6-3` | 圆锥摆 | 必修第二册 · 第 6 章 圆周运动 | length=1.2 m、angle=40 °、mass=0.2 kg、gravity=9.8 m/s² | 3 |
-| `compulsory-2-ch6-5` | 火车转弯（内外轨高度差） | 必修第二册 · 第 6 章 圆周运动 | speed=30 m/s、radius=200 m、banking=10 °、friction=0.35、mass=40000 kg、gravity=9.8 m/s² | 3 |
+| `compulsory-2-ch6-4` | 飞椅转盘的绳角与张力 | 必修第二册 · 第 6 章 圆周运动 | pivotRadius=1 m、ropeLength=2 m、angularSpeed=2 rad/s、mass=60 kg、gravity=9.8 m/s² | 3 |
+| `compulsory-2-ch6-5` | 火车转弯（内外轨高度差） | 必修第二册 · 第 6 章 圆周运动 | speed=30 m/s、radius=200 m、banking=10 °、mass=40000 kg、gravity=9.8 m/s² | 3 |
 | `compulsory-2-ch6-6` | 汽车过拱形桥 | 必修第二册 · 第 6 章 圆周运动 | radius=10 m、speed=9 m/s、mass=1200 kg、gravity=9.8 m/s²、concave=false | 4 |
+| `compulsory-2-ch6-8` | 离心运动与静摩擦临界 | 必修第二册 · 第 6 章 圆周运动 | radius=0.8 m、angularSpeed=6 rad/s、friction=0.3 1、mass=1 kg、gravity=9.8 m/s² | 3 |
+| `compulsory-2-ch6-9` | 汽车水平路面转弯与侧滑 | 必修第二册 · 第 6 章 圆周运动 | speed=15 m/s、radius=50 m、friction=0.6 1、mass=1200 kg、gravity=9.8 m/s² | 3 |
+| `compulsory-2-ch6-10` | 航天器中的完全失重 | 必修第二册 · 第 6 章 圆周运动 | altitude=400000 m、earthRadius=6370000 m、surfaceGravity=9.8 m/s²、mass=1000 kg | 3 |
 | `compulsory-2-ch7-1` | 开普勒行星运动三定律 | 必修第二册 · 第 7 章 万有引力与宇宙航行 | semiMajor=1 AU、eccentricity=0.55、mass=1 太阳质量 | 4 |
+| `compulsory-2-ch7-2` | 月地检验与平方反比律 | 必修第二册 · 第 7 章 万有引力与宇宙航行 | distanceRatio=60 1、surfaceGravity=9.8 m/s²、moonPeriodDays=27.3 d、earthRadius=6370000 m | 3 |
+| `compulsory-2-ch7-3` | 牛顿大炮与宇宙速度 | 必修第二册 · 第 7 章 万有引力与宇宙航行 | launchSpeed=7.9 km/s、earthRadius=6370000 m、surfaceGravity=9.8 m/s²、mountainHeight=100000 m、mass=100 kg | 3 |
+| `compulsory-2-ch7-4` | 人造卫星与同步卫星 | 必修第二册 · 第 7 章 万有引力与宇宙航行 | periodHours=24 h、earthRadius=6370000 m、surfaceGravity=9.8 m/s²、mass=2000 kg | 3 |
+| `compulsory-2-ch7-5` | 椭圆轨道上的速率变化 | 必修第二册 · 第 7 章 万有引力与宇宙航行 | semiMajor=10 10⁶ m、eccentricity=0.5 1、gravitationalParameter=3.986 10¹⁴ m³/s²、mass=1000 kg | 3 |
+| `compulsory-2-ch8-1` | 推箱子做功与机械效率 | 必修第二册 · 第 8 章 机械能守恒定律 | force=80 N、angle=30 °、friction=0.2 1、mass=10 kg | 3 |
+| `compulsory-2-ch8-2` | 汽车爬坡与额定功率 | 必修第二册 · 第 8 章 机械能守恒定律 | power=60000 W、slopeAngle=10 °、mass=1500 kg、friction=0.05 1 | 3 |
+| `compulsory-2-ch8-3` | 重力做功与路径无关 | 必修第二册 · 第 8 章 机械能守恒定律 | height=5 m、pathLength=12 m、friction=0.1 1、mass=2 kg | 3 |
+| `compulsory-2-ch8-4` | 子弹射穿木板与能量损失 | 必修第二册 · 第 8 章 机械能守恒定律 | bulletMass=0.02 kg、blockMass=1 kg、speed=400 m/s、resistance=2000 N、thickness=0.1 m | 3 |
+| `compulsory-2-ch8-5` | 任意形状轨道上的机械能守恒 | 必修第二册 · 第 8 章 机械能守恒定律 | height=4 m、friction=0 1、shape=0 0/1/2、mass=2 kg | 3 |
 | `compulsory-2-ch8-6` | 气垫导轨验证机械能守恒 | 必修第二册 · 第 8 章 机械能守恒定律 | angle=12 °、mass=0.5 kg、start=2.2 m、gravity=9.8 m/s² | 4 |
+| `compulsory-2-ch8-7` | 自由落体验证机械能守恒 | 必修第二册 · 第 8 章 机械能守恒定律 | height=20 m、mass=2 kg、gravity=9.8 m/s²、drag=0 1/s | 3 |
 | `selective-1-ch1-1` | 两球对心碰撞 | 选择性必修第一册 · 第 1 章 动量守恒定律 | massA=1 kg、massB=1 kg、speedA=4 m/s、speedB=0 m/s、restitution=1 | 4 |
+| `selective-1-ch1-2` | 台球的二维斜碰 | 选择性必修第一册 · 第 1 章 动量守恒定律 | speed=4 m/s、impactParam=0.5 1、restitution=1 1、ballRadius=0.05 m | 3 |
 | `selective-1-ch1-3` | 弹性碰撞与非弹性碰撞 | 选择性必修第一册 · 第 1 章 动量守恒定律 | massA=2 kg、massB=1 kg、speedA=4 m/s、speedB=0 m/s、restitution=1、trackLength=8 m | 4 |
+| `selective-1-ch1-4` | 火箭炸裂与质心运动 | 选择性必修第一册 · 第 1 章 动量守恒定律 | totalMass=100 kg、massRatio=0.4 1、initialSpeed=50 m/s、explosionEnergy=20000 J | 3 |
 | `selective-1-ch1-5` | 反冲现象（火箭） | 选择性必修第一册 · 第 1 章 动量守恒定律 | totalMass=0.3 kg、fuelMass=0.1 kg、exhaustSpeed=40 m/s、burnRate=0.1 kg/s、gravity=9.8 m/s² | 3 |
+| `selective-1-ch1-6` | 验证动量守恒实验 | 选择性必修第一册 · 第 1 章 动量守恒定律 | massA=1 kg、massB=2 kg、speedA=4 m/s、speedB=0 m/s、restitution=1 1 | 3 |
 | `spring-oscillator` | 水平弹簧振子 | 选择性必修第一册 · 第 2 章 机械振动 | mass=1 kg、stiffness=10 N/m、initialDisplacement=1 m、initialVelocity=0 m/s、strobeInterval=0.1 s | 3 |
+| `selective-1-ch2-2` | 竖直弹簧振子 | 选择性必修第一册 · 第 2 章 机械振动 | stiffness=50 N/m、mass=1 kg、amplitude=0.2 m、gravity=9.8 m/s² | 3 |
 | `selective-1-ch2-3` | 单摆 | 选择性必修第一册 · 第 2 章 机械振动 | length=1 m、gravity=9.8 m/s²、initialAngle=12 °、mass=0.2 kg、strobeInterval=0.1 s | 4 |
+| `selective-1-ch2-4` | 沙摆与墨汁摆动图样 | 选择性必修第一册 · 第 2 章 机械振动 | length=1 m、amplitude=0.2 m、paperSpeed=0.5 m/s、gravity=9.8 m/s² | 3 |
+| `selective-1-ch2-5` | 用单摆测重力加速度 | 选择性必修第一册 · 第 2 章 机械振动 | length=1 m、cycles=20 1、timingError=0.2 s、gravity=9.8 m/s² | 3 |
 | `selective-1-ch2-6` | 阻尼振动 | 选择性必修第一册 · 第 2 章 机械振动 | mass=1 kg、springConstant=20 N/m、damping=0.4 N·s/m、initialAmplitude=0.6 m | 3 |
+| `selective-1-ch2-7` | 受迫振动与稳态振幅 | 选择性必修第一册 · 第 2 章 机械振动 | driveFrequency=2 Hz、damping=0.5 1/s、driveAmplitude=1 N/kg、mass=1 kg、stiffness=40 N/m | 3 |
 | `selective-1-ch2-8` | 共振 | 选择性必修第一册 · 第 2 章 机械振动 | driverLength=0.6 m、detune=0 %、damping=0.12 1/s、driveAmplitude=0.02 m、gravity=9.8 m/s² | 3 |
+| `selective-1-ch2-9` | 共振的应用与防止 | 选择性必修第一册 · 第 2 章 机械振动 | naturalFrequency=5 Hz、damping=0.2 1/s、driveFrequency=5 Hz、driveAmplitude=1 N/kg | 3 |
 | `selective-1-ch3-1` | 绳波的形成与传播 | 选择性必修第一册 · 第 3 章 机械波 | tension=0.5 N、linearDensity=0.125 kg/m、frequency=1 Hz、amplitude=0.12 m、stringLength=4 m | 3 |
+| `selective-1-ch3-2` | 水波与水面纸屑 | 选择性必修第一册 · 第 3 章 机械波 | amplitude=0.3 m、wavelength=2 m、frequency=1 Hz、probeX=2 m | 3 |
+| `selective-1-ch3-3` | 波的衍射与缝宽条件 | 选择性必修第一册 · 第 3 章 机械波 | slitWidth=1 m、wavelength=1 m、screenDistance=5 m、angle=0 ° | 3 |
+| `selective-1-ch3-4` | 波的干涉与加强减弱条件 | 选择性必修第一册 · 第 3 章 机械波 | wavelength=1 m、sourceSeparation=2 m、probeX=1 m、screenDistance=5 m | 3 |
 | `selective-1-ch3-5` | 多普勒效应 | 选择性必修第一册 · 第 3 章 机械波 | sourceSpeed=2 m/s、waveSpeed=4 m/s、emitFrequency=2 Hz | 3 |
 | `compulsory-3-ch9-2` | 库仑定律与电场叠加 | 必修第三册 · 第 9 章 静电场及其应用 | q1=1.5 μC、q2=1.5 μC、mode=like、separation=0.5 m、mass=200 g | 3 |
 | `compulsory-3-ch10-5` | 带电粒子在平行板间的偏转 | 必修第三册 · 第 10 章 静电场中的能量 | particle=electron、voltage=60 V、gap=20 mm、length=50 mm、v0=10 ×10⁶ m/s | 3 |
@@ -317,6 +361,21 @@ try {
 | `selective-1-ch4-1` | 光的折射与全反射 | 选择性必修第一册 · 第 4 章 光 | index1=1.5、index2=1 | 4 |
 | `selective-1-ch4-3` | 双缝干涉 | 选择性必修第一册 · 第 4 章 光 | wavelength=550 nm、slitSeparation=0.2 mm、screenDistance=1 m、screenWidth=40 mm | 4 |
 | `selective-3-ch4-2` | 光电效应 | 选择性必修第三册 · 第 4 章 原子结构和波粒二象性 | workFunction=2.29 eV、relativeIntensity=5 | 4 |
+| `incline-projectile` | 斜面平抛与类平抛几何 | 必修第二册 · 第 5 章 抛体运动 | speed=8 m/s、angle=30 °、acceleration=9.8 m/s²、strobeInterval=0.1 s | 3 |
+| `bounded-magnetic-field` | 有界磁场与磁聚焦 | 选择性必修第二册 · 第 1 章 安培力与洛伦兹力 | field=0.5 T、speed=3 10⁶ m/s、sizeRatio=1.5 R/r、incidence=0 r、shape=circle、charge=proton、beamCount=3 个 | 3 |
+| `twin-rod-rails` | 双杆导轨与含容电路 | 选择性必修第二册 · 第 2 章 电磁感应 | field=0.5 T、length=1 m、resistance=2 Ω、capacitance=0.5 F、mass=1 kg、speedA=6 m/s、speedB=0 m/s、circuit=resistor、force=0 N | 3 |
+| `transformer-transmission` | 理想变压器与远距离输电 | 选择性必修第二册 · 第 3 章 交变电流 | sourceVoltage=220 V、turnsRatio=10 倍、power=10000 W、lineResistance=10 Ω、frequency=50 Hz | 3 |
+| `inclined-conveyor-belt` | 倾斜传送带与 μ–tanθ 判据 | 必修第一册 · 第 4 章 运动和力的关系 | angle=20 °、beltSpeed=3 m/s、initialSpeed=0 m/s、friction=0.5、mass=1 kg、gravity=9.8 m/s² | 3 |
+| `connected-bodies` | 连接体与关联速度 | 必修第一册 · 第 4 章 运动和力的关系 | force=12 N、massA=2 kg、massB=3 kg、angle=30 °、ropeSpeed=2 m/s、friction=0 | 3 |
+| `binary-star-lagrange` | 双星系统与拉格朗日点 | 必修第二册 · 第 7 章 万有引力与宇宙航行 | massA=2、massB=1、separation=6、gravity=1、strobeInterval=0.2 s | 3 |
+| `vertical-circular-motion` | 竖直圆周运动的临界条件 | 必修第二册 · 第 6 章 圆周运动 | initialSpeed=9 m/s、radius=1.5 m、mass=1 kg、gravity=9.8 m/s²、constraint=string、strobeInterval=0.1 s | 3 |
+| `chase-and-meet` | 追及相遇与 v–t 图像 | 必修第一册 · 第 2 章 匀变速直线运动的研究 | initialGap=20 m、speedA=6 m/s、speedB=12 m/s、accelB=-2 m/s²、strobeInterval=0.2 s | 3 |
+| `fluid-impact` | 变质量流体冲击与称米机 | 选择性必修第一册 · 第 1 章 动量守恒定律 | density=1000 kg/m³、area=0.002 m²、speed=8 m/s、fallHeight=2 m、gravity=9.8 m/s²、mode=wall | 3 |
+| `gas-column-piston` | 理想气体三类计算（液柱 / 活塞 / 充气） | 选择性必修第三册 · 第 2 章 气体、固体和液体 | mode=piston、temperature=300 K、amount=0.5 mol、pistonMass=2 kg、pistonArea=0.01 m²、liquidHeight=0.2 m、atmPressure=101 kPa | 3 |
+| `equivalent-gravity-oscilloscope` | 等效重力场与示波器 / 交变电场 | 必修第三册 · 第 10 章 静电场中的能量 | voltage=100 V、plateLength=0.05 m、gap=0.04 m、speed=10 10⁶ m/s、particle=electron、waveform=dc、frequency=50 Hz | 3 |
+| `three-charge-equilibrium` | 三点电荷平衡与等势面 | 必修第三册 · 第 9 章 静电场及其应用 | chargeA=4 μC、chargeB=1 μC、chargeC=4 μC、separation=1 m、ratio=0.5 1、mode=balance | 3 |
+| `fiber-total-reflection` | 光纤中的多次全反射 | 选择性必修第一册 · 第 4 章 光 | coreIndex=1.5 1、cladIndex=1.4 1、incidence=10 °、bendRadius=4 1、rayCount=3 条、mode=straight | 3 |
+| `modern-physics-six` | 近代物理六项（能级 / 光电 / 衰变 / 核反应 / 波粒 / 质能） | 选择性必修第三册 · 第 4 章 原子结构和波粒二象性 | topic=energy-level、wavelength=500 nm、workFunction=2.3 eV、transitionLevel=3 n、halfLife=2 s、nucleiCount=200 个 | 3 |
 
 <!-- MODELS:END -->
 

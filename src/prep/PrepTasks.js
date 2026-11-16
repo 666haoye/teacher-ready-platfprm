@@ -40,8 +40,8 @@ export function taskPhase(task) {
   if (task.recognition.status === 'error') return '识图失败';
   if (task.recognition.status === 'canceled') return '已取消';
   if (task.recognition.status === 'interrupted') return '待重新识图';
-  if (task.recognition.status !== 'success') return '待识图';
-  if (!task.confirmationValid) return '待教师确认';
+  if (task.image && task.recognition.status !== 'success') return '待识图';
+  if (!task.confirmationValid) return task.description?.trim() || task.recognition.status === 'success' ? '待生成' : '待输入';
   const attempt = latestAttempt(task);
   if (busy(attempt) || (!task.model && attempt && attempt.confirmationId === task.confirmationId &&
     attempt.dimension === task.dimension)) return GENERATION_LABELS[attempt.status];

@@ -314,7 +314,7 @@ export class HomeView {
         <div class="domain-empty">
           <span class="domain-empty-mark" aria-hidden="true">◌</span>
           <strong>${escapeHtml(domain.name)}模型开发中</strong>
-          <small class="domain-empty-hint">这一领域尚未开始规划，当前版本只覆盖力学（含运动学）。</small>
+          <small class="domain-empty-hint">该领域暂无可用模型，请切换到力学 / 电学 / 热力学 / 光学查看已交付的演示。</small>
         </div>`;
     }
 

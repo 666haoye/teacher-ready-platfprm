@@ -122,7 +122,8 @@ export class ChartPanel {
         maintainAspectRatio: false,
         normalized: true,
         parsing: false,
-        resizeDelay: 120,
+        // 图表快速切换时，Chart.js 的延时 resize 回调可能晚于 destroy。
+        resizeDelay: 0,
         layout: { padding: { top: 2, right: 6, bottom: 0, left: 0 } },
         scales: {
           x: {

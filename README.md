@@ -54,7 +54,7 @@ pnpm build
 pnpm start            # 默认 http://127.0.0.1:5000
 ```
 
-回归测试（Node 侧，无需浏览器，676 项断言）：
+回归测试（Node 侧，无需浏览器，结果以命令输出为准）：
 
 ```sh
 pnpm verify           # = node scripts/verify-models.mjs
@@ -67,9 +67,11 @@ pnpm verify           # = node scripts/verify-models.mjs
 | `pnpm verify:browser` | headless Edge + CDP 逐个载入模型，校验 3D 场景 / 参数面板 / 观测行 / 图表同步，并把截图写到 `$SHOT_DIR`（默认 `/tmp/labshots`）。观测量出现 NaN 会直接判失败。 |
 | `pnpm verify:api` | 验证 `window.PhysicsLab` 全链路：载入 → 设参 → 播放 → 快进 → 取状态，确认界面与 3D 真正跟着变。 |
 | `/scripts/e2e-charts.html` | 连续切换 5 个模型 3 轮，断言 Chart.js 实例销毁重建、无泄漏 |
-| `/scripts/e2e-ui.html` | 首页（6 教材卡 + 模型库入口）→ 模型库（4 领域 / 34 卡）→ 进入沙盒 → 参数/图表 → 导出 PNG → 专注模式 → 切模型 → 返回首页 全链路 |
+| `/scripts/e2e-ui.html` | 首页（6 教材卡 + 模型库入口）→ 模型库（4 领域 / 93 卡）→ 进入沙盒 → 参数/图表 → 导出 PNG → 专注模式 → 切模型 → 返回首页 全链路 |
 
 断言结果写进页面里的 `<pre id="e2e-result">`，便于无头浏览器抓取。
+
+在系统当前服务地址打开 `/model-acceptance.html`，可逐个进入 59 个新增模型并查看人工验收项目。
 
 ---
 
@@ -82,7 +84,7 @@ pnpm verify           # = node scripts/verify-models.mjs
 - **教材**：六张卡片（必修一 / 必修二 / 必修三 / 选修一 / 选修二 / 选修三），左侧是该册**人教版 PDF 的原始封面**（`public/covers/`，已随仓库提交；如需重新生成，用 `pnpm covers` 从本地 `教材资料/` 的第 1 页渲染，该目录是本地资料、不随仓库提供），右侧是册名、定位、章节数 / 模型数，下方列出该册**有模型的章节清单**。点击进入该册的章节页——顶部信息卡同样用大尺寸封面，模型按章节分组排列。
 - **模型库**：首页上只是一张入口卡（显示四领域与各自模型数），点击进入独立的模型库页。库内**按学科领域分类**而不是教材：力学 / 热力学 / 光学 / 电学（`src/data/domains.js`），顶部领域标签带数量，下方是该领域的模型卡片网格与搜索框。
   - 领域由 `module` 目录前缀自动推断（`kinematics/*`、`dynamics/*`、`waves/*` → 力学），新增模型不用改配置；模型自带 `domain` 字段时优先生效。
-  - 四个领域均已交付：力学 22 个、电学 6 个、热力学 3 个、光学 3 个，共 34 个可交互模型。
+  - 四个领域均已交付：力学 73 个、电学 11 个、热力学 4 个、光学 5 个，共 93 个可交互模型。
 - 点击卡片 → 淡入切换到沙盒，URL 同步为 `?model=<id>`；浏览器前进/后退、直接分享链接均可用。返回首页会回到总览，而不是停在上次那一册或模型库。
 - 停留在首页时不创建 WebGL 上下文（引擎懒加载），也不渲染场景。
 
@@ -126,19 +128,35 @@ src/
 │   └── EventBus.js           # 模型 → 界面的事件总线
 ├── models/                   # 物理模型（每个模型一个目录）
 │   ├── kinematics/horizontal-projectile/   # 平抛运动（双球对照）
+│   ├── kinematics/incline-projectile/      # 斜面平抛与类平抛几何（tanα=2tanθ）
+│   ├── kinematics/chase-and-meet/           # 追及相遇与 v–t 图像（刹车先停再判）
 │   ├── kinematics/oblique-projectile/      # 斜抛运动（轨迹族 + 最大射程角）
 │   ├── kinematics/free-fall-tube/          # 自由落体 / 牛顿管（真空对照）
 │   ├── dynamics/inclined-plane/            # 斜面受力与滑动
 │   ├── dynamics/block-on-board/            # 滑块—木板（板块模型）
 │   ├── dynamics/conveyor-belt/             # 水平传送带
+│   ├── dynamics/inclined-conveyor-belt/    # 倾斜传送带与 μ–tanθ 判据
+│   ├── dynamics/connected-bodies/          # 连接体与关联速度（内力公式）
 │   ├── dynamics/friction/                  # 摩擦力（静摩擦→滑动摩擦）
 │   ├── dynamics/elevator/                  # 电梯超重与失重
+│   ├── dynamics/hookes-law/                # 弹簧弹力与形变量（胡克定律）
+│   ├── dynamics/force-composition/         # 力的合成与分解（提水桶 / 吊灯）
+│   ├── dynamics/equilibrium-three-forces/  # 共点力平衡与拉密定理
+│   ├── dynamics/newton-third-law/          # 作用力与反作用力（牛顿第三定律）
+│   ├── dynamics/galileo-ideal-incline/     # 伽利略理想斜面实验与惯性
+│   ├── dynamics/acceleration-law/          # 探究 a 与 F、m 的关系（控制变量）
+│   ├── dynamics/curling-slide/             # 冰壶滑行与刹车距离
+│   ├── dynamics/skier-slope/               # 滑雪者下滑与终端速度
+│   ├── dynamics/weightlessness-bungee/     # 蹦极、火箭发射与完全失重
 │   ├── circular-motion/conical-pendulum/   # 圆锥摆
 │   ├── circular-motion/bridge-arc/         # 汽车过拱形桥（凸/凹）
 │   ├── circular-motion/train-turn/         # 火车转弯（内外轨高度差）
+│   ├── circular-motion/vertical-circular-motion/  # 竖直圆周运动临界（绳/杆对照）
 │   ├── gravitation/kepler-orbit/           # 开普勒三定律（椭圆 + 面积扫描）
+│   ├── gravitation/binary-star-lagrange/   # 双星系统与 L1–L5 拉格朗日点
 │   ├── energy/air-track/                   # 气垫导轨验证机械能守恒
 │   ├── momentum/rocket-recoil/             # 火箭反冲（变质量 + 粒子尾焰）
+│   ├── momentum/fluid-impact/              # 变质量流体冲击与称米机（F=λv）
 │   ├── momentum/collision-restitution/     # 弹性/非弹性碰撞（恢复系数连续可调）
 │   ├── oscillations/spring-oscillator/     # 水平弹簧振子
 │   ├── oscillations/simple-pendulum/       # 单摆
@@ -148,17 +166,60 @@ src/
 │   ├── waves/doppler/                      # 多普勒效应（波前挤压 + 双观察者）
 │   ├── momentum/central-collision/         # 两球对心碰撞（cannon-es）
 │   ├── electrostatics/point-charge-field/  # 库仑定律与电场叠加（场强箭头阵列）
+│   ├── electrostatics/three-charge-equilibrium/  # 三点电荷平衡与等势面
 │   ├── electrostatics/parallel-plate/      # 带电粒子在平行板间的偏转（类平抛）
+│   ├── electrostatics/equivalent-gravity-oscilloscope/  # 等效重力场与示波器
 │   ├── circuits/closed-circuit/            # 闭合电路欧姆定律（U–R / P–R 曲线）
+│   ├── circuits/transformer-transmission/  # 理想变压器与远距离输电（升压降损）
 │   ├── magnetism/lorentz-circle/           # 洛伦兹力圆周运动（复数旋转解析解）
+│   ├── magnetism/bounded-magnetic-field/   # 有界磁场与磁聚焦（边界几何）
 │   ├── induction/motional-emf/             # 导体棒切割磁感线（楞次定律）
+│   ├── induction/twin-rod-rails/           # 双杆导轨与含容电路（终态对照）
 │   ├── induction/ac-generator/             # 交变电流的产生（线圈旋转 + 波形）
 │   ├── thermodynamics/kinetic-theory/      # 分子热运动与压强（冲量统计）
 │   ├── thermodynamics/gas-laws/            # 气体实验定律（p–V 图面板）
+│   ├── thermodynamics/gas-column-piston/   # 理想气体三类计算（液柱 / 活塞 / 充气）
 │   ├── thermodynamics/first-law/           # 热力学第一定律（三根能量条）
 │   ├── optics/refraction-tir/              # 光的折射与全反射（菲涅尔亮度）
+│   ├── optics/fiber-total-reflection/      # 光纤中的多次全反射（临界角 / NA）
 │   ├── optics/double-slit/                 # 双缝干涉（屏上条纹 + 光强曲线）
+│   ├── optics/modern-physics-six/          # 近代物理六项（能级 / 光电 / 衰变等）
 │   └── optics/photoelectric/               # 光电效应（遏止电压 + 截止波长）
+│   ├── circular-motion/belt-gear-transmission/          # 皮带与齿轮传动的角速度关系
+│   ├── circular-motion/sandbag-rope/                    # 绳拴沙袋在竖直面内转动
+│   ├── circular-motion/flying-chair/                    # 飞椅转盘的绳角与张力
+│   ├── circular-motion/centrifugal-separation/          # 离心运动与静摩擦临界
+│   ├── circular-motion/flat-turn-skid/                  # 汽车水平路面转弯与侧滑
+│   ├── circular-motion/orbital-weightlessness/          # 航天器中的完全失重
+│   ├── gravitation/moon-earth-test/                     # 月地检验与平方反比律
+│   ├── gravitation/newtons-cannon/                      # 牛顿大炮与宇宙速度
+│   ├── gravitation/geostationary-satellite/             # 人造卫星与同步卫星
+│   ├── gravitation/elliptic-orbit-speed/                # 椭圆轨道上的速率变化
+│   ├── energy/pushing-box-work/                         # 推箱子做功与机械效率
+│   ├── energy/car-climbing-power/                       # 汽车爬坡与额定功率
+│   ├── energy/gravity-work-path/                        # 重力做功与路径无关
+│   ├── energy/bullet-through-board/                     # 子弹射穿木板与能量损失
+│   ├── energy/track-energy-conservation/                # 任意形状轨道上的机械能守恒
+│   ├── energy/free-fall-energy/                         # 自由落体验证机械能守恒
+│   ├── momentum/billiard-collision/                     # 台球的二维斜碰
+│   ├── momentum/rocket-explosion/                       # 火箭炸裂与质心运动
+│   ├── momentum/verify-momentum-conservation/           # 验证动量守恒实验
+│   ├── oscillations/vertical-spring-oscillator/         # 竖直弹簧振子
+│   ├── oscillations/sand-pendulum-trace/                # 沙摆与墨汁摆动图样
+│   ├── oscillations/pendulum-measure-g/                 # 用单摆测重力加速度
+│   ├── oscillations/forced-oscillation/                 # 受迫振动与稳态振幅
+│   ├── oscillations/resonance-applications/             # 共振的应用与防止
+│   ├── waves/water-wave-particles/                      # 水波与水面纸屑
+│   ├── waves/wave-diffraction/                          # 波的衍射与缝宽条件
+│   ├── waves/wave-interference/                         # 波的干涉与加强减弱条件
+│   ├── kinematics/reference-frame/                      # 质点与参考系
+│   ├── kinematics/ticker-timer/                         # 打点计时器测速与测加速度
+│   ├── kinematics/strobe-photo/                         # 频闪照片与匀变速判据
+│   ├── kinematics/cart-pulled-by-weight/                # 小车在重物牵引下的匀加速
+│   ├── kinematics/galileo-incline-experiment/           # 伽利略斜面实验与 x∝t²
+│   ├── kinematics/curvilinear-velocity-direction/       # 曲线运动的速度方向
+│   ├── kinematics/wax-block-in-tube/                    # 蜡块在玻璃管中的运动合成
+│   ├── kinematics/diver-trajectory/                     # 跳水运动员的斜抛轨迹
 │   （每个目录内：physics.js 纯公式 + index.js 渲染与交互）
 ├── ui/
 │   ├── HomeView.js           # 首页：总览（教材六卡 + 模型库入口）/ 教材页 / 模型库页
@@ -186,7 +247,7 @@ src/
 
 ## 当前进度
 
-`src/data/models.json` 已登记 **80 个模型**，其中 34 个已接入物理内核（力学 22 · 电学 6 · 热力学 3 · 光学 3）：
+`src/data/models.json` 已登记 **95 个模型**，其中 93 个已接入物理内核（力学 73 · 电学 11 · 热力学 4 · 光学 5）：
 
 | 模型 | 用到的解法 | 教学要点 |
 | --- | --- | --- |
@@ -224,8 +285,70 @@ src/
 | 光的折射与全反射 `selective-1-ch4-1` | 斯涅尔定律 + 菲涅尔公式 | `n₁sinθ₁=n₂sinθ₂`；`θ_c=arcsin(n₂/n₁)`，入射角自动扫到 89°；越过临界角折射光消失、反射率跃至 100% |
 | 双缝干涉 `selective-1-ch4-3` | 光强分布 `I=I₀cos²(πδ/λ)` | `Δx=Lλ/d`：波长越长条纹越疏、缝距越大条纹越密；屏上彩色条纹与 I–y 曲线一一对应 |
 | 光电效应 `selective-3-ch4-2` | 爱因斯坦光电方程 | `E_k=hν−W₀`、`U_c=E_k/e`；`λ₀=hc/W₀`；光强只改变电流，不改变最大初动能与遏止电压 |
+| 斜面平抛与类平抛几何 `incline-projectile` | 斜面与抛物线相交的解析解 | `t=2v₀tanθ/a`、`x=2v₀²tanθ/a`；位移偏角 θ 与速度偏角 α 满足 `tanα=2tanθ` 且与 v₀ 无关；离斜面最远距离出现在半程；把 a 换成 qE/m 即迁移为类平抛 |
+| 有界磁场与磁聚焦 `bounded-magnetic-field` | 解析圆弧 + 边界求交 + 圆心辅助线 | `r=mv/(|q|B)`、`T=2πm/(|q|B)` 与速率无关；圆形边界径向进径向出、直线边界进出角相等；放缩圆 / 旋转圆 / 多粒子磁聚焦与「一定圆心、二定半径、三定时间」 |
+| 双杆导轨与含容电路 `twin-rod-rails` | 速度差一阶方程解析解（含等效质量） | 电阻模式 `Δv=Δv∞+(Δv₀−Δv∞)e^(−t/τ)`、`τ=mR/(2B²L²)`，两杆趋于共速；电容模式等效质量 `m+2CB²L²`，无外力时速度差保持不变、电流为零；电荷量用 `q=BLΔx/R` |
+| 理想变压器与远距离输电 `transformer-transmission` | 理想变压器 + 恒定输送功率模型 | `U₂=kU₁`、`I=P/U₂`、`P损=(P/U₂)²R线 ∝ 1/U²`（升压 10 倍线损降为 1/100）；`Φm=U₁/(4.44fN₁)`；磁通流线、线路电流光点、线损/用户电压/效率三根条形 |
+| 倾斜传送带与 μ–tanθ 判据 `inclined-conveyor-belt` | 分段恒定加速度状态机 | `a=±μgcosθ−gsinθ`、`μ−tanθ` 判据；共速后摩擦力突变、划痕=相对位移、摩擦生热实时累计 |
+| 连接体与关联速度 `connected-bodies` | 整体法 + 隔离法、速度射影定理 | `a=(F−μMg)/M`、`T=m_B(a+μg)`（μ=0 即 `T=m_B·F/(m_A+m_B)`）；`v船=v绳/cosθ`；绳不可伸长两滑块同速 |
+| 双星系统与拉格朗日点 `binary-star-lagrange` | 双体圆周运动 + 旋转系平衡点求根 | `r₁=L·m₂/M`、`ω=√(GM/L³)`、`T=2π√(L³/(GM))`；L1–L3 扫描二分求根、L4/L5 与两星构成正三角形 |
+| 竖直圆周运动的临界条件 `vertical-circular-motion` | 能量守恒 + 轨道作用力判据 | `v²=v₀²−2gR(1−cosφ)`、`N=m(v²/R+gcosφ)`；绳 `v₀≥√(5gR)`、杆 `v₀≥2√(gR)`；脱离后沿切线斜抛 |
+| 追及相遇与 v–t 图像 `chase-and-meet` | 停车前后分段解析求最早相遇 | `x_A=v_A·t`、`x_B=d₀+v_B0·t+½a_B·t²`；刹车「先停再判」，相切根与超出演示窗口的相遇均可读出 |
+| 变质量流体冲击与称米机 `fluid-impact` | 动量定理 + 恒定质量流率 | `λ=ρSv₀`、`F=Δp/Δt=λv`、`F=ρSv₀²`、`p=ρv₀²`；`m_air·g=λv`、`N=(M+m_air)g`，M=2m_air 时才有 N=3m_air·g |
+| 理想气体三类计算 `gas-column-piston` | 先受力平衡定 p，再用 pV=nRT 求 V | 活塞 `p=p₀+mg/S`、液柱 `p=p₀+ρgh`、恒容充气 `p=n(t)RT/V₀`；`V=nRT/p`、`H=V/S`、`pV=nRT` |
+| 等效重力场与示波器 `equivalent-gravity-oscilloscope` | 复合场等效 + 偏转板碰撞检测 | `E=U/d`、`g′=g+(q/m)E`；未撞板的束流出板后漂移到屏，正弦 / 锯齿电压通过扫描形成波形 |
+| 三点电荷平衡与等势面 `three-charge-equilibrium` | 场强矢量叠加 + 同号两端零场点的解析解 | `E=kΣqᵢr̂ᵢ/rᵢ²`、`V=kΣqᵢ/rᵢ`；比较三处合力，检查 XY 截面等势线 |
+| 光纤中的多次全反射 `fiber-total-reflection` | 直壁与圆弧边界求交 + 反射及折射 | `sinC=n₂/n₁`、`NA=√(n₁²−n₂²)`；调纤芯夹角与弯曲半径，比较每次碰壁的位置、反射次数及漏光比例 |
+| 近代物理六项 `modern-physics-six` | 光子能量 / 能级 / 指数衰变三套计算 | `E=1240/λ`、`E_k=hν−W₀`、`E_n=−13.6/n²`、`ΔE=13.6(1/4−1/n²)`、`N(t)=N₀(1/2)^(t/T)`、`p=h/λ`；六个三维展台联动 |
 
-其余模型为 `planned`，不在目录树中展示（避免 46 条不可用条目干扰课堂）。
+| 弹簧弹力与形变量（胡克定律） `compulsory-1-ch3-1` | 简谐运动解析解 `x=Acosωt` | `F=kΔl`、`Δl₀=mg/k`、`ω=√(k/m)`、`T=2π√(m/k)`；弹力取总形变量，改 g 只移平衡位置不改周期 |
+| 力的合成与分解 `compulsory-1-ch3-3` | 平行四边形定则 + 正交分解 | `R=2Fcos(θ/2)`、`F_req=mg/(2cos(θ/2))`；夹角张开时水平分量抵消、竖直分量相加，θ→180° 所需拉力发散 |
+| 共点力的平衡与拉密定理 `compulsory-1-ch3-5` | 三力平衡联立 + 拉密定理 | `T_A=Wsinβ/sin(α+β)`、`T_B=Wsinα/sin(α+β)`；右绳缓缓转动时 ΣFx、ΣFy 恒为零而两张力实时变化 |
+| 作用力与反作用力 `compulsory-1-ch3-6` | 整体法求 a、隔离法反解接触力 | `a=(F−μMg)/M`、`N=m_B·F/(m_A+m_B)`；`F_AB+F_BA≡0` 与加速状态无关，混淆「相互作用力」与「平衡力」是典型错误 |
+| 伽利略理想斜面实验 `compulsory-1-ch4-1` | 分段匀变速解析 + 能量守恒 | `v₀=√(2a₁L₁)`、`s₂=v₀²/(2a₂)`、`h₂=s₂sinθ₂`；μ=0 时 h₂=h 与 θ₂ 无关，θ₂→0 即惯性运动 |
+| 探究 a 与 F、m 的关系 `compulsory-1-ch4-2` | 控制变量扫描 + 牛二解析 | `a=(F−μmg)/m`；固定 m 扫 F 得斜率 1/m，固定 F 扫 m 得双曲线；未平衡摩擦时 a–F 图线不过原点 |
+| 冰壶滑行与刹车距离 `compulsory-1-ch4-3` | 匀减速解析 + 「先停再判」 | `a=μg`、`t停=v₀/(μg)`、`s停=v₀²/(2μg)`、`Q=f·x`；质量不影响滑行距离，停下后不能外推匀减速公式 |
+| 滑雪者下滑与终端速度 `compulsory-1-ch4-4` | 二次阻力方程解析解 | `a₀=g(sinθ−μcosθ)`、`v∞=√(ma₀/c)`、`v=v∞tanh(a₀t/v∞)`；判据是 tanθ>μ，速度趋于终端值而非无限增大 |
+| 蹦极与完全失重 `compulsory-1-ch4-6` | 自由落体 + 弹簧简谐解析拼接 | `t₀=√(2L/g)`、`Δ₀=mg/k`、`Δ(τ)=Δ₀(1−cosωτ)+(v₀/ω)sinωτ`；自由下落阶段视重 N=0 但重力仍为 mg |
+
+| 皮带与齿轮传动的角速度关系 `compulsory-2-ch6-1` | 线速度相等条件 + 转向判据 | `v=ω₁r₁=ω₂r₂`、`ω₂/ω₁=r₁/r₂`；齿轮反向、皮带同向；边缘向心加速度 `a=v²/r` 与半径成反比 |
+| 绳拴沙袋在竖直面内转动 `compulsory-2-ch6-2` | 匀速率竖直圆周的径向方程 | `T=m(v²/L+g·cosφ)`，最低点最大、最高点最小；`v≥√(gL)` 才不松弛；匀速率靠手做功维持 |
+| 飞椅转盘的绳角与张力 `compulsory-2-ch6-4` | 受力方程 + 二分求平衡角 | `r=R₀+L sinθ`、`g tanθ=ω²(R₀+L sinθ)`、`T=mg/cosθ`；半径含转盘半径，θ 随 ω 非线性增大但永远小于 90° |
+| 离心运动与静摩擦临界 `compulsory-2-ch6-8` | 静摩擦提供向心力 + 临界判据 | `mω²r ≤ μmg` → `ω_c=√(μg/r)` 与质量无关；惯性系中没有离心力，滑动是向心力不足而非受到向外的作用力 |
+| 汽车水平路面转弯与侧滑 `compulsory-2-ch6-9` | 水平弯道受力判据 + 外滑估算 | `mv²/r ≤ μmg` → `v_max=√(μgr)` 与质量无关；与火车转弯外轨超高模型对照，水平弯道只能靠摩擦 |
+| 航天器中的完全失重 `compulsory-2-ch6-10` | 圆轨道条件 + 视重定义 | `GM=g₀R²`、`v=√(GM/r)`、`g(r)=v²/r`；`N=m(g−a_n)=0` 是完全失重，重力仍为 mg(r) 而非消失 |
+| 月地检验与平方反比律 `compulsory-2-ch7-2` | 平方反比预测与圆轨道观测对照 | `a_pred=g₀/k²=GM/r²`、`a_obs=4π²r/T²`；k=60、T=27.3 d 时两者吻合，证明地面重力与天体引力同源 |
+| 牛顿大炮与宇宙速度 `compulsory-2-ch7-3` | 二体问题比能量与角动量判据 | `v₁=√(GM/r₀)`、`v₂=√(2GM/r₀)`；`ε=v²/2−GM/r₀`、`e=√(1+2εh²/(GM²))`；ε≥0 即逃逸 |
+| 人造卫星与同步卫星 `compulsory-2-ch7-4` | 开普勒第三定律反解轨道半径 | `r=(GMT²/4π²)^(1/3)`、`h=r−R`；T=24 h 给出 h≈3.6×10⁷ m，周期越大轨道越高、速度越小 |
+| 椭圆轨道上的速率变化 `compulsory-2-ch7-5` | 开普勒方程牛顿迭代 + 活力公式 | `v²=GM(2/r−1/a)`、`h=√(GMa(1−e²))` 守恒、`dA/dt=h/2` 恒定；近地点最快远地点最慢，面积速度不变 |
+
+| 推箱子做功与机械效率 `compulsory-2-ch8-1` | 功的定义 + 动能定理 | `W_F=Fs cosα`、`N=mg−F sinα`、`W_net=ΔEk`；效率是合力功与拉力功之比 |
+| 汽车爬坡与额定功率 `compulsory-2-ch8-2` | 恒功率机车启动模型 | `P=Fv` 恒功率下牵引力随速度下降；`v匀=P/F阻`，坡度越陡匀速速度越低 |
+| 重力做功与路径无关 `compulsory-2-ch8-3` | 保守力功与耗散功对照 | `W_g=mgΔh` 只与高度差有关；`W_f=−μmgcosθ·L` 与路程有关，这是保守力与非保守力的区别 |
+| 子弹射穿木板与能量损失 `compulsory-2-ch8-4` | 动量守恒 + 能量方程联立 | `m v₀=m v_b+M v_B` 与 `ΔEk=f·d` 联立；判别式小于零表示嵌在板中，退化为完全非弹性碰撞 |
+| 任意形状轨道上的机械能守恒 `compulsory-2-ch8-5` | 机械能守恒 + 路径参数化 | μ=0 时 `E=Ek+Ep` 守恒，回收高度只由 h 决定与轨道形状无关；有摩擦时按路程损耗 |
+| 自由落体验证机械能守恒 `compulsory-2-ch8-7` | 自由落体解析解 + 能量配平 | `Ek+Ep=mgh` 恒定、`v²=2gy` 斜率为 2g 与质量无关；加入阻力后总机械能下降 |
+| 台球的二维斜碰 `selective-1-ch1-2` | 斜碰的法向/切向分解 | 沿连心线法向交换动量、切向不变；e=1 时 `v₁n′=0`，故母球只保留切向分量，与目标球方向垂直 |
+| 火箭炸裂与质心运动 `selective-1-ch1-4` | 动量守恒 + 内能释放 | 动量守恒与机械能守恒是两条独立规律；爆炸中内能转动能，`Σmv` 不变而 `Σ½mv²` 增大 |
+| 验证动量守恒实验 `selective-1-ch1-6` | 一维碰撞解析解 + 误差讨论 | 理论 `Σp` 严格守恒；实测偏差来自遮光片宽度、导轨不水平与计时分辨率，属系统误差 |
+| 竖直弹簧振子 `selective-1-ch2-2` | 简谐运动解析解 + 平衡位置平移 | 重力只平移平衡位置 `Δl₀=mg/k`，回复力仍是 `−kx`，故 `T=2π√(m/k)` 与 g 无关 |
+| 沙摆与墨汁摆动图样 `selective-1-ch2-4` | 简谐振动 + 匀速扫描合成 | `λ=v纸·T`，波长只由纸速与摆的周期决定；振幅只影响曲线高度不影响波长 |
+| 用单摆测重力加速度 `selective-1-ch2-5` | 单摆周期公式 + 误差传播 | `g=4π²L/T²` 中 T 的误差被平方放大；累计 N 个周期可把反应时间误差摊薄到 1/N |
+| 受迫振动与稳态振幅 `selective-1-ch2-7` | 受迫振动稳态解 | 共振附近相位滞后约 90°；稳态振幅由频率比与阻尼共同决定，阻尼越大峰越平缓 |
+| 共振的应用与防止 `selective-1-ch2-9` | 共振曲线 + 品质因数 | `Q=ω₀/(2β)` 越大峰越尖锐；避开共振靠调频（增大 δ），无法调频时靠增大阻尼削峰 |
+| 水波与水面纸屑 `selective-1-ch3-2` | 行波方程与质点速度 | 质点只在平衡位置附近上下振动，向前迁移的是波形与相位；`v相=ω/k` 与 `u质点` 是两个不同概念 |
+| 波的衍射与缝宽条件 `selective-1-ch3-3` | 单缝 sinc² 衍射分布 | 明显衍射条件是 `d≲λ`；中央主极大 `2Lλ/d` 随缝变窄而变宽，但透过能量同时减少 |
+| 波的干涉与加强减弱条件 `selective-1-ch3-4` | 程差与相干叠加 | 加强减弱取决于程差：`Δr=kλ` 加强、`Δr=(k+½)λ` 减弱；`I=4I₀cos²(πΔr/λ)` 不是简单相加 |
+| 质点与参考系 `compulsory-1-ch1-1` | 伽利略变换与相对运动 | 位置与速度与参考系有关，匀速参考系之间加速度相同；`x车=x地−v系t` 是伽利略变换 |
+| 打点计时器测速与测加速度 `compulsory-1-ch1-2` | 中间时刻速度公式 + 二阶差分 | 匀变速下中点时刻速度恰等于前后两点的平均速度，二阶差分则精确还原加速度 |
+| 频闪照片与匀变速判据 `compulsory-1-ch1-3` | 匀变速逐差判据 | `Δx_n−Δx_{n−1}=aΔt²` 为常数即匀变速；注意 Δt 必须严格相等，否则判据失效 |
+| 小车在重物牵引下的匀加速 `compulsory-1-ch2-1` | 整体法 + 隔离法 | 重物本身也在加速，`m_h g−T=m_h a`；必须整体法求 a 再隔离求张力 T |
+| 伽利略斜面实验与 x∝t² `compulsory-1-ch2-3` | 匀加速位移–时间关系 | `s/t²=a/2` 恒定即匀加速；减小倾角可拉长时间，用当时的水钟才能测准 |
+| 曲线运动的速度方向 `compulsory-2-ch5-1` | 切向/法向加速度分解 | 速度沿切线，法向加速度指向圆心；`a_n=v²/R` 只改变方向，`a_t` 才改变速率 |
+| 蜡块在玻璃管中的运动合成 `compulsory-2-ch5-2` | 分运动独立性与矢量合成 | 两个互相垂直的匀速分运动合成仍为匀速直线；`tanα=v_y/v_x` 给出合运动方向 |
+| 跳水运动员的斜抛轨迹 `compulsory-2-ch5-5` | 斜抛运动解析解 | h>0 时最大射程角小于 45°；`t*=(v₀sinθ+√(v₀²sin²θ+2gh))/g` 需解完整二次方程 |
+
+其余模型为 `planned`，不在目录树中展示（避免 2 条不可用条目干扰课堂）。
 
 ---
 

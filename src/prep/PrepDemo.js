@@ -7,12 +7,13 @@ const escape = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '
 const CAMERA_LABELS = { overview: '总览', follow: '跟随', firstPerson: '第一人称' };
 
 export class PrepDemo {
-  constructor(host, { definitions = [], onOpenModel, onChange, tasks }) {
+  constructor(host, { definitions = [], onOpenModel, onChange, onGenerate, tasks }) {
     this.host = host;
     this.models = definitions.filter(m => m.status !== 'planned' && m.available);
     this.onOpenModel = onOpenModel;
     this.onChange = onChange;
     this.tasks = tasks;
+    this.onGenerate = onGenerate;
     this.sequence = 0;
     this.modificationDrafts = new Map();
     this.completedModifications = new Set();
@@ -23,14 +24,14 @@ export class PrepDemo {
       <p id="prep-model-status" class="prep-record-status" role="status"></p>
       <label>搜索模型 <input id="prep-model-search" type="search" placeholder="输入模型名称或知识点"></label><div id="prep-models" class="prep-model-list"></div>
       <h3>AI 动态生成</h3><p>请选择演示类型，生成结果会使用下方场景内的播放、暂停和重置控件。</p>
-      <div class="prep-demo-controls"><label><input type="radio" name="prep-dimension" value="2D"> 2D</label><label><input type="radio" name="prep-dimension" value="3D"> 3D</label><button type="button" class="prep-primary" id="prep-generate">生成演示</button><button type="button" class="prep-secondary" id="prep-retry-generation" hidden>重试生成</button><button type="button" class="prep-secondary" id="prep-cancel-generation" hidden>取消生成</button></div>
+      <div class="prep-demo-controls"><label><input type="radio" name="prep-dimension" value="2D"> 2D</label><label><input type="radio" name="prep-dimension" value="3D"> 3D</label><button type="button" class="prep-primary" id="prep-generate">生成初始演示</button><button type="button" class="prep-secondary" id="prep-retry-generation" hidden>重试生成</button><button type="button" class="prep-secondary" id="prep-cancel-generation" hidden>取消生成</button></div>
       <p id="prep-generation-status" role="status"></p>
       <details id="prep-generation-response" hidden><summary>本次请求详情</summary><pre class="prep-original"></pre></details>
       <label id="prep-preview-choice" class="prep-demo-controls" hidden>查看演示 <select id="prep-preview-select"></select></label>
       <p id="prep-demo-status" role="status"></p><div id="prep-demo-result" hidden>
       <div class="prep-demo-controls"><label>速度 <select id="prep-demo-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label>视角 <select id="prep-demo-camera" disabled><option value="overview">总览</option></select></label><button class="prep-secondary" id="prep-demo-reset" type="button">重新加载场景</button></div>
       <p id="prep-demo-meta"></p><iframe id="prep-demo-frame" title="AI 生成的演示" sandbox="allow-scripts" hidden></iframe>
-      <div class="prep-field"><label for="prep-modification">描述要修改的内容</label><textarea id="prep-modification" rows="3" placeholder="例如：让小球变大，调整运动方向"></textarea><div class="prep-demo-controls"><button type="button" class="prep-primary" id="prep-modify">修改场景</button><button type="button" class="prep-secondary" id="prep-restore-version" hidden>恢复此版本</button></div><p id="prep-modify-status" role="status"></p></div><details><summary>场景代码与生成详情</summary><pre id="prep-demo-details" class="prep-original"></pre></details></div>`;
+      <div class="prep-field"><label for="prep-modification">修改当前演示（优化与调整）</label><textarea id="prep-modification" rows="3" placeholder="例如：让小球变大，调整运动方向"></textarea><div class="prep-demo-controls"><button type="button" class="prep-primary" id="prep-modify">修改场景</button><button type="button" class="prep-secondary" id="prep-restore-version" hidden>恢复此版本</button></div><p id="prep-modify-status" role="status"></p></div><details><summary>场景代码与生成详情</summary><pre id="prep-demo-details" class="prep-original"></pre></details></div>`;
     this.q = s => host.querySelector(s);
     this.preview = new ScenePreview(this.q('#prep-demo-frame'), { onCameraModes: modes => {
       const select = this.q('#prep-demo-camera');
@@ -61,7 +62,7 @@ export class PrepDemo {
     this.q('#prep-model-search').addEventListener('input', () => this.renderModels());
     this.q('#prep-selected-model button').addEventListener('click', () => this.openModel(this.task?.model?.modelId));
     this.q('#prep-generate').addEventListener('click', () => {
-      if (!this.task?.confirmationValid || !this.task.dimension) return;
+      if (!this.task?.dimension || !this.onGenerate?.()) return;
       this.tasks.enqueue(this.task);
     });
     this.q('#prep-retry-generation').addEventListener('click', () => {
@@ -70,7 +71,7 @@ export class PrepDemo {
       this.tasks.enqueue(this.task, attempt);
     });
     host.querySelectorAll('input[name="prep-dimension"]').forEach(input => input.addEventListener('change', () => {
-      if (!this.task?.confirmationValid) return;
+      if (!this.task) return;
       this.task.dimension = input.value;
       this.task.model = null;
       this.onChange(this.task);
@@ -149,19 +150,19 @@ export class PrepDemo {
       this.q('#prep-modification').value = '';
       this.previewRequest = '';
     }
-    this.host.hidden = !confirmed && !attempt;
+    this.host.hidden = !task;
     this.showSelectedModel();
     this.q('#prep-model-search').disabled = !confirmed;
     this.q('#prep-models').inert = !confirmed;
     for (const input of this.host.querySelectorAll('input[name="prep-dimension"]')) {
       input.checked = input.value === task?.dimension;
-      input.disabled = !confirmed;
+      input.disabled = !task;
     }
     const canRetry = this.canRetry(attempt);
     const settling = this.tasks.running.has(task?.taskId);
     const deleting = this.tasks.deleting.has(task?.taskId);
     this.q('#prep-generate').hidden = canRetry;
-    this.q('#prep-generate').disabled = !confirmed || !task?.dimension || busy || settling || deleting;
+    this.q('#prep-generate').disabled = !task?.dimension || busy || settling || deleting;
     this.q('#prep-retry-generation').hidden = !canRetry;
     this.q('#prep-retry-generation').disabled = settling || deleting;
     this.q('#prep-cancel-generation').hidden = !busy;
@@ -204,7 +205,7 @@ export class PrepDemo {
     modifyButton.disabled = !eligible || busy || settling || deleting;
     modifyButton.classList.toggle('is-loading', modifying);
     modifyButton.textContent = modifying ? '正在修改场景' : '修改场景';
-    this.q('#prep-modification').disabled = modifying;
+    this.q('#prep-modification').disabled = !eligible || busy || settling || deleting;
     this.q('#prep-restore-version').hidden = !selected || !eligible;
     this.q('#prep-restore-version').disabled = busy || settling || deleting;
     const modifyStatus = this.q('#prep-modify-status');

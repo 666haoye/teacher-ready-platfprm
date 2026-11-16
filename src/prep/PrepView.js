@@ -13,6 +13,8 @@ import {
   deleteMobileUploadImage,
 } from '../services/mobileUpload.js';
 import { mobileUploadBase } from '../ui/mobileUploadUrl.js';
+import { exportPrepHtml } from './htmlExport.js';
+import { downloadBlob } from '../utils/capture.js';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -127,7 +129,26 @@ export class PrepView {
     });
     this.demo = new PrepDemo(this.container.querySelector('#prep-demo'), {
       definitions, onOpenModel, tasks: this.tasks, onChange: task => this.tasks.change(task),
+      onGenerate: () => this.prepareInitialGeneration(),
     });
+    const demoHost = this.container.querySelector('#prep-demo');
+    const operations = document.createElement('div');
+    operations.className = 'prep-operation-column';
+    const preview = document.createElement('div');
+    preview.className = 'prep-preview-column';
+    const result = demoHost.querySelector('#prep-demo-result');
+    const modification = result.querySelector('.prep-field');
+    const previewChoice = demoHost.querySelector('#prep-preview-choice');
+    const previewStatus = demoHost.querySelector('#prep-demo-status');
+    for (const node of [...demoHost.childNodes]) {
+      if (node === result || node === previewChoice || node === previewStatus) continue;
+      operations.append(node);
+    }
+    operations.prepend(this.container.querySelector('.prep-workbench'), this.el.editor);
+    operations.append(modification, this.el.savePanel);
+    preview.innerHTML = '<h2>演示预览</h2>';
+    preview.append(previewChoice, previewStatus, result);
+    demoHost.append(operations, preview);
   }
 
   get image() { return this.task?.image?.blob; }
@@ -146,6 +167,8 @@ export class PrepView {
             <div><strong>教师备课工作台</strong><small>物理沙盒 · 备课模式</small></div>
           </div>
           <div class="prep-top-actions">
+            <button type="button" class="prep-secondary" id="prep-top-save">保存备课</button>
+            <button type="button" class="prep-secondary" id="prep-top-export">导出 HTML</button>
             <button type="button" class="prep-secondary" id="prep-records-toggle" aria-controls="prep-records" aria-expanded="false">备课记录</button>
             <button type="button" class="prep-ghost" data-action="home">← 返回模型广场</button>
           </div>
@@ -177,10 +200,11 @@ export class PrepView {
           <div class="prep-workbench">
             <section class="prep-card prep-intake" aria-label="上传题目">
               <div class="prep-card-head">
-                <div><span class="prep-kicker">STEP 01</span><h2>上传题目</h2></div>
+                <div><span class="prep-kicker">初始演示生成</span><h2>上传题目与文字描述</h2></div>
                 <span class="prep-tag" id="prep-upload-tag">等待图片</span>
               </div>
 
+              <label class="prep-field prep-description"><span>文字描述物理情境（可与图片同时使用）</span><textarea id="prep-description" rows="4" placeholder="请输入题目内容或物理情境"></textarea></label>
               <input id="prep-file" class="prep-file" type="file" accept="image/jpeg,image/png,image/webp" />
               <div class="prep-dropzone" id="prep-dropzone" role="button" tabindex="0" aria-label="点击选择或拖入题目图片">
                 <div class="prep-drop-empty" id="prep-drop-empty">
@@ -440,6 +464,12 @@ export class PrepView {
   bind() {
     const on = (node, event, handler) => node?.addEventListener(event, handler);
     on(this.el.taskNew, 'click', () => this.newTask());
+    on(this.container.querySelector('#prep-description'), 'input', event => {
+      if (!this.task) return;
+      this.task.description = event.target.value;
+      this.task.confirmationValid = false;
+      this.tasks.change(this.task);
+    });
     on(this.el.taskList, 'click', event => {
       const button = event.target.closest('button[data-task]');
       const task = this.tasks.tasks.get(button?.dataset.task);
@@ -448,6 +478,16 @@ export class PrepView {
       else void this.switchTask(task);
     });
     on(this.el.save, 'click', () => this.saveRecord());
+    on(this.container.querySelector('#prep-top-save'), 'click', () => this.saveRecord());
+    on(this.container.querySelector('#prep-top-export'), 'click', async () => {
+      const record = await this.saveRecord();
+      if (!record) return;
+      try {
+        const filename = record.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 80);
+        downloadBlob(await exportPrepHtml(record), `${filename}.html`);
+        this.setSaveStatus('HTML 已交给浏览器下载。');
+      } catch (error) { this.setSaveStatus(prepStorageError(error), true); }
+    });
     on(this.el.saveCopy, 'click', () => this.saveRecord(true));
     on(this.el.title, 'input', () => {
       this.task.title = this.el.title.value;
@@ -559,7 +599,9 @@ export class PrepView {
 
   newTask() {
     if (this.switching || this.el.taskNew.disabled) return;
-    void this.switchTask(this.tasks.create());
+    const title = window.prompt('请输入备课名称');
+    if (title === null || !title.trim()) return;
+    void this.switchTask(this.tasks.create({ title: title.trim().slice(0, 120) }));
   }
 
   async switchTask(task) {
@@ -590,6 +632,8 @@ export class PrepView {
       else sessionStorage.removeItem('physics-lab-prep-active');
     } catch {}
     this.el.title.value = task?.title ?? '';
+    this.container.querySelector('#prep-description').value = task?.description ?? '';
+    if (task && !task.dimension) task.dimension = '3D';
     this.el.rawDetails.open = false;
     this.hideUploadError();
     this.selectTab('edit');
@@ -725,7 +769,7 @@ export class PrepView {
   // ---------- recognition ----------
   async recognize(task = this.task) {
     if (!task?.image || this.recognitionRequests.has(task.taskId)) return;
-    if (task.draft && !window.confirm('重新识图会替换这道题的识图结果和编辑草稿。继续吗？')) return;
+    if (task.original && task.draft && !window.confirm('重新识图会替换这道题的识图结果和编辑草稿。继续吗？')) return;
     const controller = new AbortController();
     this.recognitionRequests.set(task.taskId, controller);
     const previous = task.recognition;
@@ -766,7 +810,7 @@ export class PrepView {
     const loading = status === 'loading';
     const errorState = status === 'error';
     const metrics = errorResult ?? result;
-    this.el.editor.hidden = loading || !this.draft;
+    this.el.editor.hidden = loading || !this.draft || !this.original;
     this.el.metrics.hidden = !metrics || loading;
     this.el.rawDetails.hidden = this.el.metrics.hidden;
     this.el.recognizeError.hidden = !errorState;
@@ -992,34 +1036,38 @@ export class PrepView {
     this.renderEditor();
   }
 
-  confirm() {
-    if (!this.draft || this.confirmed) return;
-    if (!this.draft.questionText.trim()) { this.el.confirmNote.textContent = '题目文字不能为空，请先补全。'; return; }
-    this.task.draft = cleanDraft(this.draft);
-    this.task.confirmationValid = true;
-    this.task.confirmationId = newPrepId();
-    this.task.confirmed = {
-      questionText: this.draft.questionText,
-      structured: clone({
-        quantities: this.draft.quantities,
-        units: unitList(this.draft),
-        objects: this.draft.objects,
-        motionConditions: this.draft.motionConditions,
-        geometryRelations: this.draft.geometryRelations,
-      }),
-      source: {
-        recognizedQuestionText: this.original?.rawQuestion || '',
-        runId: this.recognition.result?.runId || null,
-        confirmedAt: new Date().toISOString(),
-        edited: this.isDirty(),
-      },
-    };
-    if (!this.task.title.trim() || this.task.title === this.task.image?.name.slice(0, 120)) {
-      this.el.title.value = this.task.title = this.lastConfirmed.questionText.replace(/\s+/g, ' ').slice(0, 60);
+  prepareInitialGeneration() {
+    const task = this.task;
+    if (!task) return false;
+    const description = (task.description || '').trim();
+    if (task.image && task.recognition.status !== 'success') {
+      this.container.querySelector('#prep-generation-status').textContent = '请等待图片识别完成，或重试识图。';
+      return false;
     }
-    this.renderEditor();
-    this.tasks.change(this.task);
-    this.el.confirmed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const questionText = task.image ? (task.draft?.questionText || '').trim() : '';
+    if (!questionText && !description) {
+      this.container.querySelector('#prep-generation-status').textContent = '请上传题目图片或输入文字描述。';
+      return false;
+    }
+    if (!task.confirmationValid) {
+      const draft = task.image && task.draft ? cleanDraft(task.draft) : baselineFrom(structureRecognition(description));
+      if (!task.image) draft.questionText = '';
+      task.draft = draft;
+      task.confirmationId = newPrepId();
+      task.confirmed = {
+        questionText, description,
+        structured: { quantities: clone(draft.quantities), units: unitList(draft), objects: clone(draft.objects), motionConditions: clone(draft.motionConditions), geometryRelations: clone(draft.geometryRelations) },
+        source: { recognizedQuestionText: task.original?.rawQuestion || '', runId: task.recognition.result?.runId || null, confirmedAt: new Date().toISOString(), edited: this.isDirty() },
+      };
+      task.confirmationValid = true;
+      this.tasks.change(task);
+    }
+    return true;
+  }
+
+  confirm() {
+    if (!this.prepareInitialGeneration()) return;
+    if (this.original) this.renderEditor();
   }
 
   selectTab(name) {
@@ -1037,9 +1085,13 @@ export class PrepView {
     const task = this.task;
     this.demo?.sync(task, this.visible);
     const selection = this.demo?.selection(task);
-    const canSave = Boolean(task?.image && task.recognition.result && task.confirmationValid && selection);
+    const canSave = Boolean(task?.confirmationValid && selection);
     const saving = this.savingRecords.has(task?.taskId);
     this.el.save.disabled = !canSave || saving;
+    for (const id of ['prep-top-save', 'prep-top-export']) {
+      const button = this.container.querySelector(`#${id}`);
+      if (button) button.disabled = !canSave || saving;
+    }
     this.el.save.textContent = saving ? '正在保存…' : task?.record ? '更新备课记录' : '保存成果到备课记录';
     this.el.saveCopy.hidden = !task?.record;
     this.el.saveCopy.disabled = this.el.save.disabled;
@@ -1072,11 +1124,11 @@ export class PrepView {
   async saveRecord(asNew = false) {
     const task = this.task;
     const demo = this.demo.selection();
-    if (!task?.image || !task.recognition.result || !task.confirmationValid || !demo || this.savingRecords.has(task.taskId)) return;
+    if (!task?.confirmationValid || !demo || this.savingRecords.has(task.taskId)) return;
     const content = {
-      title: task.title.trim() || task.confirmed.questionText.replace(/\s+/g, ' ').slice(0, 60),
-      image: task.image, recognition: task.recognition.result, original: task.original,
-      draft: clone(task.draft), confirmed: task.confirmed, demo, sceneVersions: clone(task.attempts.filter(item => item.confirmationId === task.confirmationId && item.status === 'success')), activeSceneId: task.activeSceneId || null,
+      title: task.title.trim() || (task.confirmed.questionText || task.confirmed.description).replace(/\s+/g, ' ').slice(0, 60),
+      description: task.confirmed.description ?? '', image: task.image, recognition: task.recognition.result || null, original: task.original,
+      draft: clone(task.draft), confirmed: { ...task.confirmed, description: task.confirmed.description ?? '' }, demo, sceneVersions: clone(task.attempts.filter(item => item.confirmationId === task.confirmationId && item.status === 'success')), activeSceneId: task.activeSceneId || null,
     };
     this.savingRecords.add(task.taskId);
     task.recordError = false;
@@ -1090,6 +1142,7 @@ export class PrepView {
         this.tasks.change(task);
       }
       void this.records.refresh();
+      return record;
     } catch (error) {
       task.recordError = true;
       task.recordMessage = prepStorageError(error);
@@ -1108,8 +1161,8 @@ export class PrepView {
     const { image, recognition, original, draft, confirmed, demo } = record;
     const confirmationId = newPrepId();
     const task = this.tasks.create({
-      title: record.title, image, original, draft, confirmed, confirmationId,
-      recognition: { status: 'success', result: recognition },
+      title: record.title, description: record.description ?? confirmed.description ?? '', image, original, draft, confirmed, confirmationId,
+      recognition: recognition ? { status: 'success', result: recognition } : { status: 'idle' },
       confirmationValid: true,
       dimension: demo.dimension,
       model: demo.kind === 'model' ? demo : null,

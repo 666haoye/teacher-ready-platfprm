@@ -37,15 +37,17 @@ export function formatStructuredForPrompt(structured, confirmed = false) {
   ].join('\n');
 }
 
-export function buildUserPrompt({ questionText, structured, dimension, confirmed = false }) {
+export function buildUserPrompt({ questionText = '', description = '', structured, dimension, confirmed = false }) {
   const label = DIMENSION_LABELS[dimension];
   if (!label) throw new Error('演示类型必须是教师明确选择的 2D 或 3D');
-  if (typeof questionText !== 'string' || !questionText.trim()) throw new Error('缺少识图题目原文');
+  if (!questionText.trim() && !description.trim()) throw new Error('请输入文字描述或提供识图题目');
   const second = dimension === '2D' ? '3D' : '2D';
   return `教师已明确选择演示类型：${label}（来源：教师选择，确定）。你必须严格遵守，不得自行改选为 ${second}，也不得在结果中附加其他演示类型。
 
-【题目原文】（${confirmed ? '来源：教师核对并确认，作为确定输入' : '来源：Qwen 识图，未经人工校正，可信度中'}）
-${questionText.trim()}
+${questionText.trim() ? `【题目原文】（${confirmed ? '来源：教师核对并确认，作为确定输入' : '来源：Qwen 识图，未经人工校正，可信度中'}）
+${questionText.trim()}` : ''}
+
+${description.trim() ? `【教师文字描述】（来源：教师直接输入）\n${description.trim()}` : ''}
 
 【结构化物理信息】（规则抽取，仅作辅助参考；与原题或教师确认文字不一致时以教师确认文字为准；unknown 不得补全）
 ${formatStructuredForPrompt(structured, confirmed)}
@@ -63,8 +65,8 @@ ${dimension === '2D'
 5. sceneCode 是完整单文件 HTML，可直接在隔离 iframe 中运行。`;
 }
 
-export function buildMessages({ questionText, structured, dimension, confirmed = false }) {
-  const prompt = buildUserPrompt({ questionText, structured, dimension, confirmed });
+export function buildMessages({ questionText, description, structured, dimension, confirmed = false }) {
+  const prompt = buildUserPrompt({ questionText, description, structured, dimension, confirmed });
   return [
     { role: 'system', content: SYSTEM_PROMPT },
     { role: 'user', content: prompt },

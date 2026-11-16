@@ -12,7 +12,7 @@
   <body>
     <!--
       开发期自检页（不参与生产构建）：
-        npm run dev 后打开 http://127.0.0.1:5173/scripts/e2e-charts.html
+        通过 pnpm dev 启动开发服务后打开 /scripts/e2e-charts.html
       反复切换 5 个模型 3 轮，断言 Chart.js 实例被正确销毁、canvas 数量与
       当前模型的图表数一致、曲线数据确实在增长。
     -->
@@ -27,6 +27,7 @@
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       const out = document.querySelector('#e2e-result');
       const report = { ok: false, steps: [], problems: [] };
+      window.addEventListener('error', (event) => report.problems.push(event.message));
 
       const EXPECTED = {
         'horizontal-projectile': 2,
@@ -104,6 +105,7 @@
         report.datasetBound = Boolean(chart) && chart.data.datasets[0].data === app.chartPanel.samplers[0].series.x;
 
         // 切换回无图表模型，图表坞应整体隐藏且实例归零
+        for (const oldChart of app.chartPanel.charts) oldChart.resize(oldChart.width + 8, oldChart.height);
         await app.openModel('inclined-plane', { push: false });
         await sleep(150);
         report.dockHidden = document.querySelector('#chart-dock').classList.contains('hidden');

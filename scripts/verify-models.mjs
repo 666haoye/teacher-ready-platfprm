@@ -1866,6 +1866,230 @@ console.log('\n[24] 学科领域覆盖（模型库四大分支）');
 
 
 // ─────────────────────────────────────────────────────────────
+console.log('\n[25] 新增模型通用冒烟（P0–P2 + 占位转正 44 个，共 59 个）');
+// ─────────────────────────────────────────────────────────────
+{
+  const newModules = [
+    'kinematics/incline-projectile',
+    'magnetism/bounded-magnetic-field',
+    'induction/twin-rod-rails',
+    'circuits/transformer-transmission',
+    'dynamics/inclined-conveyor-belt',
+    'dynamics/connected-bodies',
+    'gravitation/binary-star-lagrange',
+    'circular-motion/vertical-circular-motion',
+    'kinematics/chase-and-meet',
+    'momentum/fluid-impact',
+    'thermodynamics/gas-column-piston',
+    'electrostatics/equivalent-gravity-oscilloscope',
+    'electrostatics/three-charge-equilibrium',
+    'optics/fiber-total-reflection',
+    'optics/modern-physics-six',
+    'dynamics/hookes-law',
+    'dynamics/force-composition',
+    'dynamics/equilibrium-three-forces',
+    'dynamics/newton-third-law',
+    'dynamics/galileo-ideal-incline',
+    'dynamics/acceleration-law',
+    'dynamics/curling-slide',
+    'dynamics/skier-slope',
+    'dynamics/weightlessness-bungee',
+    'circular-motion/belt-gear-transmission',
+    'circular-motion/sandbag-rope',
+    'circular-motion/flying-chair',
+    'circular-motion/centrifugal-separation',
+    'circular-motion/flat-turn-skid',
+    'circular-motion/orbital-weightlessness',
+    'gravitation/moon-earth-test',
+    'gravitation/newtons-cannon',
+    'gravitation/geostationary-satellite',
+    'gravitation/elliptic-orbit-speed',
+    'energy/pushing-box-work',
+    'energy/car-climbing-power',
+    'energy/gravity-work-path',
+    'energy/bullet-through-board',
+    'energy/track-energy-conservation',
+    'energy/free-fall-energy',
+    'momentum/billiard-collision',
+    'momentum/rocket-explosion',
+    'momentum/verify-momentum-conservation',
+    'oscillations/vertical-spring-oscillator',
+    'oscillations/sand-pendulum-trace',
+    'oscillations/pendulum-measure-g',
+    'oscillations/forced-oscillation',
+    'oscillations/resonance-applications',
+    'waves/water-wave-particles',
+    'waves/wave-diffraction',
+    'waves/wave-interference',
+    'kinematics/reference-frame',
+    'kinematics/ticker-timer',
+    'kinematics/strobe-photo',
+    'kinematics/cart-pulled-by-weight',
+    'kinematics/galileo-incline-experiment',
+    'kinematics/curvilinear-velocity-direction',
+    'kinematics/wax-block-in-tube',
+    'kinematics/diver-trajectory',
+  ];
+  const acceptance = readFileSync(resolve(root, 'public/model-acceptance.html'), 'utf8');
+  const acceptanceIds = [...acceptance.matchAll(/href="\.\/\?model=([^"]+)"/g)].map((match) => match[1]);
+  const newIds = newModules.map((module) => catalog.models.find((model) => model.module === module)?.id);
+  check('验收导航逐个链接到本批模型且无重复', acceptanceIds.length === newIds.length
+    && new Set(acceptanceIds).size === newIds.length && newIds.every((id) => acceptanceIds.includes(id)));
+  for (const module of newModules) {
+    const definition = catalog.models.find((model) => model.module === module);
+    check(`${module} 已在目录中登记为 ready`, definition?.status === 'ready');
+    if (!definition) continue;
+    try {
+      const { default: Model } = await import(`../src/models/${module}/index.js`);
+      const model = new Model(fakeContext(), definition);
+      await model.init({});
+      const defaults = defaultsOf(definition);
+      model.reset(defaults);
+      for (let i = 0; i < 300; i++) model.update(1 / 60);
+      const state = model.getState();
+      const observableKeys = definition.observables.map((item) => item.key);
+      check(`${module} 状态覆盖全部观测量`, observableKeys.every((key) => key in state),
+        Object.keys(state).join(','));
+      check(`${module} 状态冻结且观测量均为有限数值`,
+        Object.isFrozen(state) && Object.values(state).every((value) => typeof value === 'number' && Number.isFinite(value)),
+        Object.entries(state).filter(([, value]) => !Number.isFinite(value)).map(([key]) => key).join(','));
+      const trailCount = model.trail?.count;
+      model.setViewOptions(Object.fromEntries(definition.viewOptions.map((item) => [item.key, false])));
+      model.setViewOptions(Object.fromEntries(definition.viewOptions.map((item) => [item.key, true])));
+      check(`${module} 切换视图不采样或推进时间`, model.trail?.count === trailCount
+        && JSON.stringify(model.getState()) === JSON.stringify(state));
+      // 参数取上下界与全部预设时，重置后再推进一段，确认不会出现 NaN / Infinity
+      const edgeCases = [
+        Object.fromEntries(definition.parameters.map((p) => [p.key, p.min ?? p.default])),
+        Object.fromEntries(definition.parameters.map((p) => [p.key, p.max ?? p.default])),
+        ...definition.presets.map((preset) => ({ ...defaults, ...preset.parameters })),
+      ];
+      let edgeOk = true;
+      for (const params of edgeCases) {
+        model.reset(params);
+        for (let i = 0; i < 120; i++) model.update(1 / 120);
+        if (!Object.values(model.getState()).every((v) => typeof v === 'number' && Number.isFinite(v))) edgeOk = false;
+      }
+      check(`${module} 参数边界与预设下观测量有限`, edgeOk);
+      model.dispose();
+      model.dispose();
+      check(`${module} dispose 幂等`, model.disposed);
+    } catch (error) {
+      check(`${module} 生命周期`, false, error.message);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+console.log('\n[26] 物理模型审查反例');
+// ─────────────────────────────────────────────────────────────
+{
+  const defaults = (id) => defaultsOf(definitionOf(id));
+  const preset = (id, presetId) => ({
+    ...defaults(id), ...definitionOf(id).presets.find((item) => item.id === presetId).parameters,
+  });
+  async function withModel(id, params, test) {
+    const definition = definitionOf(id);
+    const { default: Model } = await import(`../src/models/${definition.module}/index.js`);
+    const model = new Model(fakeContext(), definition);
+    try {
+      await model.init({});
+      model.reset(params);
+      test(model);
+    } finally {
+      model.dispose();
+    }
+  }
+
+  const rails = { ...defaults('twin-rod-rails'), field: 2, length: 2, mass: 0.2, resistance: 0.2 };
+  await withModel('twin-rod-rails', rails, (model) => {
+    const initial = model.getState();
+    for (let i = 0; i < 120; i++) model.update(1 / 120);
+    const state = model.getState();
+    check('双杆快瞬态满足动能损失＝焦耳热且电荷积分准确', near(initial.kinetic - state.kinetic, state.heat)
+      && near(state.heat, 1.8) && near(state.charge, 0.15));
+  });
+
+  const transformer = await import('../src/models/circuits/transformer-transmission/physics.js');
+  const supply = defaults('transformer-transmission');
+  const invalid = transformer.steadyState({ ...supply, sourceVoltage: 50, turnsRatio: 1, power: 1000, lineResistance: 50 });
+  const normal = transformer.steadyState(supply);
+  check('变压器拒绝不可达设定，正常工况的输入功率守恒', !invalid.feasible && invalid.lineCurrent === 0
+    && normal.feasible && near(normal.lineLoss + normal.deliveredPower, supply.power));
+
+  const magnet = { ...defaults('bounded-magnetic-field'), beamCount: 1 };
+  await withModel('bounded-magnetic-field', magnet, (model) => {
+    model.update(4);
+    const atFour = model.getState();
+    model.update(2);
+    const atSix = model.getState();
+    check('有界磁场在场时间为真实 ns 且出场后弦长不变', atFour.inside === 0 && atSix.inside === 0
+      && near(atFour.timeInField, 41.0540, 0.002) && near(atFour.timeInField, atSix.timeInField)
+      && near(atFour.chord, atSix.chord));
+  });
+
+  const belt = await import('../src/models/dynamics/inclined-conveyor-belt/physics.js');
+  const beltParams = { ...defaults('inclined-conveyor-belt'), angle: 30, initialSpeed: 3, beltSpeed: 3, friction: 0.2 };
+  const beltState = belt.stepState(belt.createState(beltParams), beltParams, 1 / 120);
+  check('共速且不能锁定时摩擦向上', beltState.frictionForce > 0 && near(beltState.a, -3.2025902086));
+
+  const circle = await import('../src/models/circular-motion/vertical-circular-motion/physics.js');
+  const critical = preset('vertical-circular-motion', 'string-critical');
+  check('临界绳预设在最高点张力为零且不会提前脱离', near(circle.normalForceAt(Math.PI, critical), 0)
+    && !circle.predictDetachment(critical).willDetach);
+
+  const chase = await import('../src/models/kinematics/chase-and-meet/physics.js');
+  const tangent = { initialGap: 20, speedA: 12, speedB: 0, accelB: 3.6 };
+  const later = { ...defaults('chase-and-meet'), initialGap: 60, speedA: 0.5, speedB: 0, accelB: 0 };
+  check('追及解析解覆盖相切根和晚相遇', near(chase.findMeeting(tangent).time, 10 / 3)
+    && near(chase.findMeeting(later).time, 120));
+  await withModel('chase-and-meet', later, (model) => {
+    model.update(14);
+    const state = model.getState();
+    check('晚相遇仍报告真实时刻并标注超窗', state.meetBeyondPlayback === 1 && state.met === 0
+      && state.t === 14 && near(state.meetTime, 120));
+  });
+
+  const scope = await import('../src/models/electrostatics/equivalent-gravity-oscilloscope/physics.js');
+  const beam = defaults('equivalent-gravity-oscilloscope');
+  const hit = scope.computeState(0, { ...beam, plateLength: 0.1, speed: 3, gap: 0.02 });
+  check('示波器撞板时终止束流且默认预设到屏', hit.hitsPlate === 1 && !hit.screenReached
+    && near(hit.beamEndX, 0.0143072) && near(Math.abs(hit.deflectionY), 0.01)
+    && scope.computeState(0, beam).screenReached === 1);
+
+  const fiber = await import('../src/models/optics/fiber-total-reflection/physics.js');
+  const guided = fiber.computeState(8, preset('fiber-total-reflection', 'guided'));
+  const leaky = fiber.computeState(8, preset('fiber-total-reflection', 'leaky'));
+  check('正常导光有碰壁反射，大角度全漏光不计反射', guided.reflectionCount > 0 && guided.transmitted === 0
+    && leaky.reflectionCount === 0 && leaky.transmitted === 1);
+
+  const electrostatics = await import('../src/models/electrostatics/three-charge-equilibrium/physics.js');
+  const charges = preset('three-charge-equilibrium', 'unequal');
+  const equilibrium = electrostatics.computeState(0, charges);
+  const middleOnly = electrostatics.computeState(0, { ...charges, chargeB: -1 });
+  check('三点电荷区分三体平衡与单独 B 受力为零', near(equilibrium.forceOnA, 0) && near(equilibrium.forceOnB, 0)
+    && near(equilibrium.forceOnC, 0) && near(middleOnly.forceOnB, 0) && Math.abs(middleOnly.forceOnA) > 0.01);
+
+  const pushes = await import('../src/models/dynamics/newton-third-law/physics.js');
+  const rest = pushes.stateAt(1, { ...defaults('compulsory-1-ch3-6'), force: 0 });
+  check('无外推力时两块静止，零接触力', rest.contactForce === 0 && rest.accelA === 0 && rest.accelB === 0);
+
+  const ticker = { ...defaults('compulsory-1-ch1-2'), frequency: 100, dotCount: 30 };
+  await withModel('compulsory-1-ch1-2', ticker, (model) => {
+    model.update(0.02);
+    const first = model.getState();
+    model.update(1);
+    const last = model.getState();
+    check('打点计时器以 1/f 采样并在 N 点停止', first.dotIndex === 2 && first.measurementReady === 1
+      && near(first.measuredAccel, ticker.acceleration) && near(last.elapsed, 0.29)
+      && last.dotIndex === 29 && model.trail.count === 30 && model.status === 'ended');
+  });
+
+  const waves = await import('../src/models/waves/wave-diffraction/physics.js');
+  check('缝宽小于波长时不存在第一极小', waves.stateAt(0, { ...defaults('selective-1-ch3-3'), slitWidth: 0.5 }).firstMinimum === -1);
+}
+
+// ─────────────────────────────────────────────────────────────
 console.log(`\n结果：${passed} 项通过，${failures.length} 项失败`);
 if (failures.length) {
   for (const failure of failures) console.log(`  · ${failure}`);

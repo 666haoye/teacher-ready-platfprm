@@ -206,4 +206,28 @@ export default {
       'index.js': ['#sync()', 'async init(options)'],
     },
   },
+
+  'thermodynamics/gas-column-piston': {
+    basis: 'adapt',
+    concepts: '理想气体状态方程、活塞受力平衡、液柱封闭气体、等压变化、变质量充气。',
+    objects: '半透明气缸、可动活塞、液柱、气体分子点云、三条数值条。',
+    interactions: '气体压强与外界载荷（大气压 + 活塞重力 / 液柱重力）平衡，压强由载荷锁定后温度决定体积。',
+    motion: '活塞 / 液柱模式按 β=8 K/s 准静态升温，活塞匀速上升；充气模式刚性容器体积不变、压强线性上升。',
+    physics: 'pV=nRT；活塞 p=p₀+mg/S，液柱 p=p₀+ρgh，恒容充气 p=n(t)RT/V₀；V=nRT/p，H=V/S，F_net=(p−p_ext)S，pV=nRT。',
+    conditions: '理想气体、准静态力学平衡、无摩擦、活塞体积忽略；水银密度取 13600 kg/m³，充气速率 0.02 mol/s。',
+    geometry: '竖直气缸内分子热运动点云，活塞圆盘高度随 V 变化，液柱叠在活塞上方，右侧三根数值条。',
+    animation: '分子按确定性相位做布朗运动，速率随 √T 增大；压力矢量与载荷矢量长度随压强变化。',
+    limits: '分子运动是示意，不代表真实速率分布；升温速率是为演示等压变化而设的准静态过程，不是真实热传导时间尺度。',
+    match: {
+      process: [/气缸.{0,12}活塞|液柱.{0,10}封闭气体|充气|等压.{0,6}(?:加热|变化)/],
+      relation: [/p.{0,3}=.{0,3}p₀.{0,8}mg|p₀.{0,6}ρgh|V.{0,4}∝.{0,4}T/],
+      structure: [/活塞.{0,10}(?:质量|截面积)|水银柱|封闭.{0,6}气柱/],
+      motion: [/缓慢.{0,6}(?:加热|升温)|活塞.{0,8}(?:上升|移动)/],
+      interaction: [/受力平衡|气体压强.{0,10}(?:等于|由)/],
+    },
+    anchors: {
+      'physics.js': ['externalPressureOf(', 'temperatureAt(', 'molesAt(', 'computeState('],
+      'index.js': ['#sync(', '#applyView('],
+    },
+  },
 };

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新增模型人工验收</title>
+<style>
+  :root { font: 16px/1.6 "Source Sans 3", "Microsoft YaHei", system-ui, sans-serif; color: #143137; background: #eff5f4; }
+  body { margin: 0; padding: clamp(1rem, 4vw, 3rem); }
+  main { max-width: 1120px; margin: auto; }
+  header { border-bottom: 1px solid #b9ceca; padding-bottom: 1.25rem; }
+  h1, h2, p { margin: 0; }
+  h1 { margin: .5rem 0; font-size: clamp(1.65rem, 4vw, 2.5rem); }
+  h2 { margin: 1.6rem 0 .7rem; font-size: 1.2rem; }
+  p { color: #3c5358; }
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); list-style: none; gap: .65rem; padding: 0; margin: 0; }
+  li { background: #fff; border: 1px solid #cfe0dd; border-radius: .6rem; padding: .85rem 1rem; }
+  li p { margin-top: .3rem; font-size: .9rem; }
+  a { color: #005b66; font-weight: 650; text-underline-offset: .19em; }
+  a:focus-visible { outline: 3px solid #b15326; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="./">返回模型库首页</a>
+    <h1>新增模型人工验收</h1>
+    <p>共 59 个模型。逐个切换预设、检查参数上下界和视图开关，再播放并核对场景、读数与图表。</p>
+  </header>
+  <section>
+    <h2>P0 · 高频变式</h2>
+    <ul>
+      <li><a href="./?model=incline-projectile">斜面平抛与类平抛几何</a><p>改变倾角和初速度。核对落点速度偏角与位移偏角的正切比为 2，观察辅助线和频闪轨迹。</p></li>
+      <li><a href="./?model=bounded-magnetic-field">有界磁场与磁聚焦</a><p>切换圆形和条带，增减束数。核对入射与出射点、圆心辅助线、真实在场时间及弦长在出场后锁定。</p></li>
+      <li><a href="./?model=twin-rod-rails">双杆导轨与含容电路</a><p>比较两个无外力预设。电阻使速度差衰减，电容保持速度差。用强耦合参数核对焦耳热和电荷。</p></li>
+      <li><a href="./?model=transformer-transmission">理想变压器与远距离输电</a><p>固定发送功率与线路电阻，增大升压比；再调到不可达工况，检查状态提示和线路显示。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>P1 · 多过程与关联运动</h2>
+    <ul>
+      <li><a href="./?model=inclined-conveyor-belt">倾斜传送带与 μ–tanθ 判据</a><p>比较 μ 在 tanθ 两侧时的共速条件，核对摩擦突变、划痕和累计生热。</p></li>
+      <li><a href="./?model=connected-bodies">连接体与关联速度</a><p>比较两滑块的速度曲线，改变收绳角，核对射影三角形闭合和受力方向。</p></li>
+      <li><a href="./?model=binary-star-lagrange">双星系统与拉格朗日点</a><p>改质量比，观察双星绕共同质心、标记随转，以及 L4/L5 的正三角形。</p></li>
+      <li><a href="./?model=vertical-circular-motion">竖直圆周运动的临界条件</a><p>对照绳和杆的临界预设，核对脱离点、切线方向与斜抛轨迹。</p></li>
+      <li><a href="./?model=chase-and-meet">追及相遇与 v–t 图像</a><p>切停车后相遇预设，检查位置图交点、刹停位置和间距归零。晚于 14 秒的相遇查看窗口提示和解析相遇读数。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>P2 · 热学、电学与光学</h2>
+    <ul>
+      <li><a href="./?model=fluid-impact">变质量流体冲击与称米机</a><p>切三种模式，观察冲击力与动量流率曲线。称米预设中检查读数比达到 3 的时刻。</p></li>
+      <li><a href="./?model=gas-column-piston">理想气体三类计算（液柱 / 活塞 / 充气）</a><p>切活塞、液柱和充气模式，对照等压升温的高度变化和恒容充气的压力上升。</p></li>
+      <li><a href="./?model=equivalent-gravity-oscilloscope">等效重力场与示波器 / 交变电场</a><p>用正弦或锯齿观察描迹。降低电子速度直到撞板，检查束流停在内侧板面且相应相位无屏上描迹。</p></li>
+      <li><a href="./?model=three-charge-equilibrium">三点电荷平衡与等势面</a><p>在零场点固定 B 的位置，微调 B 电荷量，比较三处受力与零力箭头；异号时检查区间内标记。</p></li>
+      <li><a href="./?model=fiber-total-reflection">光纤中的多次全反射</a><p>用正常导光预设数主光线碰壁反射点，再切到大角度和弯曲预设核对漏光。</p></li>
+      <li><a href="./?model=modern-physics-six">近代物理六项（能级 / 光电 / 衰变 / 核反应 / 波粒 / 质能）</a><p>切六个展台，检查紫外预设的逸出电子、短半衰期的核阵列与衰变曲线。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>相互作用与牛顿定律</h2>
+    <ul>
+      <li><a href="./?model=compulsory-1-ch3-1">弹簧弹力与形变量（胡克定律）</a><p>检查形变、弹力和回复力方向。</p></li>
+      <li><a href="./?model=compulsory-1-ch3-3">力的合成与分解（提水桶 / 吊灯）</a><p>改力的夹角，比较分力与合力。</p></li>
+      <li><a href="./?model=compulsory-1-ch3-5">共点力的平衡与拉密定理</a><p>检查三个力的方向与矢量和。</p></li>
+      <li><a href="./?model=compulsory-1-ch3-6">作用力与反作用力（牛顿第三定律）</a><p>把外力调零，核对物体静止、接触力归零且无接触力箭头。</p></li>
+      <li><a href="./?model=compulsory-1-ch4-1">伽利略理想斜面实验与惯性</a><p>改第二段斜面角度，核对回升高度。</p></li>
+      <li><a href="./?model=compulsory-1-ch4-2">探究加速度与力、质量的关系</a><p>逐次只改力或质量，检查加速度趋势。</p></li>
+      <li><a href="./?model=compulsory-1-ch4-3">冰壶在冰面滑行与刹车距离</a><p>核对冰壶刹停后的位置和速度。</p></li>
+      <li><a href="./?model=compulsory-1-ch4-4">滑雪者沿山坡下滑与终端速度</a><p>检查运动方向与坡面、阻力与运动方向的对应。</p></li>
+      <li><a href="./?model=compulsory-1-ch4-6">蹦极、火箭发射与完全失重</a><p>核对自由下落和绳伸长时视重的变化。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>圆周运动与航天</h2>
+    <ul>
+      <li><a href="./?model=compulsory-2-ch6-1">皮带与齿轮传动的角速度关系</a><p>切皮带和齿轮模式，比较两轮的转向与角速度。</p></li>
+      <li><a href="./?model=compulsory-2-ch6-2">绳拴沙袋在竖直面内转动</a><p>核对顶点和底点的张力。</p></li>
+      <li><a href="./?model=compulsory-2-ch6-4">飞椅转盘的绳角与张力</a><p>改角速度，比较绳角和轨道半径。</p></li>
+      <li><a href="./?model=compulsory-2-ch6-8">离心运动与静摩擦临界</a><p>在静摩擦临界两侧核对轨迹。</p></li>
+      <li><a href="./?model=compulsory-2-ch6-9">汽车水平路面转弯与侧滑</a><p>在临界弯道车速两侧检查侧滑提示。</p></li>
+      <li><a href="./?model=compulsory-2-ch6-10">航天器中的完全失重</a><p>观察在轨运动时的重力和视重。</p></li>
+      <li><a href="./?model=compulsory-2-ch7-2">月地检验与平方反比律</a><p>比较观察加速度与平方反比预测。</p></li>
+      <li><a href="./?model=compulsory-2-ch7-3">牛顿大炮与宇宙速度</a><p>比较不同初速对应的轨迹。</p></li>
+      <li><a href="./?model=compulsory-2-ch7-4">人造卫星与同步卫星</a><p>检查同步时卫星相对地面位置。</p></li>
+      <li><a href="./?model=compulsory-2-ch7-5">椭圆轨道上的速率变化</a><p>对照近、远地点速度和箭头方向。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>功、能与动量</h2>
+    <ul>
+      <li><a href="./?model=compulsory-2-ch8-1">推箱子做功与机械效率</a><p>改力方向，核对做功与位移关系。</p></li>
+      <li><a href="./?model=compulsory-2-ch8-2">汽车爬坡与额定功率</a><p>检查爬坡时牵引力与速度的变化。</p></li>
+      <li><a href="./?model=compulsory-2-ch8-3">重力做功与路径无关</a><p>比较相同高度差的不同演示路径。</p></li>
+      <li><a href="./?model=compulsory-2-ch8-4">子弹射穿木板与能量损失</a><p>检查课件中碰撞前后的能量读数和场景同步。</p></li>
+      <li><a href="./?model=compulsory-2-ch8-5">任意形状轨道上的机械能守恒</a><p>切不同轨道，比较回升高度与能量。</p></li>
+      <li><a href="./?model=compulsory-2-ch8-7">自由落体验证机械能守恒</a><p>核对自由落体的高度、速度与能量曲线。</p></li>
+      <li><a href="./?model=selective-1-ch1-2">台球的二维斜碰</a><p>检查碰撞点、连心线和碰后速度方向。</p></li>
+      <li><a href="./?model=selective-1-ch1-4">火箭炸裂与质心运动</a><p>核对分离前后的质心运动和动量曲线。</p></li>
+      <li><a href="./?model=selective-1-ch1-6">验证动量守恒实验</a><p>比较碰撞前后理论与测量动量。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>振动与波</h2>
+    <ul>
+      <li><a href="./?model=selective-1-ch2-2">竖直弹簧振子</a><p>改重力，比较平衡位置和周期。</p></li>
+      <li><a href="./?model=selective-1-ch2-4">沙摆与墨汁摆动图样</a><p>改纸速，观察图样波长。</p></li>
+      <li><a href="./?model=selective-1-ch2-5">用单摆测重力加速度</a><p>改摆长，核对周期与测得重力加速度。</p></li>
+      <li><a href="./?model=selective-1-ch2-7">受迫振动与稳态振幅</a><p>改驱动频率，核对稳态振幅。</p></li>
+      <li><a href="./?model=selective-1-ch2-9">共振的应用与防止</a><p>改阻尼，比较共振峰。</p></li>
+      <li><a href="./?model=selective-1-ch3-2">水波与水面纸屑</a><p>检查纸屑振动与波形传播方向。</p></li>
+      <li><a href="./?model=selective-1-ch3-3">波的衍射与缝宽条件</a><p>改缝宽，查看接收阵列上的角强度曲线；观察角改变时探针随动。</p></li>
+      <li><a href="./?model=selective-1-ch3-4">波的干涉与加强减弱条件</a><p>沿接收屏移动探针，检查双波源路径和相对强度分布。</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>运动学观察与抛体</h2>
+    <ul>
+      <li><a href="./?model=compulsory-1-ch1-1">质点与参考系</a><p>改参考系速度，对照物体相对位置。</p></li>
+      <li><a href="./?model=compulsory-1-ch1-2">打点计时器测速与测加速度</a><p>设 100 Hz、30 点，核对 0.29 s 后共有 30 个点且停止。</p></li>
+      <li><a href="./?model=compulsory-1-ch1-3">频闪照片与匀变速判据</a><p>确认频闪点时间间隔相等，比较相邻位移差。</p></li>
+      <li><a href="./?model=compulsory-1-ch2-1">小车在重物牵引下的匀加速</a><p>检查小车与悬挂重物的加速及张力。</p></li>
+      <li><a href="./?model=compulsory-1-ch2-3">伽利略斜面实验与 x∝t²</a><p>改变斜面角，核对位移与时间平方成正比。</p></li>
+      <li><a href="./?model=compulsory-2-ch5-1">曲线运动的速度方向</a><p>检查速度箭头与轨迹相切。</p></li>
+      <li><a href="./?model=compulsory-2-ch5-2">蜡块在玻璃管中的运动合成</a><p>比较两个分运动和合速度。</p></li>
+      <li><a href="./?model=compulsory-2-ch5-5">跳水运动员的斜抛轨迹</a><p>改变抛射方向，检查轨迹、最高点和落点。</p></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

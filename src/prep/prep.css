@@ -260,3 +260,39 @@
 .prep-record-copy span, .prep-record-copy small { color: var(--muted); font-size: 11px; }
 .prep-record-actions button:last-child { color: #a53b2e; }
 .prep-record-actions button:disabled, .prep-record-tools button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 教师备课工作台：任务、操作、演示三栏 */
+.prep-view { background: #eaf1fb; }
+.prep-shell { width: 100%; padding: 0 0 32px; }
+.prep-topbar { background: #203f6c; color: #fff; padding: 14px 24px; }
+.prep-brand small { color: #c8d9f3; }
+.prep-main { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; padding: 14px; align-items: start; }
+.prep-main > .prep-hero, .prep-main > .prep-steps { display: none; }
+.prep-main > .prep-records:not(#prep-records) { grid-column: 1; grid-row: 1; min-height: calc(100vh - 105px); background: #f0f5fd; }
+.prep-main > #prep-records { grid-column: 1 / -1; }
+#prep-active-task { grid-column: 2; grid-row: 1; min-width: 0; }
+#prep-demo { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 14px; padding: 0; border: 0; background: transparent; box-shadow: none; align-items: start; }
+.prep-operation-column, .prep-preview-column { min-width: 0; border-radius: 16px; background: #fff; padding: 18px; box-shadow: var(--shadow-md); }
+.prep-preview-column { position: sticky; top: 12px; min-height: 72vh; background: #f3f7fd; }
+.prep-preview-column h2 { margin: 0 0 14px; color: #163459; }
+.prep-workbench { display: block; margin: 0; }
+.prep-workbench .prep-card, .prep-operation-column > .prep-card { padding: 14px 0; border: 0; box-shadow: none; }
+.prep-description { margin-bottom: 12px; }
+.prep-dropzone { min-height: 105px; padding: 10px; }
+.prep-drop-empty p { display: none; }
+.prep-preview img { max-height: 150px; }
+#prep-demo-frame { height: min(70vh, 720px); min-height: 420px; }
+.prep-operation-column > .prep-field { display: grid; gap: 8px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #dce7f6; }
+.prep-operation-column > .prep-field > label { font-size: 16px; font-weight: 700; color: #142d53; }
+@media (max-width: 1050px) {
+  .prep-main { grid-template-columns: 210px minmax(0, 1fr); }
+  #prep-demo { grid-template-columns: minmax(250px, 350px) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .prep-main { display: block; padding: 8px; }
+  .prep-main > .prep-records:not(#prep-records) { min-height: 0; margin-bottom: 10px; }
+  #prep-demo { display: flex; flex-direction: column; }
+  .prep-operation-column, .prep-preview-column { width: 100%; }
+  .prep-preview-column { position: static; min-height: 0; }
+  #prep-demo-frame { min-height: 300px; height: 50vh; }
+}

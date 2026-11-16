@@ -107,7 +107,7 @@ async function transact(stores, mode, work) {
 function summaryOf({ id, title, createdAt, modifiedAt, demo, confirmed }) {
   return {
     id, title, createdAt, modifiedAt,
-    questionText: confirmed.questionText,
+    questionText: confirmed.questionText || confirmed.description || '',
     kind: demo.kind,
     dimension: demo.dimension,
     name: demo.kind === 'model' ? demo.modelName : demo.sceneMetadata?.title || '',
@@ -194,23 +194,31 @@ export function validatePrepRecord(record) {
     throw new Error('备课记录的标题、编号或时间无效。');
   }
   const image = record.image;
-  if (!object(image) || !strings(image, ['name', 'source']) || !(image.blob instanceof Blob) ||
-      !IMAGE_TYPES.includes(image.blob.type) || !image.blob.size || image.blob.size > MAX_IMAGE_BYTES) {
+  if (image != null && (!object(image) || !strings(image, ['name', 'source']) || !(image.blob instanceof Blob) ||
+      !IMAGE_TYPES.includes(image.blob.type) || !image.blob.size || image.blob.size > MAX_IMAGE_BYTES)) {
     throw new Error('备课记录缺少有效的题目图片。');
   }
   const { recognition, original, draft, confirmed, demo } = record;
-  if (!object(recognition) || !nonempty(recognition.questionText) ||
+  const description = record.description ?? confirmed?.description ?? '';
+  if (typeof description !== 'string' || (record.description != null && confirmed?.description !== record.description)) {
+    throw new Error('备课记录的文字描述无效。');
+  }
+  if (recognition != null && (!image || !object(recognition) || !nonempty(recognition.questionText) ||
       (!object(recognition.raw) && typeof recognition.raw !== 'string') ||
       (recognition.httpStatus != null && !Number.isInteger(recognition.httpStatus)) ||
       (recognition.runId != null && typeof recognition.runId !== 'string' && !Number.isFinite(recognition.runId)) ||
       !object(original) || original.rawQuestion !== recognition.questionText ||
       !validFields(original.structured, false) || !strings(original.structured.questionText, ['raw', 'normalized']) ||
-      !arrayOf(original.structured.units, unit => typeof unit === 'string') ||
-      !validFields(draft, true) || !nonempty(draft.questionText) ||
+      !arrayOf(original.structured.units, unit => typeof unit === 'string'))) {
+    throw new Error('备课记录的识图结果无效。');
+  }
+  if (recognition == null && original != null) throw new Error('识图原文缺少对应的识图结果。');
+  if (!validFields(draft, true) || typeof draft.questionText !== 'string' ||
       !object(confirmed) || confirmed.questionText !== draft.questionText || !validFields(confirmed.structured, true) ||
+      (!nonempty(confirmed.questionText) && !nonempty(description)) ||
       !arrayOf(confirmed.structured.units, unit => typeof unit === 'string') || !date(confirmed.source?.confirmedAt) ||
-      typeof confirmed.source?.edited !== 'boolean' || confirmed.source.recognizedQuestionText !== original.rawQuestion) {
-    throw new Error('备课记录缺少识图原文、结构化信息或教师确认快照。');
+      typeof confirmed.source?.edited !== 'boolean' || confirmed.source.recognizedQuestionText !== (original?.rawQuestion || '')) {
+    throw new Error('备课记录缺少有效的输入或教师确认快照。');
   }
   if (!object(demo) || !['2D', '3D'].includes(demo.dimension) || !validSpeed(demo.speed)) {
     throw new Error('备课记录缺少有效的演示类型或速度设置。');
@@ -236,15 +244,18 @@ export function validatePrepRecord(record) {
 }
 
 export async function exportPrepRecord(record) {
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(record.image.blob);
-  });
-  const { name, source } = record.image;
+  let image = null;
+  if (record.image) {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(record.image.blob);
+    });
+    image = { name: record.image.name, source: record.image.source, dataUrl };
+  }
   const file = new Blob([JSON.stringify({
-    format: FILE_FORMAT, version: FILE_VERSION, record: { ...record, image: { name, source, dataUrl } },
+    format: FILE_FORMAT, version: FILE_VERSION, record: { ...record, image },
   })], { type: 'application/json' });
   if (file.size > MAX_FILE_BYTES) throw new Error('备课文件超过 64 MB，无法导出为可重新导入的文件。');
   return file;
@@ -259,6 +270,10 @@ export async function parsePrepFile(file) {
   if (data.version !== FILE_VERSION) throw new Error('当前工作台不支持此备课文件版本。');
   const { record } = data;
   const image = record?.image;
+  if (image == null) {
+    validatePrepRecord(record);
+    return record;
+  }
   const match = typeof image?.dataUrl === 'string' && /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image.dataUrl);
   if (!match || match[2].length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4) throw new Error('文件中的题目图片格式无效或超过 10 MB。');
   let blob;
