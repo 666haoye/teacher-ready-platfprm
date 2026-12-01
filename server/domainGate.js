@@ -1,5 +1,6 @@
-// 纯函数学科域闸门：决定长尾题是否允许挂载 RAG 2（贵州非遗美学）。
-// 最高红线：仅运动学与力学允许克制融入贵州元素；电磁学、热力学、光学/近代物理及纯抽象题严禁强行注入。
+// 纯函数学科域闸门：决定长尾题视觉主题。
+// 规则：仅电磁学（含电磁复合场）采用纯抽象学术蓝实验室风格；
+// 运动学/力学采用黔山山水暖阳风土（guizhou-craft）；热力学、光学/近代物理及通用模型统一采用浮玉桥同款黔山暖阳宣纸实验台（guizhou-warm）。
 
 const DOMAIN_RULES = [
   {
@@ -19,8 +20,8 @@ const DOMAIN_RULES = [
   {
     domain: 'thermodynamics',
     label: '热力学与分子动理论',
-    allowGuizhouStyle: false,
-    themeId: 'academic-blue',
+    allowGuizhouStyle: true,
+    themeId: 'guizhou-warm',
     patterns: [
       /热力学|理想气体|等温|等压|等容|绝热|玻意耳|查理定律|盖-?吕萨克|克拉珀龙/u,
       /气缸|汽缸|活塞|密闭气体|封闭气体|气体压强|水银柱|u形管/u,
@@ -31,8 +32,8 @@ const DOMAIN_RULES = [
   {
     domain: 'optics_modern',
     label: '光学与近代物理',
-    allowGuizhouStyle: false,
-    themeId: 'academic-blue',
+    allowGuizhouStyle: true,
+    themeId: 'guizhou-warm',
     patterns: [
       /折射率|折射定律|全反射|临界角|玻璃砖|三棱镜|凸透镜|凹透镜|光路|光线|入射角|折射角/u,
       /双缝干涉|单缝衍射|薄膜干涉|偏振|马吕斯|光程差|条纹间距|波长|光屏/u,
@@ -67,36 +68,72 @@ function collectMatches(text, patterns) {
 
 /**
  * 纯函数学科域判定：
- * 优先级：电磁学 / 热力学 / 光学与近代物理（命中即禁止注入贵州元素） > 运动学与力学（放行） > 纯抽象默认（禁止）。
+ * 优先级：电磁学（命中即用学术深蓝实验室风格） > 热力学 / 光学与近代物理（浮玉桥宣纸暖阳实验台） > 运动学与力学（黔山山水暖阳风土） > 通用默认（浮玉桥宣纸暖阳实验台）。
  */
 export function classifyPhysicsDomain(questionText, { extraText = '', forcePureStyle = false } = {}) {
   const combined = `${String(questionText ?? '')}\n${String(extraText ?? '')}`.trim();
   if (!combined) {
+    if (forcePureStyle) {
+      return {
+        domain: 'abstract_general',
+        label: '纯抽象物理模型',
+        allowGuizhouStyle: false,
+        themeId: 'academic-blue',
+        matchedSignals: [],
+        reason: '题目文本为空且调用方显式要求学术蓝风格。',
+      };
+    }
     return {
       domain: 'abstract_general',
-      label: '纯抽象物理模型',
-      allowGuizhouStyle: false,
-      themeId: 'academic-blue',
+      label: '通用物理模型',
+      allowGuizhouStyle: true,
+      themeId: 'guizhou-warm',
       matchedSignals: [],
-      reason: '题目文本为空，默认使用纯抽象学术蓝范式。',
+      reason: '题目文本为空，默认采用黔山暖阳宣纸实验台风格。',
     };
   }
 
+  // 1. 最高优先级：电磁学（含电磁复合场），严格使用学术蓝实验室风格
+  const emRule = DOMAIN_RULES.find((item) => item.domain === 'electromagnetism');
+  const emHits = collectMatches(combined, emRule.patterns);
+  if (emHits.length > 0) {
+    return {
+      domain: emRule.domain,
+      label: emRule.label,
+      allowGuizhouStyle: false,
+      themeId: emRule.themeId,
+      matchedSignals: emHits,
+      reason: `识别为${emRule.label}（特征：${emHits.slice(0, 4).join('、')}），保持高对比纯抽象学术蓝实验室风格。`,
+    };
+  }
+
+  // 2. 热力学 / 光学与近代物理：采用黔山暖阳宣纸实验台（暖色调、不堆砌亭台地标）
   for (const rule of DOMAIN_RULES) {
-    if (rule.allowGuizhouStyle) continue;
+    if (rule.domain !== 'thermodynamics' && rule.domain !== 'optics_modern') continue;
     const hits = collectMatches(combined, rule.patterns);
     if (hits.length > 0) {
+      if (forcePureStyle) {
+        return {
+          domain: rule.domain,
+          label: rule.label,
+          allowGuizhouStyle: false,
+          themeId: 'academic-blue',
+          matchedSignals: hits,
+          reason: `识别为${rule.label}，但调用方显式要求学术蓝风格。`,
+        };
+      }
       return {
         domain: rule.domain,
         label: rule.label,
-        allowGuizhouStyle: false,
+        allowGuizhouStyle: true,
         themeId: rule.themeId,
         matchedSignals: hits,
-        reason: `识别为${rule.label}（特征：${hits.slice(0, 4).join('、')}），严格跳过贵州风土元素，采用纯抽象学术蓝范式。`,
+        reason: `识别为${rule.label}（特征：${hits.slice(0, 4).join('、')}），采用黔山暖阳宣纸实验台风格。`,
       };
     }
   }
 
+  // 3. 运动学与力学：黔山山水暖阳风土
   const mechRule = DOMAIN_RULES.find((item) => item.domain === 'kinematics_mechanics');
   const mechHits = collectMatches(combined, mechRule.patterns);
   if (mechHits.length > 0) {
@@ -107,7 +144,7 @@ export function classifyPhysicsDomain(questionText, { extraText = '', forcePureS
         allowGuizhouStyle: false,
         themeId: 'academic-blue',
         matchedSignals: mechHits,
-        reason: '识别为运动学与力学，但调用方显式要求纯净学术风格。',
+        reason: '识别为运动学与力学，但调用方显式要求纯净学术蓝风格。',
       };
     }
     return {
@@ -116,16 +153,27 @@ export function classifyPhysicsDomain(questionText, { extraText = '', forcePureS
       allowGuizhouStyle: true,
       themeId: mechRule.themeId,
       matchedSignals: mechHits,
-      reason: `识别为${mechRule.label}（特征：${mechHits.slice(0, 4).join('、')}），放行 RAG 2 黔山物理克制美学（实景引入→物理抽象→定量验证）。`,
+      reason: `识别为${mechRule.label}（特征：${mechHits.slice(0, 4).join('、')}），启用黔山山水暖阳风土范式（浮玉桥宣纸暖色调）。`,
     };
   }
 
+  // 4. 通用兜底：非电磁学统一使用黔山暖阳宣纸实验台
+  if (forcePureStyle) {
+    return {
+      domain: 'abstract_general',
+      label: '通用抽象模型',
+      allowGuizhouStyle: false,
+      themeId: 'academic-blue',
+      matchedSignals: [],
+      reason: '未检测到特定学科特征，按调用方要求采用纯抽象学术蓝风格。',
+    };
+  }
   return {
     domain: 'abstract_general',
-    label: '通用抽象模型',
-    allowGuizhouStyle: false,
-    themeId: 'academic-blue',
+    label: '通用物理模型',
+    allowGuizhouStyle: true,
+    themeId: 'guizhou-warm',
     matchedSignals: [],
-    reason: '未检测到明确运动学/力学特征，保守采用纯抽象学术蓝范式以保证教学严谨。',
+    reason: '非电磁学通用物理模型，默认采用黔山暖阳宣纸实验台风格。',
   };
 }

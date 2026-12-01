@@ -622,8 +622,10 @@ export class PrepDemo {
     if (isQuant) badges.push('<span class="prep-skel-badge is-gz">增量扩展 · 定性+定量双画布</span>');
     badges.push(`<span class="prep-skel-badge ${tier === 'premium' ? 'is-gz' : tier === 'enhanced' ? 'is-warn' : ''}">${escape(TIER_LABELS[tier] || TIER_LABELS.basic)}</span>`);
     if (p.domainLabel) badges.push(`<span class="prep-skel-badge">${escape(p.domainLabel)}</span>`);
-    if (p.allowGuizhouStyle === true) badges.push('<span class="prep-skel-badge is-gz">RAG 2 · 黔山物理克制范式</span>');
-    else if (p.allowGuizhouStyle === false) badges.push('<span class="prep-skel-badge is-pure">纯抽象学术蓝（零风土）</span>');
+    if (p.themeId === 'guizhou-craft') badges.push('<span class="prep-skel-badge is-gz">黔山山水 · 暖阳风土</span>');
+    else if (p.themeId === 'guizhou-warm') badges.push('<span class="prep-skel-badge is-gz">黔山暖阳 · 宣纸实验台</span>');
+    else if (p.allowGuizhouStyle === true) badges.push('<span class="prep-skel-badge is-gz">黔山暖阳 · 宣纸风</span>');
+    else if (p.allowGuizhouStyle === false) badges.push('<span class="prep-skel-badge is-pure">电磁学 · 学术深蓝</span>');
     if (p.plannerDegraded) badges.push('<span class="prep-skel-badge is-warn">已自动降级跳过规划 · 高强度直出</span>');
     if (p.fallbackUsed) badges.push(`<span class="prep-skel-badge is-warn">跨厂商容灾兜底 · ${escape(p.fallbackModel || 'qwen3.8-flash')}</span>`);
     this.q('#prep-skeleton-badges').innerHTML = badges.join('');

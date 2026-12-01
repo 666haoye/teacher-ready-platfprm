@@ -177,7 +177,7 @@ const extracted = extractQuestionText([{
 assert.equal(extracted, '一个带电粒子在匀强磁场中做圆周运动');
 console.log('PASS 3/9 极速路由：同义词（拱形桥）命中、斜面单摆防误杀、长模板话术精准剥离');
 
-// 4. 学科域闸门校验（力学放行 RAG 2，电磁/热学/光学严禁注入贵州风土）
+// 4. 学科域闸门校验（仅电磁学用学术深蓝；力学用黔山山水暖阳风土；热学/光学/通用用黔山暖阳宣纸实验台）
 const mechDomain = classifyPhysicsDomain('一个摆长为 1m 的单摆在斜面上摆动，求等效重力加速度');
 assert.equal(mechDomain.domain, 'kinematics_mechanics');
 assert.equal(mechDomain.allowGuizhouStyle, true);
@@ -189,12 +189,24 @@ assert.equal(emDomain.allowGuizhouStyle, false);
 assert.equal(emDomain.themeId, 'academic-blue');
 
 const emInclineDomain = classifyPhysicsDomain('倾角 30° 的光滑金属导轨斜面上，导体棒向下滑动切割磁感线');
-assert.equal(emInclineDomain.domain, 'electromagnetism', '电磁复合场即使含斜面也严禁注入贵州风土');
+assert.equal(emInclineDomain.domain, 'electromagnetism', '电磁复合场即使含斜面也必须采用学术蓝风格');
 assert.equal(emInclineDomain.allowGuizhouStyle, false);
+assert.equal(emInclineDomain.themeId, 'academic-blue');
 
 const thermoDomain = classifyPhysicsDomain('绝热气缸中活塞缓慢压缩理想气体，求压强与内能变化');
 assert.equal(thermoDomain.domain, 'thermodynamics');
-assert.equal(thermoDomain.allowGuizhouStyle, false);
+assert.equal(thermoDomain.allowGuizhouStyle, true);
+assert.equal(thermoDomain.themeId, 'guizhou-warm');
+
+const opticsDomain = classifyPhysicsDomain('一束单色光以 45° 入射角射向三棱镜发生折射与色散');
+assert.equal(opticsDomain.domain, 'optics_modern');
+assert.equal(opticsDomain.allowGuizhouStyle, true);
+assert.equal(opticsDomain.themeId, 'guizhou-warm');
+
+const generalDomain = classifyPhysicsDomain('演示一个自定义物理演示实验');
+assert.equal(generalDomain.domain, 'abstract_general');
+assert.equal(generalDomain.allowGuizhouStyle, true);
+assert.equal(generalDomain.themeId, 'guizhou-warm');
 
 const emRoute = routeQuestion('带电粒子在非均匀磁场中的复杂漂移', index);
 assert.equal(emRoute.kind, 'generate');
@@ -203,7 +215,7 @@ assert.equal(emRoute.styleContext, null, '电磁学长尾题不得注入贵州�
 const mechRoute = routeQuestion('一个摆长为 1m 的单摆在斜面上摆动，求等效重力加速度', index);
 assert.equal(mechRoute.kind, 'generate');
 assert.match(mechRoute.styleContext, /#264B8C/, '力学长尾题应放行贵州风格');
-console.log('PASS 4/9 学科域闸门：力学放行 RAG 2，电磁/热学/复合场零贵州注入');
+console.log('PASS 4/9 学科域闸门：仅电磁学走学术蓝，力学走黔山山水风土，热学/光学/通用走黔山暖阳宣纸实验台');
 
 // 5. 双层本地持久化缓存测试
 const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'physics-cache-test-'));

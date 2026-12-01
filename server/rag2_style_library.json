@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "derivedFrom": [
-    "public/experiments/gz_06_huangguoshu_projectile.html",
     "public/experiments/gz_09_fuyu_bridge.html",
+    "public/experiments/gz_06_huangguoshu_projectile.html",
     "public/experiments/gz_10_chishui_energy.html",
     "public/experiments/gz_14_silver_pendulum.html",
     "public/experiments/gz_21_xiaoqikong_reflection.html"
@@ -10,21 +10,35 @@
   "themes": {
     "guizhou-craft": {
       "id": "guizhou-craft",
-      "name": "黔山物理 · 克制非遗范式",
+      "name": "黔山山水 · 暖阳风土",
       "applicableDomains": ["kinematics_mechanics"],
-      "pedagogyPattern": "实景引入 → 物理抽象（质点/轻线/参考系/受力矢量）→ 定量验证",
+      "pedagogyPattern": "浮玉桥宣纸暖阳基调 → 物理抽象（质点/轻线/参考系）→ 定量验证",
       "palette": {
         "paperBg": "#F5F4EE",
+        "cardSurface": "#FFFEFA",
+        "borderColor": "#E2E5DB",
+        "textPrimary": "#163830",
+        "textMuted": "#536860",
         "canvasBg": "#EEF1E8",
-        "cardSurface": "#FBFCF6",
+        "skyTop": "#A4C7BC",
+        "skyHorizon": "#E8DBB6",
+        "waterMist": "#629187",
         "pineGreen": "#205749",
+        "pineHover": "#173F35",
+        "warmGold": "#B48049",
+        "warmGoldBg": "#F5ECDA",
         "indigoBatik": "#264B8C",
         "deepIndigo": "#1A2B4C",
         "batikGold": "#BC853E",
-        "danxiaOchre": "#A84F39",
-        "poolTeal": "#185D52",
+        "danxiaOchre": "#B75236",
+        "danxiaBg": "#F9EEE7",
+        "poolTeal": "#087E72",
+        "poolTealBg": "#EDF5EF",
         "timberBrown": "#8B5A2B",
-        "waxWhite": "#F2ECE7"
+        "waxWhite": "#F2ECE7",
+        "sunLight": "#FFF1D6",
+        "hemiSky": "#D9E8DE",
+        "hemiGround": "#C8B898"
       },
       "materials": {
         "miaoSilver": {
@@ -52,7 +66,7 @@
         },
         "danxiaStone": {
           "name": "丹霞青石",
-          "color": "#A84F39",
+          "color": "#B75236",
           "metalness": 0.08,
           "roughness": 0.82,
           "useFor": ["拱桥桥墩", "崖壁边缘", "固定挡板"]
@@ -66,17 +80,71 @@
         "friction": "#8B5A2B"
       },
       "restraintRules": [
-        "物理规律、临界条件与数值正确性高于一切视觉装饰。",
-        "克制运用蜡染靛蓝、丹霞赭、潭青与苗银金属材质，不得堆砌与题意无关的建筑地标。",
-        "保持浅色纸感或柔和山地亮色画布，确保受力矢量、轨迹与坐标网格高对比清晰可读。",
-        "UI 控件仅保留开始/暂停/重置与必要实时读数，严禁大段说明文字。"
+        "严格遵循浮玉桥暖阳宣纸色系：页面背景 #F5F4EE、卡片 #FFFEFA、边框 #E2E5DB、主文字 #163830、主按钮 #205749、辅助暖金 #B48049 与丹霞赭 #B75236。",
+        "严禁使用深黑、深蓝或霓虹发光的冷科技风背景（如 #0F1A2E、#0B1220、#38BDF8 霓虹描边）。",
+        "物理规律、临界条件与数值正确性高于一切视觉装饰，不得堆砌与题意无关的建筑地标。",
+        "保持温润柔和的暖阳光照与晨雾渐变天空，确保运动物体与参考系高对比清晰可读。"
+      ]
+    },
+    "guizhou-warm": {
+      "id": "guizhou-warm",
+      "name": "黔山暖阳 · 宣纸实验台",
+      "applicableDomains": ["thermodynamics", "optics_modern", "abstract_general"],
+      "pedagogyPattern": "浮玉桥宣纸暖阳实验台 → 清晰物理现象可视化 → 实时读数与方程验证",
+      "palette": {
+        "paperBg": "#F5F4EE",
+        "cardSurface": "#FFFEFA",
+        "borderColor": "#E2E5DB",
+        "textPrimary": "#163830",
+        "textMuted": "#536860",
+        "canvasBg": "#F1EFE6",
+        "skyTop": "#C8DDD4",
+        "skyHorizon": "#EFE4C8",
+        "pineGreen": "#205749",
+        "pineHover": "#173F35",
+        "warmGold": "#B48049",
+        "warmGoldBg": "#F5ECDA",
+        "danxiaOchre": "#B75236",
+        "danxiaBg": "#F9EEE7",
+        "poolTeal": "#087E72",
+        "poolTealBg": "#EDF5EF",
+        "timberBrown": "#8B5A2B",
+        "darkOpticalScreen": "#163830",
+        "sunLight": "#FFF2DA"
+      },
+      "materials": {
+        "warmBrass": {
+          "name": "温润黄铜与金属件",
+          "color": "#C79A5B",
+          "metalness": 0.72,
+          "roughness": 0.3,
+          "useFor": ["实验支架", "阀门", "光学标尺", "金属活塞"]
+        },
+        "clearGlass": {
+          "name": "洁净实验玻璃",
+          "color": "#DCECE6",
+          "opacity": 0.34,
+          "useFor": ["气缸壁", "玻璃砖", "三棱镜", "凸透镜"]
+        }
+      },
+      "vectorColors": {
+        "primaryMetric": "#087E72",
+        "secondaryMetric": "#B75236",
+        "lightRay": "#B48049",
+        "highlight": "#205749"
+      },
+      "restraintRules": [
+        "整体页面、顶栏、卡片、滑块与按钮必须严格采用浮玉桥宣纸暖阳配色（#F5F4EE 底、#FFFEFA 卡片、#205749 松绿主按钮、#163830 墨绿主文字、#B48049 暖金与 #B75236 丹霞赭点缀）。",
+        "严禁使用深蓝/纯黑科技风或赛博霓虹风格！",
+        "当前非力学学科，严禁堆砌与题意无关的贵州建筑、亭台楼阁或苗银装饰，保持洁净温润的物理实验台。",
+        "仅在双缝干涉、光谱、暗室光路等必须暗底衬托亮纹的场景中，允许光屏/暗箱内部局部使用深黛墨绿 #163830，外层页面与控制区仍必须保持宣纸暖底 #F5F4EE。"
       ]
     },
     "academic-blue": {
       "id": "academic-blue",
-      "name": "纯抽象学术蓝范式",
-      "applicableDomains": ["electromagnetism", "thermodynamics", "optics_modern", "abstract_general"],
-      "pedagogyPattern": "洁净实验台 → 场/矢量与状态可视化 → 精确方程与实时读数",
+      "name": "电磁学 · 纯抽象学术蓝",
+      "applicableDomains": ["electromagnetism"],
+      "pedagogyPattern": "洁净实验台 → 电场/磁场矢量与粒子轨迹可视化 → 精确方程与实时读数",
       "palette": {
         "canvasBg": "#0F1A2E",
         "lightSurface": "#F1F5FC",
@@ -92,13 +160,13 @@
           "color": "#CBD5E1",
           "metalness": 0.82,
           "roughness": 0.25,
-          "useFor": ["导体棒", "导轨", "电极板", "气缸壁"]
+          "useFor": ["导体棒", "导轨", "电极板"]
         },
         "fieldVolume": {
           "name": "半透明场域",
           "color": "#38BDF8",
           "opacity": 0.14,
-          "useFor": ["匀强磁场区", "匀强电场区", "气体容积"]
+          "useFor": ["匀强磁场区", "匀强电场区"]
         }
       },
       "vectorColors": {
@@ -110,7 +178,7 @@
       },
       "restraintRules": [
         "严禁注入任何贵州风土、蜡染、银饰或地标元素。",
-        "保持高对比学术实验室配色，突出场线方向、电荷极性、粒子轨迹或气体状态变化。",
+        "保持高对比学术实验室配色，突出场线方向、电荷极性、粒子轨迹与电路状态变化。",
         "UI 控件仅保留开始/暂停/重置与核心实时读数，严禁大段解释文字。"
       ]
     }

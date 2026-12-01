@@ -1207,8 +1207,8 @@ var DOMAIN_RULES = [
   {
     domain: "thermodynamics",
     label: "热力学与分子动理论",
-    allowGuizhouStyle: false,
-    themeId: "academic-blue",
+    allowGuizhouStyle: true,
+    themeId: "guizhou-warm",
     patterns: [
       /热力学|理想气体|等温|等压|等容|绝热|玻意耳|查理定律|盖-?吕萨克|克拉珀龙/u,
       /气缸|汽缸|活塞|密闭气体|封闭气体|气体压强|水银柱|u形管/u,
@@ -1219,8 +1219,8 @@ var DOMAIN_RULES = [
   {
     domain: "optics_modern",
     label: "光学与近代物理",
-    allowGuizhouStyle: false,
-    themeId: "academic-blue",
+    allowGuizhouStyle: true,
+    themeId: "guizhou-warm",
     patterns: [
       /折射率|折射定律|全反射|临界角|玻璃砖|三棱镜|凸透镜|凹透镜|光路|光线|入射角|折射角/u,
       /双缝干涉|单缝衍射|薄膜干涉|偏振|马吕斯|光程差|条纹间距|波长|光屏/u,
@@ -1255,26 +1255,58 @@ function classifyPhysicsDomain(questionText, { extraText = "", forcePureStyle = 
   const combined = `${String(questionText ?? "")}
 ${String(extraText ?? "")}`.trim();
   if (!combined) {
+    if (forcePureStyle) {
+      return {
+        domain: "abstract_general",
+        label: "纯抽象物理模型",
+        allowGuizhouStyle: false,
+        themeId: "academic-blue",
+        matchedSignals: [],
+        reason: "题目文本为空且调用方显式要求学术蓝风格。"
+      };
+    }
     return {
       domain: "abstract_general",
-      label: "纯抽象物理模型",
-      allowGuizhouStyle: false,
-      themeId: "academic-blue",
+      label: "通用物理模型",
+      allowGuizhouStyle: true,
+      themeId: "guizhou-warm",
       matchedSignals: [],
-      reason: "题目文本为空，默认使用纯抽象学术蓝范式。"
+      reason: "题目文本为空，默认采用黔山暖阳宣纸实验台风格。"
+    };
+  }
+  const emRule = DOMAIN_RULES.find((item) => item.domain === "electromagnetism");
+  const emHits = collectMatches(combined, emRule.patterns);
+  if (emHits.length > 0) {
+    return {
+      domain: emRule.domain,
+      label: emRule.label,
+      allowGuizhouStyle: false,
+      themeId: emRule.themeId,
+      matchedSignals: emHits,
+      reason: `识别为${emRule.label}（特征：${emHits.slice(0, 4).join("、")}），保持高对比纯抽象学术蓝实验室风格。`
     };
   }
   for (const rule of DOMAIN_RULES) {
-    if (rule.allowGuizhouStyle) continue;
+    if (rule.domain !== "thermodynamics" && rule.domain !== "optics_modern") continue;
     const hits = collectMatches(combined, rule.patterns);
     if (hits.length > 0) {
+      if (forcePureStyle) {
+        return {
+          domain: rule.domain,
+          label: rule.label,
+          allowGuizhouStyle: false,
+          themeId: "academic-blue",
+          matchedSignals: hits,
+          reason: `识别为${rule.label}，但调用方显式要求学术蓝风格。`
+        };
+      }
       return {
         domain: rule.domain,
         label: rule.label,
-        allowGuizhouStyle: false,
+        allowGuizhouStyle: true,
         themeId: rule.themeId,
         matchedSignals: hits,
-        reason: `识别为${rule.label}（特征：${hits.slice(0, 4).join("、")}），严格跳过贵州风土元素，采用纯抽象学术蓝范式。`
+        reason: `识别为${rule.label}（特征：${hits.slice(0, 4).join("、")}），采用黔山暖阳宣纸实验台风格。`
       };
     }
   }
@@ -1288,7 +1320,7 @@ ${String(extraText ?? "")}`.trim();
         allowGuizhouStyle: false,
         themeId: "academic-blue",
         matchedSignals: mechHits,
-        reason: "识别为运动学与力学，但调用方显式要求纯净学术风格。"
+        reason: "识别为运动学与力学，但调用方显式要求纯净学术蓝风格。"
       };
     }
     return {
@@ -1297,16 +1329,26 @@ ${String(extraText ?? "")}`.trim();
       allowGuizhouStyle: true,
       themeId: mechRule.themeId,
       matchedSignals: mechHits,
-      reason: `识别为${mechRule.label}（特征：${mechHits.slice(0, 4).join("、")}），放行 RAG 2 黔山物理克制美学（实景引入→物理抽象→定量验证）。`
+      reason: `识别为${mechRule.label}（特征：${mechHits.slice(0, 4).join("、")}），启用黔山山水暖阳风土范式（浮玉桥宣纸暖色调）。`
+    };
+  }
+  if (forcePureStyle) {
+    return {
+      domain: "abstract_general",
+      label: "通用抽象模型",
+      allowGuizhouStyle: false,
+      themeId: "academic-blue",
+      matchedSignals: [],
+      reason: "未检测到特定学科特征，按调用方要求采用纯抽象学术蓝风格。"
     };
   }
   return {
     domain: "abstract_general",
-    label: "通用抽象模型",
-    allowGuizhouStyle: false,
-    themeId: "academic-blue",
+    label: "通用物理模型",
+    allowGuizhouStyle: true,
+    themeId: "guizhou-warm",
     matchedSignals: [],
-    reason: "未检测到明确运动学/力学特征，保守采用纯抽象学术蓝范式以保证教学严谨。"
+    reason: "非电磁学通用物理模型，默认采用黔山暖阳宣纸实验台风格。"
   };
 }
 
@@ -2306,10 +2348,10 @@ async function generateQuiz(rawBody, { env = define_process_env_default, signal 
 
 // server/rag2_style_library.json
 var rag2_style_library_default = {
-  schemaVersion: "1.0",
+  schemaVersion: "1.1",
   derivedFrom: [
-    "public/experiments/gz_06_huangguoshu_projectile.html",
     "public/experiments/gz_09_fuyu_bridge.html",
+    "public/experiments/gz_06_huangguoshu_projectile.html",
     "public/experiments/gz_10_chishui_energy.html",
     "public/experiments/gz_14_silver_pendulum.html",
     "public/experiments/gz_21_xiaoqikong_reflection.html"
@@ -2317,21 +2359,35 @@ var rag2_style_library_default = {
   themes: {
     "guizhou-craft": {
       id: "guizhou-craft",
-      name: "黔山物理 · 克制非遗范式",
+      name: "黔山山水 · 暖阳风土",
       applicableDomains: ["kinematics_mechanics"],
-      pedagogyPattern: "实景引入 → 物理抽象（质点/轻线/参考系/受力矢量）→ 定量验证",
+      pedagogyPattern: "浮玉桥宣纸暖阳基调 → 物理抽象（质点/轻线/参考系）→ 定量验证",
       palette: {
         paperBg: "#F5F4EE",
+        cardSurface: "#FFFEFA",
+        borderColor: "#E2E5DB",
+        textPrimary: "#163830",
+        textMuted: "#536860",
         canvasBg: "#EEF1E8",
-        cardSurface: "#FBFCF6",
+        skyTop: "#A4C7BC",
+        skyHorizon: "#E8DBB6",
+        waterMist: "#629187",
         pineGreen: "#205749",
+        pineHover: "#173F35",
+        warmGold: "#B48049",
+        warmGoldBg: "#F5ECDA",
         indigoBatik: "#264B8C",
         deepIndigo: "#1A2B4C",
         batikGold: "#BC853E",
-        danxiaOchre: "#A84F39",
-        poolTeal: "#185D52",
+        danxiaOchre: "#B75236",
+        danxiaBg: "#F9EEE7",
+        poolTeal: "#087E72",
+        poolTealBg: "#EDF5EF",
         timberBrown: "#8B5A2B",
-        waxWhite: "#F2ECE7"
+        waxWhite: "#F2ECE7",
+        sunLight: "#FFF1D6",
+        hemiSky: "#D9E8DE",
+        hemiGround: "#C8B898"
       },
       materials: {
         miaoSilver: {
@@ -2359,7 +2415,7 @@ var rag2_style_library_default = {
         },
         danxiaStone: {
           name: "丹霞青石",
-          color: "#A84F39",
+          color: "#B75236",
           metalness: 0.08,
           roughness: 0.82,
           useFor: ["拱桥桥墩", "崖壁边缘", "固定挡板"]
@@ -2373,17 +2429,71 @@ var rag2_style_library_default = {
         friction: "#8B5A2B"
       },
       restraintRules: [
-        "物理规律、临界条件与数值正确性高于一切视觉装饰。",
-        "克制运用蜡染靛蓝、丹霞赭、潭青与苗银金属材质，不得堆砌与题意无关的建筑地标。",
-        "保持浅色纸感或柔和山地亮色画布，确保受力矢量、轨迹与坐标网格高对比清晰可读。",
-        "UI 控件仅保留开始/暂停/重置与必要实时读数，严禁大段说明文字。"
+        "严格遵循浮玉桥暖阳宣纸色系：页面背景 #F5F4EE、卡片 #FFFEFA、边框 #E2E5DB、主文字 #163830、主按钮 #205749、辅助暖金 #B48049 与丹霞赭 #B75236。",
+        "严禁使用深黑、深蓝或霓虹发光的冷科技风背景（如 #0F1A2E、#0B1220、#38BDF8 霓虹描边）。",
+        "物理规律、临界条件与数值正确性高于一切视觉装饰，不得堆砌与题意无关的建筑地标。",
+        "保持温润柔和的暖阳光照与晨雾渐变天空，确保运动物体与参考系高对比清晰可读。"
+      ]
+    },
+    "guizhou-warm": {
+      id: "guizhou-warm",
+      name: "黔山暖阳 · 宣纸实验台",
+      applicableDomains: ["thermodynamics", "optics_modern", "abstract_general"],
+      pedagogyPattern: "浮玉桥宣纸暖阳实验台 → 清晰物理现象可视化 → 实时读数与方程验证",
+      palette: {
+        paperBg: "#F5F4EE",
+        cardSurface: "#FFFEFA",
+        borderColor: "#E2E5DB",
+        textPrimary: "#163830",
+        textMuted: "#536860",
+        canvasBg: "#F1EFE6",
+        skyTop: "#C8DDD4",
+        skyHorizon: "#EFE4C8",
+        pineGreen: "#205749",
+        pineHover: "#173F35",
+        warmGold: "#B48049",
+        warmGoldBg: "#F5ECDA",
+        danxiaOchre: "#B75236",
+        danxiaBg: "#F9EEE7",
+        poolTeal: "#087E72",
+        poolTealBg: "#EDF5EF",
+        timberBrown: "#8B5A2B",
+        darkOpticalScreen: "#163830",
+        sunLight: "#FFF2DA"
+      },
+      materials: {
+        warmBrass: {
+          name: "温润黄铜与金属件",
+          color: "#C79A5B",
+          metalness: 0.72,
+          roughness: 0.3,
+          useFor: ["实验支架", "阀门", "光学标尺", "金属活塞"]
+        },
+        clearGlass: {
+          name: "洁净实验玻璃",
+          color: "#DCECE6",
+          opacity: 0.34,
+          useFor: ["气缸壁", "玻璃砖", "三棱镜", "凸透镜"]
+        }
+      },
+      vectorColors: {
+        primaryMetric: "#087E72",
+        secondaryMetric: "#B75236",
+        lightRay: "#B48049",
+        highlight: "#205749"
+      },
+      restraintRules: [
+        "整体页面、顶栏、卡片、滑块与按钮必须严格采用浮玉桥宣纸暖阳配色（#F5F4EE 底、#FFFEFA 卡片、#205749 松绿主按钮、#163830 墨绿主文字、#B48049 暖金与 #B75236 丹霞赭点缀）。",
+        "严禁使用深蓝/纯黑科技风或赛博霓虹风格！",
+        "当前非力学学科，严禁堆砌与题意无关的贵州建筑、亭台楼阁或苗银装饰，保持洁净温润的物理实验台。",
+        "仅在双缝干涉、光谱、暗室光路等必须暗底衬托亮纹的场景中，允许光屏/暗箱内部局部使用深黛墨绿 #163830，外层页面与控制区仍必须保持宣纸暖底 #F5F4EE。"
       ]
     },
     "academic-blue": {
       id: "academic-blue",
-      name: "纯抽象学术蓝范式",
-      applicableDomains: ["electromagnetism", "thermodynamics", "optics_modern", "abstract_general"],
-      pedagogyPattern: "洁净实验台 → 场/矢量与状态可视化 → 精确方程与实时读数",
+      name: "电磁学 · 纯抽象学术蓝",
+      applicableDomains: ["electromagnetism"],
+      pedagogyPattern: "洁净实验台 → 电场/磁场矢量与粒子轨迹可视化 → 精确方程与实时读数",
       palette: {
         canvasBg: "#0F1A2E",
         lightSurface: "#F1F5FC",
@@ -2399,13 +2509,13 @@ var rag2_style_library_default = {
           color: "#CBD5E1",
           metalness: 0.82,
           roughness: 0.25,
-          useFor: ["导体棒", "导轨", "电极板", "气缸壁"]
+          useFor: ["导体棒", "导轨", "电极板"]
         },
         fieldVolume: {
           name: "半透明场域",
           color: "#38BDF8",
           opacity: 0.14,
-          useFor: ["匀强磁场区", "匀强电场区", "气体容积"]
+          useFor: ["匀强磁场区", "匀强电场区"]
         }
       },
       vectorColors: {
@@ -2417,7 +2527,7 @@ var rag2_style_library_default = {
       },
       restraintRules: [
         "严禁注入任何贵州风土、蜡染、银饰或地标元素。",
-        "保持高对比学术实验室配色，突出场线方向、电荷极性、粒子轨迹或气体状态变化。",
+        "保持高对比学术实验室配色，突出场线方向、电荷极性、粒子轨迹与电路状态变化。",
         "UI 控件仅保留开始/暂停/重置与核心实时读数，严禁大段解释文字。"
       ]
     }
@@ -2954,7 +3064,7 @@ function buildPlannerMessages({ questionText, description, structured, dimension
     "1. 物理规律、受力分析、守恒定律、临界条件、阶段衔接必须 100% 符合人教版高中物理标准，绝不编造题目没有的条件。",
     "2. 明确每个阶段的微分/代数运动方程、切换临界条件、无冲量状态衔接规则（如离边条件看球心投影、弹簧端点随物体连续伸缩、不可跳变重置）。",
     isMechanics ? "3. 【力学/运动学定性情景铁律】默认 3D/2D 情景画布只做纯净「定性现象演示」，严禁规划挂在运动物体上的受力箭头（ArrowHelper）、速度/加速度矢量或浮动文字标签；受力与定量描述留待教师确认定性无误后在独立定量画布展现。" : "3. 场景元素需围绕当前学科核心物理现象清晰表达，避免无关文字遮挡物理主体。",
-    domainInfo.allowGuizhouStyle ? `4. 视觉主题为【${theme.name}】：遵循「${theme.pedagogyPattern}」，可克制选用色卡（${JSON.stringify(theme.palette)}）与材质（苗银 metalness 0.92 / roughness 0.22，原木 #8B5A2B，蜡染靛蓝 #264B8C），严禁堆砌无关地标或改变任何物理参数。` : `4. 视觉主题为【${theme.name}】：当前属于${domainInfo.label}，严禁引入任何贵州风土、蜡染、银饰或地标元素！保持纯净学术深蓝/浅蓝实验室风格（${JSON.stringify(theme.palette)}）。`,
+    domainInfo.allowGuizhouStyle ? theme.id === "guizhou-craft" ? `4. 视觉主题为【${theme.name}（浮玉桥宣纸暖阳风）】：遵循「${theme.pedagogyPattern}」，页面底色 ${theme.palette.paperBg}、卡片 ${theme.palette.cardSurface}、松绿主色 ${theme.palette.pineGreen}、墨绿主字 ${theme.palette.textPrimary}、丹霞赭 ${theme.palette.danxiaOchre}、暖金 ${theme.palette.warmGold}，画布天光渐变 ${theme.palette.skyTop} → ${theme.palette.skyHorizon}；可克制选用原木 ${theme.palette.timberBrown}、苗银（metalness 0.92 / roughness 0.22）等材质，严禁使用深蓝/纯黑科技风背景，严禁堆砌无关地标或改变任何物理参数。` : `4. 视觉主题为【${theme.name}（浮玉桥宣纸暖阳风 · 纯净实验台）】：整体页面、顶栏、卡片、按钮与 3D/2D 场景严格采用浮玉桥暖阳宣纸色系（页面底 ${theme.palette.paperBg}、卡片 ${theme.palette.cardSurface}、松绿主色 ${theme.palette.pineGreen}、墨绿主字 ${theme.palette.textPrimary}、暖金 ${theme.palette.warmGold}、丹霞赭 ${theme.palette.danxiaOchre}），严禁使用深蓝/纯黑科技风或霓虹风格！同时当前属于${domainInfo.label}，严禁堆砌无关亭台楼阁或贵州地标。` : `4. 视觉主题为【${theme.name}（电磁学实验室）】：当前属于${domainInfo.label}，严禁引入任何贵州风土、蜡染、银饰或地标元素！保持纯净高对比学术深蓝实验室风格（${JSON.stringify(theme.palette)}）。`,
     "5. 必须严格输出单个标准 JSON 对象，不得包含 Markdown 代码围栏或额外说明文字。",
     "",
     "JSON Schema：",
@@ -3005,11 +3115,27 @@ function buildCoderMessages({
   enrichQuantitative = false
 }) {
   const is2D = dimension === "2D";
-  const styleBlock = domainInfo.allowGuizhouStyle ? `【视觉美学 · ${theme.name}】
+  const styleBlock = domainInfo.allowGuizhouStyle ? theme.id === "guizhou-craft" ? `【视觉美学 · ${theme.name}（浮玉桥宣纸暖阳风 · 必须严格遵循）】
 - 教学范式：${theme.pedagogyPattern}
-- 推荐色卡：画布背景 ${theme.palette.canvasBg}（或浅纸色 ${theme.palette.paperBg}），松绿 ${theme.palette.pineGreen}，靛蓝 ${theme.palette.indigoBatik}，蜡染金 ${theme.palette.batikGold}，丹霞赭 ${theme.palette.danxiaOchre}，原木 ${theme.palette.timberBrown}
-- 材质参数：苗银金属（color: 0xdce0df, metalness: 0.92, roughness: 0.22），矢量对比色（仅用于独立定量受力分析图：支持力 #087E72，重力 #B75236，速度 #264B8C，合力 #BC853E）
-- 严禁堆砌与题意无关的地标，以物理清晰和教学正确为绝对优先。` : `【视觉美学 · ${theme.name}（零贵州风土）】
+- 页面与 UI 暖色令牌（直接写入 :root CSS 变量）：
+  * 页面宣纸底色 background: ${theme.palette.paperBg}；卡片/顶栏/控制条纸白底 ${theme.palette.cardSurface}；柔和边框 1px solid ${theme.palette.borderColor}；圆角 14px~16px
+  * 主文字墨绿 ${theme.palette.textPrimary}；次要说明文字灰绿 ${theme.palette.textMuted}；主按钮松绿背景 ${theme.palette.pineGreen}（悬停 ${theme.palette.pineHover}，白字 #FFFEFA）；次级按钮 #FFFEFA 底 + #DCE4D9 边框
+  * 标题字体优先衬线宋体（'Noto Serif CJK SC', 'Songti SC', SimSun, serif）；数据高亮色块：青碧 ${theme.palette.poolTeal}（淡底 ${theme.palette.poolTealBg}）、丹霞赭 ${theme.palette.danxiaOchre}（淡底 ${theme.palette.danxiaBg}）、暖金 ${theme.palette.warmGold}（淡底 ${theme.palette.warmGoldBg}）
+- 3D/2D 画布暖阳氛围：
+  * 画布背景使用晨雾暖阳浅色渐变（如 CSS background: linear-gradient(${theme.palette.skyTop}, ${theme.palette.skyHorizon} 62%, ${theme.palette.canvasBg})，或 Three.js 暖米白/浅青雾底色 0xEEF1E8 / 0xE8DBB6 + 柔和暖日光 DirectionalLight(${theme.palette.sunLight}) + HemisphereLight(${theme.palette.hemiSky}, ${theme.palette.hemiGround})）
+  * 【严禁科技风】绝对禁止深蓝/纯黑科技感背景（如 #0F1A2E、#0B1220、#000000）、霓虹青发光边框或赛博网格！
+- 材质参数：苗银金属（color: 0xdce0df, metalness: 0.92, roughness: 0.22），原木（${theme.palette.timberBrown}），丹霞青石（${theme.palette.danxiaOchre}），矢量对比色（仅用于独立定量受力分析图：支持力 ${theme.palette.poolTeal}，重力 ${theme.palette.danxiaOchre}，速度 ${theme.palette.indigoBatik}，合力 ${theme.palette.batikGold}）
+- 严禁堆砌与题意无关的亭台地标，以物理清晰和教学正确为绝对优先。` : `【视觉美学 · ${theme.name}（浮玉桥宣纸暖阳风 · 纯净实验台 · 必须严格遵循）】
+- 教学范式：${theme.pedagogyPattern}
+- 页面与 UI 暖色令牌（直接写入 :root CSS 变量）：
+  * 页面宣纸底色 background: ${theme.palette.paperBg}；卡片/顶栏/控制条纸白底 ${theme.palette.cardSurface}；柔和边框 1px solid ${theme.palette.borderColor}；圆角 14px~16px
+  * 主文字墨绿 ${theme.palette.textPrimary}；次要说明文字灰绿 ${theme.palette.textMuted}；主按钮松绿背景 ${theme.palette.pineGreen}（悬停 ${theme.palette.pineHover}，白字 #FFFEFA）；次级按钮 #FFFEFA 底 + #DCE4D9 边框
+  * 标题字体优先衬线宋体（'Noto Serif CJK SC', 'Songti SC', SimSun, serif）；数据高亮色块：青碧 ${theme.palette.poolTeal}（淡底 ${theme.palette.poolTealBg}）、丹霞赭 ${theme.palette.danxiaOchre}（淡底 ${theme.palette.danxiaBg}）、暖金 ${theme.palette.warmGold}（淡底 ${theme.palette.warmGoldBg}）
+- 3D/2D 画布暖阳氛围：
+  * 画布采用温润明亮的宣纸暖米色或浅晨雾暖阳渐变（${theme.palette.canvasBg} / ${theme.palette.skyTop} → ${theme.palette.skyHorizon}）与柔和暖日光（${theme.palette.sunLight}）。
+  * 【严禁科技风】绝对禁止深蓝/纯黑科技感背景（如 #0F1A2E、#0B1220）或霓虹发光样式！
+  * 【暗室光学局部兜底】仅在双缝干涉、光谱、暗室光路等必须深底衬托亮纹的场景中，允许光屏/暗盒局部内部采用深黛墨绿 ${theme.palette.darkOpticalScreen} 衬托亮纹，但外层页面、顶栏、卡片与底部控制条仍必须保持宣纸暖底 ${theme.palette.paperBg}。
+- 当前学科为 ${domainInfo.label}，严禁加入与题意无关的亭台楼阁、苗银、蜡染或建筑地标装饰，保持洁净温润的物理实验台。` : `【视觉美学 · ${theme.name}（零贵州风土）】
 - 当前学科为 ${domainInfo.label}，严禁加入任何贵州风土、苗银、蜡染、建筑地标等装饰元素！
 - 推荐色卡：学术深蓝背景 ${theme.palette.canvasBg}，主蓝 ${theme.palette.primaryBlue}，网格线 ${theme.palette.gridLine}，高亮青 ${theme.palette.cyanAccent}，电场/高亮琥珀 ${theme.palette.amberAccent}，矢量色（仅用于独立定量受力分析图：速度 #22C55E，受力 #EF4444，磁场 #38BDF8）。`;
   const isMechanics = domainInfo.domain === "kinematics_mechanics";
@@ -3310,10 +3436,10 @@ ${instruction}`,
     forcePureStyle
   });
   const styleLib = await loadStyleLibrary();
-  const theme = styleLib.themes[domainInfo.themeId] || styleLib.themes["academic-blue"];
+  const theme = styleLib.themes[domainInfo.themeId] || styleLib.themes["guizhou-warm"];
   onEvent("stage", {
     stage: "domain_gate",
-    label: domainInfo.allowGuizhouStyle ? `学科判定：${domainInfo.label} · 启用黔山物理克制范式` : `学科判定：${domainInfo.label} · 启用纯抽象学术蓝范式（零风土注入）`,
+    label: `学科判定：${domainInfo.label} · 启用${theme.name}`,
     domain: domainInfo.domain,
     domainLabel: domainInfo.label,
     allowGuizhouStyle: domainInfo.allowGuizhouStyle,

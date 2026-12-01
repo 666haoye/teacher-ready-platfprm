@@ -74,8 +74,10 @@ function buildPlannerMessages({ questionText, description, structured, dimension
       ? '3. 【力学/运动学定性情景铁律】默认 3D/2D 情景画布只做纯净「定性现象演示」，严禁规划挂在运动物体上的受力箭头（ArrowHelper）、速度/加速度矢量或浮动文字标签；受力与定量描述留待教师确认定性无误后在独立定量画布展现。'
       : '3. 场景元素需围绕当前学科核心物理现象清晰表达，避免无关文字遮挡物理主体。',
     domainInfo.allowGuizhouStyle
-      ? `4. 视觉主题为【${theme.name}】：遵循「${theme.pedagogyPattern}」，可克制选用色卡（${JSON.stringify(theme.palette)}）与材质（苗银 metalness 0.92 / roughness 0.22，原木 #8B5A2B，蜡染靛蓝 #264B8C），严禁堆砌无关地标或改变任何物理参数。`
-      : `4. 视觉主题为【${theme.name}】：当前属于${domainInfo.label}，严禁引入任何贵州风土、蜡染、银饰或地标元素！保持纯净学术深蓝/浅蓝实验室风格（${JSON.stringify(theme.palette)}）。`,
+      ? theme.id === 'guizhou-craft'
+        ? `4. 视觉主题为【${theme.name}（浮玉桥宣纸暖阳风）】：遵循「${theme.pedagogyPattern}」，页面底色 ${theme.palette.paperBg}、卡片 ${theme.palette.cardSurface}、松绿主色 ${theme.palette.pineGreen}、墨绿主字 ${theme.palette.textPrimary}、丹霞赭 ${theme.palette.danxiaOchre}、暖金 ${theme.palette.warmGold}，画布天光渐变 ${theme.palette.skyTop} → ${theme.palette.skyHorizon}；可克制选用原木 ${theme.palette.timberBrown}、苗银（metalness 0.92 / roughness 0.22）等材质，严禁使用深蓝/纯黑科技风背景，严禁堆砌无关地标或改变任何物理参数。`
+        : `4. 视觉主题为【${theme.name}（浮玉桥宣纸暖阳风 · 纯净实验台）】：整体页面、顶栏、卡片、按钮与 3D/2D 场景严格采用浮玉桥暖阳宣纸色系（页面底 ${theme.palette.paperBg}、卡片 ${theme.palette.cardSurface}、松绿主色 ${theme.palette.pineGreen}、墨绿主字 ${theme.palette.textPrimary}、暖金 ${theme.palette.warmGold}、丹霞赭 ${theme.palette.danxiaOchre}），严禁使用深蓝/纯黑科技风或霓虹风格！同时当前属于${domainInfo.label}，严禁堆砌无关亭台楼阁或贵州地标。`
+      : `4. 视觉主题为【${theme.name}（电磁学实验室）】：当前属于${domainInfo.label}，严禁引入任何贵州风土、蜡染、银饰或地标元素！保持纯净高对比学术深蓝实验室风格（${JSON.stringify(theme.palette)}）。`,
     '5. 必须严格输出单个标准 JSON 对象，不得包含 Markdown 代码围栏或额外说明文字。',
     '',
     'JSON Schema：',
@@ -126,11 +128,29 @@ function buildCoderMessages({
 }) {
   const is2D = dimension === '2D';
   const styleBlock = domainInfo.allowGuizhouStyle
-    ? `【视觉美学 · ${theme.name}】
+    ? theme.id === 'guizhou-craft'
+      ? `【视觉美学 · ${theme.name}（浮玉桥宣纸暖阳风 · 必须严格遵循）】
 - 教学范式：${theme.pedagogyPattern}
-- 推荐色卡：画布背景 ${theme.palette.canvasBg}（或浅纸色 ${theme.palette.paperBg}），松绿 ${theme.palette.pineGreen}，靛蓝 ${theme.palette.indigoBatik}，蜡染金 ${theme.palette.batikGold}，丹霞赭 ${theme.palette.danxiaOchre}，原木 ${theme.palette.timberBrown}
-- 材质参数：苗银金属（color: 0xdce0df, metalness: 0.92, roughness: 0.22），矢量对比色（仅用于独立定量受力分析图：支持力 #087E72，重力 #B75236，速度 #264B8C，合力 #BC853E）
-- 严禁堆砌与题意无关的地标，以物理清晰和教学正确为绝对优先。`
+- 页面与 UI 暖色令牌（直接写入 :root CSS 变量）：
+  * 页面宣纸底色 background: ${theme.palette.paperBg}；卡片/顶栏/控制条纸白底 ${theme.palette.cardSurface}；柔和边框 1px solid ${theme.palette.borderColor}；圆角 14px~16px
+  * 主文字墨绿 ${theme.palette.textPrimary}；次要说明文字灰绿 ${theme.palette.textMuted}；主按钮松绿背景 ${theme.palette.pineGreen}（悬停 ${theme.palette.pineHover}，白字 #FFFEFA）；次级按钮 #FFFEFA 底 + #DCE4D9 边框
+  * 标题字体优先衬线宋体（'Noto Serif CJK SC', 'Songti SC', SimSun, serif）；数据高亮色块：青碧 ${theme.palette.poolTeal}（淡底 ${theme.palette.poolTealBg}）、丹霞赭 ${theme.palette.danxiaOchre}（淡底 ${theme.palette.danxiaBg}）、暖金 ${theme.palette.warmGold}（淡底 ${theme.palette.warmGoldBg}）
+- 3D/2D 画布暖阳氛围：
+  * 画布背景使用晨雾暖阳浅色渐变（如 CSS background: linear-gradient(${theme.palette.skyTop}, ${theme.palette.skyHorizon} 62%, ${theme.palette.canvasBg})，或 Three.js 暖米白/浅青雾底色 0xEEF1E8 / 0xE8DBB6 + 柔和暖日光 DirectionalLight(${theme.palette.sunLight}) + HemisphereLight(${theme.palette.hemiSky}, ${theme.palette.hemiGround})）
+  * 【严禁科技风】绝对禁止深蓝/纯黑科技感背景（如 #0F1A2E、#0B1220、#000000）、霓虹青发光边框或赛博网格！
+- 材质参数：苗银金属（color: 0xdce0df, metalness: 0.92, roughness: 0.22），原木（${theme.palette.timberBrown}），丹霞青石（${theme.palette.danxiaOchre}），矢量对比色（仅用于独立定量受力分析图：支持力 ${theme.palette.poolTeal}，重力 ${theme.palette.danxiaOchre}，速度 ${theme.palette.indigoBatik}，合力 ${theme.palette.batikGold}）
+- 严禁堆砌与题意无关的亭台地标，以物理清晰和教学正确为绝对优先。`
+      : `【视觉美学 · ${theme.name}（浮玉桥宣纸暖阳风 · 纯净实验台 · 必须严格遵循）】
+- 教学范式：${theme.pedagogyPattern}
+- 页面与 UI 暖色令牌（直接写入 :root CSS 变量）：
+  * 页面宣纸底色 background: ${theme.palette.paperBg}；卡片/顶栏/控制条纸白底 ${theme.palette.cardSurface}；柔和边框 1px solid ${theme.palette.borderColor}；圆角 14px~16px
+  * 主文字墨绿 ${theme.palette.textPrimary}；次要说明文字灰绿 ${theme.palette.textMuted}；主按钮松绿背景 ${theme.palette.pineGreen}（悬停 ${theme.palette.pineHover}，白字 #FFFEFA）；次级按钮 #FFFEFA 底 + #DCE4D9 边框
+  * 标题字体优先衬线宋体（'Noto Serif CJK SC', 'Songti SC', SimSun, serif）；数据高亮色块：青碧 ${theme.palette.poolTeal}（淡底 ${theme.palette.poolTealBg}）、丹霞赭 ${theme.palette.danxiaOchre}（淡底 ${theme.palette.danxiaBg}）、暖金 ${theme.palette.warmGold}（淡底 ${theme.palette.warmGoldBg}）
+- 3D/2D 画布暖阳氛围：
+  * 画布采用温润明亮的宣纸暖米色或浅晨雾暖阳渐变（${theme.palette.canvasBg} / ${theme.palette.skyTop} → ${theme.palette.skyHorizon}）与柔和暖日光（${theme.palette.sunLight}）。
+  * 【严禁科技风】绝对禁止深蓝/纯黑科技感背景（如 #0F1A2E、#0B1220）或霓虹发光样式！
+  * 【暗室光学局部兜底】仅在双缝干涉、光谱、暗室光路等必须深底衬托亮纹的场景中，允许光屏/暗盒局部内部采用深黛墨绿 ${theme.palette.darkOpticalScreen} 衬托亮纹，但外层页面、顶栏、卡片与底部控制条仍必须保持宣纸暖底 ${theme.palette.paperBg}。
+- 当前学科为 ${domainInfo.label}，严禁加入与题意无关的亭台楼阁、苗银、蜡染或建筑地标装饰，保持洁净温润的物理实验台。`
     : `【视觉美学 · ${theme.name}（零贵州风土）】
 - 当前学科为 ${domainInfo.label}，严禁加入任何贵州风土、苗银、蜡染、建筑地标等装饰元素！
 - 推荐色卡：学术深蓝背景 ${theme.palette.canvasBg}，主蓝 ${theme.palette.primaryBlue}，网格线 ${theme.palette.gridLine}，高亮青 ${theme.palette.cyanAccent}，电场/高亮琥珀 ${theme.palette.amberAccent}，矢量色（仅用于独立定量受力分析图：速度 #22C55E，受力 #EF4444，磁场 #38BDF8）。`;
@@ -442,13 +462,11 @@ export async function runPlanStage(rawParams, {
     forcePureStyle,
   });
   const styleLib = await loadStyleLibrary();
-  const theme = styleLib.themes[domainInfo.themeId] || styleLib.themes['academic-blue'];
+  const theme = styleLib.themes[domainInfo.themeId] || styleLib.themes['guizhou-warm'];
 
   onEvent('stage', {
     stage: 'domain_gate',
-    label: domainInfo.allowGuizhouStyle
-      ? `学科判定：${domainInfo.label} · 启用黔山物理克制范式`
-      : `学科判定：${domainInfo.label} · 启用纯抽象学术蓝范式（零风土注入）`,
+    label: `学科判定：${domainInfo.label} · 启用${theme.name}`,
     domain: domainInfo.domain,
     domainLabel: domainInfo.label,
     allowGuizhouStyle: domainInfo.allowGuizhouStyle,

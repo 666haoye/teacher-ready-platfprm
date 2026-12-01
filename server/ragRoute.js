@@ -170,7 +170,11 @@ export async function handleRagRoute(req, res, options = {}) {
       style_context: route.styleContext,
     }, {
       'X-RAG-Route': 'long_tail',
-      'X-RAG-Style': domainInfo?.allowGuizhouStyle ? 'guizhou-batik-silver' : 'academic-blue',
+      'X-RAG-Style': domainInfo?.themeId === 'guizhou-craft'
+        ? 'guizhou-batik-silver'
+        : domainInfo?.themeId === 'guizhou-warm'
+          ? 'guizhou-warm'
+          : 'academic-blue',
     });
   }
   return true;
