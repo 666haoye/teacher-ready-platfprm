@@ -166,15 +166,15 @@ try {
   const delta = (value) => `data: ${JSON.stringify({ choices: [{ delta: value }] })}\n\n`;
   let primaryStream;
   let primarySignal;
-  let qwenCalls = 0;
-  let retryPayload = null;
+  let fallbackCalls = 0;
+  let fallbackPayload = null;
   globalThis.fetch = async (url, { signal, body }) => {
-    assert.ok(String(url).startsWith('https://qwen.test/'));
-    qwenCalls += 1;
-    if (qwenCalls === 2) {
-      retryPayload = JSON.parse(body);
+    if (String(url).startsWith('https://qwen.test/')) {
+      fallbackCalls += 1;
+      fallbackPayload = JSON.parse(body);
       return new Response(delta({ content: sceneCode }) + 'data: [DONE]\n\n', { headers: sseHeaders });
     }
+    assert.ok(String(url).startsWith('https://deepseek.test/'));
     assert.equal(primaryStream, undefined);
     primarySignal = signal;
     return new Response(new ReadableStream({
@@ -186,6 +186,8 @@ try {
     }), { headers: sseHeaders });
   };
   const jobHandler = createHandler(createFakeStorage(), {
+    DEEPSEEK_API_KEY: 'test',
+    DEEPSEEK_BASE_URL: 'https://deepseek.test',
     QWEN_API_KEY: 'test',
     QWEN_BASE_URL: 'https://qwen.test',
   });
@@ -219,8 +221,8 @@ try {
   mock.timers.tick(1);
   await worker;
   assert.equal(primarySignal.aborted, true);
-  assert.equal(qwenCalls, 2);
-  assert.equal(retryPayload?.enable_thinking, false);
+  assert.equal(fallbackCalls, 1);
+  assert.equal(fallbackPayload?.enable_thinking, false);
   const terminal = await jobHandler(new Request(`${origin}/api/scene/jobs?id=${stalledJobId}`));
   const result = await terminal.json();
   assert.equal(result.state, 'done');
@@ -261,6 +263,8 @@ try {
   });
 
   const mockEnv = {
+    DEEPSEEK_API_KEY: 'test',
+    DEEPSEEK_BASE_URL: 'https://deepseek.test',
     QWEN_API_KEY: 'test',
     QWEN_BASE_URL: 'https://qwen.test',
   };
@@ -299,7 +303,7 @@ try {
     const relayStore = createFakeStorage();
     let coderCalls = 0;
     globalThis.fetch = async (url) => {
-      assert.ok(String(url).startsWith('https://qwen.test/'));
+      assert.ok(String(url).startsWith('https://deepseek.test/'));
       coderCalls += 1;
       return streamOnce(coderCalls === 1 ? invalidPayload : validPayload);
     };
@@ -338,7 +342,7 @@ try {
     let coderCalls = 0;
     let plannerStarted = false;
     globalThis.fetch = async (url, { signal }) => {
-      assert.ok(String(url).startsWith('https://qwen.test/'));
+      assert.ok(String(url).startsWith('https://deepseek.test/'));
       if (plannerCalls + coderCalls === 0) {
         plannerCalls += 1;
         return new Response(new ReadableStream({
@@ -383,12 +387,11 @@ try {
   // 3. 防并发重入幂等：coding 心跳新鲜时重复 step 返回 alreadyRunning，不重复调上游
   {
     const idempotentStore = createFakeStorage();
-    let upstreamCalls = 0;
+    let deepseekCalls = 0;
     let firstStarted = false;
     globalThis.fetch = async (url, { signal }) => {
-      assert.ok(String(url).startsWith('https://qwen.test/'));
-      upstreamCalls += 1;
-      if (upstreamCalls >= 2) return streamOnce(validPayload);
+      if (String(url).startsWith('https://qwen.test/')) return streamOnce(validPayload);
+      deepseekCalls += 1;
       return new Response(new ReadableStream({
         start(controller) {
           firstStarted = true;
@@ -411,11 +414,11 @@ try {
     await waitSettledLeg(h, idemId, ['planned', 'error']);
     assert.equal((await stepJob(h, idemId)).status, 202);
     for (let i = 0; i < 8 && !firstStarted; i += 1) await nextTurn();
-    assert.equal(upstreamCalls, 1);
+    assert.equal(deepseekCalls, 1);
     const again = await stepJob(h, idemId);
     assert.equal(again.status, 202);
     assert.equal((await again.json()).alreadyRunning, true);
-    assert.equal(upstreamCalls, 1);
+    assert.equal(deepseekCalls, 1);
     await nextTurn();
     await nextTurn();
     mock.timers.tick(30_000);
@@ -424,18 +427,19 @@ try {
     assert.equal(state.state, 'done');
   }
 
-  // 4. 单棒被强杀后断点续跑：coding 心跳过期 → step 续跑并直接切换极速直出模式
+  // 4. 单棒被强杀后断点续跑：coding 心跳过期 → step 续跑并直接切换千问极速兜底
   {
     const resumeStore = createFakeStorage();
-    let upstreamCalls = 0;
+    let deepseekCalls = 0;
+    let qwenCalls = 0;
     let resumeBody = null;
     globalThis.fetch = async (url, { signal, body }) => {
-      assert.ok(String(url).startsWith('https://qwen.test/'));
-      upstreamCalls += 1;
-      if (upstreamCalls === 2) {
+      if (String(url).startsWith('https://qwen.test/')) {
+        qwenCalls += 1;
         resumeBody = JSON.parse(body);
         return streamOnce(validPayload);
       }
+      deepseekCalls += 1;
       return new Response(new ReadableStream({
         start(controller) {
           controller.enqueue(encoder.encode(delta({ reasoning_content: '准备写代码' })));
@@ -457,7 +461,7 @@ try {
     await waitSettledLeg(h, resumeId, ['planned', 'error']);
     assert.equal((await stepJob(h, resumeId)).status, 202);
     await nextTurn();
-    assert.equal(upstreamCalls, 1);
+    assert.equal(deepseekCalls, 1);
     const key = `scene-jobs/${resumeId}.json`;
     const frozen = JSON.parse(new TextDecoder().decode(resumeStore.objects.get(key)));
     frozen.lastHeartbeatAt = Date.now() - 40_000;
@@ -475,7 +479,8 @@ try {
     assert.equal(state.result.sceneCode, sceneCode);
     assert.equal(state.result.pipeline.fallbackUsed, true);
     assert.equal(resumeBody?.enable_thinking, false);
-    assert.equal(upstreamCalls, 2);
+    assert.equal(deepseekCalls, 1);
+    assert.equal(qwenCalls, 1);
   }
 } finally {
   mock.timers.reset();

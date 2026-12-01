@@ -463,7 +463,7 @@ export async function runPlanStage(rawParams, {
   let plannerDegraded = false;
   let plannerDegradeReason = null;
   const skipPlannerForRefine = (qualityTier === 'enhanced' || enrichQuantitative) && Boolean(params.effectivePreviousCode);
-  const plannerProvider = qualityTier === 'premium' ? 'qwen-premium' : 'qwen';
+  const plannerProvider = qualityTier === 'premium' ? 'qwen-premium' : 'deepseek';
   const plannerEffort = qualityTier === 'basic' ? 'low' : 'high';
 
   if (skipPlannerForRefine) {
@@ -483,8 +483,8 @@ export async function runPlanStage(rawParams, {
       label: qualityTier === 'premium'
         ? '正在使用高参数模型 qwen4-max（高强度思考）重新推导物理蓝图，可能会耗费更多时间，请稍等…'
         : plannerEffort === 'high'
-          ? '物理规划引擎 qwen3.8-flash（高强度思考）正在推导方程与 3D 结构蓝图…'
-          : '基础极速档：qwen3.8-flash 正在快速推导物理方程与 3D 蓝图…',
+          ? '物理规划引擎 deepseek-flash（高强度思考）正在推导方程与 3D 结构蓝图…'
+          : '基础极速档：deepseek-flash 正在快速推导物理方程与 3D 蓝图…',
     });
 
     const plannerBaseMessages = buildPlannerMessages({
@@ -653,8 +653,8 @@ export async function runCodeStage(checkpoint, {
     label: enrichQuantitative
       ? '正在基于当前定性情景增量生成「定量分析」画布（质点受力图 + 运动曲线 + 切换按钮）…'
       : coderHighEffort
-        ? '代码引擎 qwen3.8-flash（精修思考模式）正在精修构建交互场景，请稍候…'
-        : '代码引擎 qwen3.8-flash 正在按物理蓝图极速合成纯净定性场景…',
+        ? '代码引擎 deepseek-flash（高强度思考模式）正在精修构建交互场景，请稍候…'
+        : '代码引擎 deepseek-flash 正在按物理蓝图合成纯净定性场景…',
     highEffort: coderHighEffort,
     snippetIds,
   });
@@ -667,6 +667,7 @@ export async function runCodeStage(checkpoint, {
     env,
     highEffort: coderHighEffort,
     deadlineAt,
+    stepBudgetMs,
     preferFallback,
     signal,
     onFallback: (info) => {
@@ -675,7 +676,7 @@ export async function runCodeStage(checkpoint, {
       fallbackNotice = info;
       onEvent('stage', {
         stage: 'coder_fallback',
-        label: `代码生成流异常，已自动切换 ${info.toModel} 极速直出模式重试…`,
+        label: `DeepSeek 响应异常，已自动切换百炼 ${info.toModel} 极速兜底合成…`,
         ...info,
       });
     },

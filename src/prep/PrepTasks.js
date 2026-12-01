@@ -451,9 +451,9 @@ export class PrepTasks {
         attempt.hasQuantitative = Boolean(enrichQuantitative || pipeline.hasQuantitative);
         attempt.scene = { sceneCode, sceneMetadata };
         attempt.response = {
-          requestedModel: pipeline.plannerModel ? `${pipeline.plannerModel} + ${pipeline.coderModel || 'qwen3.8-flash'}` : (pipeline.coderModel || 'qwen3.8-flash'),
+          requestedModel: pipeline.plannerModel ? `${pipeline.plannerModel} + ${pipeline.coderModel || 'deepseek-flash'}` : (pipeline.coderModel || 'deepseek-flash'),
           model: pipeline.cached
-            ? `cache (${pipeline.coderModel || 'qwen3.8-flash'})`
+            ? `cache (${pipeline.coderModel || 'deepseek-flash'})`
             : [pipeline.plannerDegraded ? '规划降级' : pipeline.plannerModel, pipeline.coderModel].filter(Boolean).join(' → '),
           httpStatus: result.httpStatus ?? 200,
           elapsedMs: result.elapsedMs,

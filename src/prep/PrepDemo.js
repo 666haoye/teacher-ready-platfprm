@@ -111,7 +111,7 @@ export class PrepDemo {
                 <ol class="prep-skeleton-steps" id="prep-skeleton-steps">
                   <li data-idx="0">1. 本地缓存与精品模型库极速路由</li>
                   <li data-idx="1" id="prep-skel-step-1">2. 学科域闸门 + 物理内核蓝图规划</li>
-                  <li data-idx="2">3. qwen3.8-flash 场景代码极速流式合成</li>
+                  <li data-idx="2">3. deepseek-flash 场景代码流式合成</li>
                   <li data-idx="3">4. 静态代码与首帧沙盒自动体检</li>
                 </ol>
                 <div class="prep-skeleton-canvas" aria-hidden="true">
@@ -500,11 +500,11 @@ export class PrepDemo {
     const upgradeBtn = this.q('#prep-feedback-upgrade');
     if (this.pendingFeedbackRating === 'neutral') {
       notice.className = 'prep-feedback-notice is-enhanced';
-      notice.textContent = '将升级为「精修档（qwen3.8-flash 定向精修）」，保留当前场景结构定向精修，请稍候。';
-      upgradeBtn.textContent = '精修重生成';
+      notice.textContent = '将升级为「高强度精修档（deepseek-flash 高思考强度）」，保留当前场景结构定向精修，思考时间会略微增加，请稍候。';
+      upgradeBtn.textContent = '高强度精修重生成';
     } else {
       notice.className = 'prep-feedback-notice is-premium';
-      notice.textContent = '将升级为「旗舰深度档（qwen4-max 高强度思考 + qwen3.8-flash 精修重写）」，推倒重新推导物理蓝图。正在使用高参数模型思考，可能会耗费更多时间，请稍等。';
+      notice.textContent = '将升级为「旗舰深度档（qwen4-max 高强度思考 + deepseek-flash 高强度重写）」，推倒重新推导物理蓝图。正在使用高参数模型思考，可能会耗费更多时间，请稍等。';
       upgradeBtn.textContent = '启用 qwen4-max 深度重做';
     }
     upgradeBtn.disabled = busy;
@@ -615,7 +615,7 @@ export class PrepDemo {
           ? '2. 学科域闸门 + qwen4-max 高强度物理蓝图规划'
           : tier === 'enhanced'
             ? '2. 保留场景骨架 + 锁定教师反馈精修目标'
-            : '2. 学科域闸门 + qwen3.8-flash 极速定性规划';
+            : '2. 学科域闸门 + deepseek-flash 极速定性规划';
     }
 
     const badges = [];

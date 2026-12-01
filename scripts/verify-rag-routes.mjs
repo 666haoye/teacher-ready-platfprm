@@ -335,43 +335,46 @@ try {
       return sseResponse([{ id: 'qp1', model: 'qwen4-max', choices: [{ delta: { reasoning_content: '旗舰高强度推导...', content: validPlanJson }, finish_reason: 'stop' }] }]);
     }
 
-    if (body.model === 'qwen3.8-flash' && isPlannerPrompt) {
+    if (body.model === 'deepseek-flash' && isPlannerPrompt) {
       plannerCalls += 1;
-      assert.equal(body.reasoning_effort, 'low', '基础档节点 2 qwen3.8-flash 规划应使用 low 轻度思考保证速度');
+      assert.deepEqual(body.thinking, { type: 'enabled' });
+      assert.equal(body.reasoning_effort, 'low', '基础档节点 2 deepseek-flash 规划应使用 low 轻度思考保证速度');
       if (mockMode === 'degrade_and_cross_vendor_fallback') {
         return new Response(JSON.stringify({ error: { message: 'planner down' } }), { status: 503 });
       }
       if (plannerCalls === 1) {
-        return sseResponse([{ id: 'p1', model: 'qwen3.8-flash', choices: [{ delta: { reasoning_content: '推导中...', content: '{"title":"缺阶段"}' } }] }]);
+        return sseResponse([{ id: 'p1', model: 'deepseek-flash', choices: [{ delta: { reasoning_content: '推导中...', content: '{"title":"缺阶段"}' } }] }]);
       }
-      return sseResponse([{ id: 'p2', model: 'qwen3.8-flash', choices: [{ delta: { reasoning_content: '补全阶段方程...', content: validPlanJson }, finish_reason: 'stop' }] }]);
+      return sseResponse([{ id: 'p2', model: 'deepseek-flash', choices: [{ delta: { reasoning_content: '补全阶段方程...', content: validPlanJson }, finish_reason: 'stop' }] }]);
+    }
+
+    if (body.model === 'deepseek-flash') {
+      coderCalls += 1;
+      assert.deepEqual(body.thinking, { type: 'enabled' });
+      if (mockMode === 'degrade_and_cross_vendor_fallback') {
+        assert.equal(body.reasoning_effort, 'high', '规划降级时 deepseek-flash 应自动升为 high');
+        return new Response(JSON.stringify({ error: { message: 'deepseek unavailable' } }), { status: 503 });
+      }
+      if (mockMode === 'upgrade_tiers') {
+        assert.equal(body.reasoning_effort, 'high', '升档精修或旗舰档代码合成时 deepseek-flash 应为 high');
+        return sseResponse([{ id: 'cu1', model: 'deepseek-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
+      }
+      if (mockMode === 'enrich_quantitative') {
+        assert.equal(body.reasoning_effort, 'low', '增量加入定量画布时基础档 deepseek-flash 应为 low 保证响应速度');
+        assert.ok(String(body.messages?.[1]?.content || '').includes('【增量加入定量分析画布模式】'), '必须注入增量定量分析提示词');
+        return sseResponse([{ id: 'cq1', model: 'deepseek-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
+      }
+      if (coderCalls === 1) {
+        assert.equal(body.reasoning_effort, 'low', '有蓝图时基础档 deepseek-flash 应为 low');
+        return sseResponse([{ id: 'c1', model: 'deepseek-flash', choices: [{ delta: { content: brokenPayloadJson }, finish_reason: 'stop' }] }]);
+      }
+      assert.equal(body.reasoning_effort, 'low', '静态体检自愈按精准报错定向修复，deepseek-flash 应为 low 避免超时');
+      return sseResponse([{ id: 'c2', model: 'deepseek-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
     }
 
     if (body.model === 'qwen3.8-flash') {
-      coderCalls += 1;
-      if (mockMode === 'degrade_and_cross_vendor_fallback') {
-        if (coderCalls === 1) {
-          assert.equal(body.reasoning_effort, 'low', '规划降级时 qwen3.8-flash 首轮应使用 low 思考模式');
-          return new Response(JSON.stringify({ error: { message: 'qwen transient 503' } }), { status: 503 });
-        }
-        assert.equal(body.enable_thinking, false, '首轮故障后重试应切换为 enable_thinking: false 极速直出');
-        return sseResponse([{ id: 'fb1', model: 'qwen3.8-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
-      }
-      if (mockMode === 'upgrade_tiers') {
-        assert.equal(body.reasoning_effort, 'low', '升档精修或旗舰档代码合成时 qwen3.8-flash 应使用 low 兼顾质量与速度');
-        return sseResponse([{ id: 'cu1', model: 'qwen3.8-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
-      }
-      if (mockMode === 'enrich_quantitative') {
-        assert.equal(body.enable_thinking, false, '增量加入定量画布时基础档 qwen3.8-flash 应关闭思考极速直出');
-        assert.ok(String(body.messages?.[1]?.content || '').includes('【增量加入定量分析画布模式】'), '必须注入增量定量分析提示词');
-        return sseResponse([{ id: 'cq1', model: 'qwen3.8-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
-      }
-      if (coderCalls === 1) {
-        assert.equal(body.enable_thinking, false, '有蓝图时基础档 qwen3.8-flash 应关闭思考极速直出');
-        return sseResponse([{ id: 'c1', model: 'qwen3.8-flash', choices: [{ delta: { content: brokenPayloadJson }, finish_reason: 'stop' }] }]);
-      }
-      assert.equal(body.enable_thinking, false, '静态体检自愈按精准报错定向修复，qwen3.8-flash 应关闭思考避免超时');
-      return sseResponse([{ id: 'c2', model: 'qwen3.8-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
+      assert.equal(body.enable_thinking, false, '跨厂商兜底模型应使用 enable_thinking: false 极速直出');
+      return sseResponse([{ id: 'fb1', model: 'qwen3.8-flash', choices: [{ delta: { content: validPayloadJson }, finish_reason: 'stop' }] }]);
     }
 
     throw new Error(`未预期的模型调用：${body.model}`);

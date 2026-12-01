@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // 只用于启动提示；日志里只会出现键名，永远不会打印值。
-const REQUIRED_KEYS = ['QWEN_API_KEY'];
+const REQUIRED_KEYS = ['QWEN_API_KEY', 'DEEPSEEK_API_KEY'];
 // 优先级：进程已有的环境变量 > .env.local > .env
 // （Node 内置解析器不会覆盖已存在的变量，所以进程里 export 的值始终优先）
 const ENV_FILES = ['.env.local', '.env'];

@@ -90,7 +90,7 @@ const originalFetch = globalThis.fetch;
 let callCount = 0;
 
 function sseOnce(content) {
-  const chunk = `data: ${JSON.stringify({ id: 'q1', model: 'qwen3.8-flash', choices: [{ delta: { content }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
+  const chunk = `data: ${JSON.stringify({ id: 'q1', model: 'deepseek-flash', choices: [{ delta: { content }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
   return new Response(new ReadableStream({
     start(ctrl) {
       ctrl.enqueue(new TextEncoder().encode(chunk));

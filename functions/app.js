@@ -1477,6 +1477,7 @@ function routeQuestion(questionText, index) {
 
 // server/aiGateway.js
 var DEFAULT_QWEN_BASE = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+var DEFAULT_DEEPSEEK_BASE = "https://api.deepseek.com";
 var DEFAULT_TIMEOUTS = {
   vision: 6e4,
   planner: 1e5,
@@ -1484,6 +1485,7 @@ var DEFAULT_TIMEOUTS = {
   coderFallback: 15e4
 };
 var JOB_STREAM_IDLE_MS = 3e4;
+var JOB_FALLBACK_RESERVE_MS = 35e3;
 var JOB_RESULT_RESERVE_MS = 5e3;
 function resolveStreamIdleMs(env, deadlineAt, explicit) {
   if (explicit != null) return explicit;
@@ -1515,8 +1517,11 @@ var GatewayError = class extends Error {
 function resolveProviderConfig(env = define_process_env_default) {
   const qwenKey = env.QWEN_API_KEY || env.DASHSCOPE_API_KEY || "";
   const qwenBase = (env.QWEN_BASE_URL || DEFAULT_QWEN_BASE).replace(/\/+$/, "");
+  const deepseekKey = env.DEEPSEEK_API_KEY || "";
+  const deepseekBase = (env.DEEPSEEK_BASE_URL || DEFAULT_DEEPSEEK_BASE).replace(/\/+$/, "");
   const flashModel = env.QWEN_MODEL_ID || "qwen3.8-flash";
-  const plannerEffort = ["low", "high", "xhigh"].includes(env.QWEN_PLANNER_REASONING_EFFORT) ? env.QWEN_PLANNER_REASONING_EFFORT : "low";
+  const plannerEffort = ["low", "high", "xhigh"].includes(env.QWEN_PLANNER_REASONING_EFFORT) ? env.QWEN_PLANNER_REASONING_EFFORT : "high";
+  const coderEffort = ["low", "high"].includes(env.DEEPSEEK_REASONING_EFFORT) ? env.DEEPSEEK_REASONING_EFFORT : "low";
   return {
     qwen: {
       key: qwenKey,
@@ -1525,8 +1530,13 @@ function resolveProviderConfig(env = define_process_env_default) {
       plannerModel: env.QWEN_PLANNER_MODEL_ID || flashModel,
       premiumPlannerModel: env.QWEN_PREMIUM_PLANNER_MODEL_ID || "qwen4-max",
       plannerEffort,
-      coderModel: env.QWEN_CODER_MODEL_ID || env.CODER_FALLBACK_MODEL_ID || flashModel,
       fallbackCoderModel: env.CODER_FALLBACK_MODEL_ID || flashModel
+    },
+    deepseek: {
+      key: deepseekKey,
+      base: deepseekBase,
+      coderModel: env.DEEPSEEK_MODEL_ID || "deepseek-flash",
+      coderEffort
     }
   };
 }
@@ -1782,7 +1792,7 @@ async function callOpenAiCompatible({
 async function callPlannerModel({
   messages,
   env = define_process_env_default,
-  provider = "qwen",
+  provider = "deepseek",
   reasoningEffort,
   timeoutMs = DEFAULT_TIMEOUTS.planner,
   streamIdleMs,
@@ -1791,11 +1801,36 @@ async function callPlannerModel({
   onContentDelta
 }) {
   const idleMs = streamIdleMs ?? 0;
-  const cfg = resolveProviderConfig(env).qwen;
+  const allCfg = resolveProviderConfig(env);
+  if (provider === "deepseek") {
+    const ds = allCfg.deepseek;
+    const effort2 = ["low", "high"].includes(reasoningEffort) ? reasoningEffort : "high";
+    const maxTokens2 = Number(env.DEEPSEEK_PLANNER_MAX_TOKENS) || 16384;
+    return callOpenAiCompatible({
+      provider: "deepseek-planner",
+      baseUrl: ds.base,
+      apiKey: ds.key,
+      payload: {
+        model: ds.coderModel,
+        messages,
+        thinking: { type: "enabled" },
+        reasoning_effort: effort2,
+        temperature: 0.15,
+        max_tokens: maxTokens2,
+        stream: true
+      },
+      timeoutMs,
+      streamIdleMs: idleMs,
+      signal,
+      onReasoningDelta,
+      onContentDelta
+    });
+  }
+  const cfg = allCfg.qwen;
   const isPremium = provider === "qwen-premium";
   const model = isPremium ? cfg.premiumPlannerModel : cfg.plannerModel;
   const effort = ["low", "high", "xhigh"].includes(reasoningEffort) ? reasoningEffort : cfg.plannerEffort;
-  const maxTokens = Number(env.QWEN_PLANNER_MAX_TOKENS) || 16384;
+  const maxTokens = Number(env.QWEN_PLANNER_MAX_TOKENS) || 32768;
   return callOpenAiCompatible({
     provider: isPremium ? "qwen-planner-premium" : "qwen-planner",
     baseUrl: cfg.base,
@@ -1820,7 +1855,9 @@ async function callCoderModel({
   env = define_process_env_default,
   highEffort = false,
   timeoutMs = DEFAULT_TIMEOUTS.coder,
+  fallbackTimeoutMs = DEFAULT_TIMEOUTS.coderFallback,
   deadlineAt,
+  stepBudgetMs = 0,
   preferFallback = false,
   streamIdleMs,
   signal,
@@ -1828,104 +1865,145 @@ async function callCoderModel({
   onContentDelta,
   onFallback
 }) {
-  const qwen = resolveProviderConfig(env).qwen;
-  if (!qwen.key) {
-    throw new GatewayError("未配置 QWEN_API_KEY", {
-      code: "MISSING_API_KEY",
-      status: 401,
-      provider: "qwen-coder",
-      model: qwen.coderModel
-    });
-  }
+  const config = resolveProviderConfig(env);
+  const ds = config.deepseek;
+  const qwen = config.qwen;
+  const effort = highEffort ? "high" : ds.coderEffort;
   const idleMs = resolveStreamIdleMs(env, deadlineAt, streamIdleMs);
+  const reserveMs = stepBudgetMs > 0 ? Math.min(JOB_FALLBACK_RESERVE_MS, Math.floor(stepBudgetMs * 0.3)) : JOB_FALLBACK_RESERVE_MS;
   const resultDeadline = deadlineAt ? deadlineAt - JOB_RESULT_RESERVE_MS : Infinity;
-  const maxTokens = Number(env.QWEN_CODER_MAX_TOKENS) || 32768;
-  const invokeQwenCoder = async ({ attemptTimeoutMs, disableThinking }) => {
-    const basePayload = {
-      model: qwen.coderModel,
+  const primaryDeadline = resultDeadline - (qwen.key && !preferFallback ? reserveMs : 0);
+  const dsMaxTokens = Number(env.DEEPSEEK_MAX_TOKENS) || 32768;
+  const attemptDeepSeek = (attemptTimeoutMs) => callOpenAiCompatible({
+    provider: "deepseek-coder",
+    baseUrl: ds.base,
+    apiKey: ds.key,
+    payload: {
+      model: ds.coderModel,
       messages,
       temperature: 0.2,
-      max_tokens: maxTokens,
+      max_tokens: dsMaxTokens,
+      thinking: { type: "enabled" },
+      reasoning_effort: effort,
       stream: true
-    };
-    const primaryPayload = disableThinking ? { ...basePayload, enable_thinking: false } : { ...basePayload, reasoning_effort: "low" };
-    try {
-      return await callOpenAiCompatible({
-        provider: "qwen-coder",
-        baseUrl: qwen.base,
-        apiKey: qwen.key,
-        payload: primaryPayload,
-        timeoutMs: attemptTimeoutMs,
-        streamIdleMs: idleMs,
-        signal,
-        onReasoningDelta,
-        onContentDelta
-      });
-    } catch (error) {
-      const rejectedEnableThinking = disableThinking && error instanceof GatewayError && (error.status === 400 || error.status === 422) && /enable_thinking/i.test(`${error.detail} ${error.message}`);
-      if (!rejectedEnableThinking) throw error;
-      console.warn('[ai-gateway][coder] 上游拒收 enable_thinking，自动回退 reasoning_effort: "none"');
-      return callOpenAiCompatible({
-        provider: "qwen-coder",
-        baseUrl: qwen.base,
-        apiKey: qwen.key,
-        payload: { ...basePayload, reasoning_effort: "none" },
-        timeoutMs: attemptTimeoutMs,
-        streamIdleMs: idleMs,
-        signal,
-        onReasoningDelta,
-        onContentDelta
-      });
-    }
-  };
+    },
+    timeoutMs: attemptTimeoutMs,
+    streamIdleMs: idleMs,
+    signal,
+    onReasoningDelta,
+    onContentDelta
+  });
   let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    signal?.throwIfAborted();
-    const remaining = resultDeadline - Date.now();
-    if (remaining <= 0) {
-      lastError ??= new GatewayError("演示任务已到达代码生成时限", {
-        code: "CODER_DEADLINE",
-        status: 504,
-        provider: "qwen-coder",
-        model: qwen.coderModel
-      });
-      break;
-    }
-    const disableThinking = !highEffort || preferFallback || attempt > 1;
-    const attemptTimeoutMs = deadlineAt && !(timeoutMs > 0) ? remaining : Math.min(timeoutMs > 0 ? timeoutMs : remaining, remaining);
-    try {
-      const result = await invokeQwenCoder({ attemptTimeoutMs, disableThinking });
-      if (!result.content || !result.content.trim()) {
-        throw new GatewayError(
-          `qwen-coder(${qwen.coderModel}) 返回空内容（finish_reason=${result.finishReason || "unknown"}，reasoningLen=${result.reasoning?.length || 0}）`,
-          {
-            code: result.finishReason === "length" ? "OUTPUT_TRUNCATED" : "EMPTY_CONTENT",
-            status: 502,
-            provider: "qwen-coder",
-            model: qwen.coderModel,
-            retryable: true
-          }
-        );
+  if (preferFallback) {
+    lastError = new GatewayError("接力续跑：跳过主模型，直接使用备用模型", {
+      code: "STEP_RESUME_FALLBACK",
+      status: 503,
+      provider: "deepseek-coder",
+      model: ds.coderModel,
+      retryable: true
+    });
+  } else if (ds.key) {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      signal?.throwIfAborted();
+      const remaining = primaryDeadline - Date.now();
+      if (remaining <= 0) {
+        lastError ??= new GatewayError("演示任务剩余时间不足，无法启动 DeepSeek 代码生成", {
+          code: "CODER_DEADLINE",
+          status: 504,
+          retryable: true
+        });
+        break;
       }
-      return {
-        ...result,
-        fallbackUsed: attempt > 1 || preferFallback,
-        fallbackReason: attempt > 1 ? lastError?.message || "首轮流停滞，已自动切换极速直出模式重试" : preferFallback ? "断点续跑：已切换极速直出模式" : null
-      };
-    } catch (error) {
-      if (error?.name === "AbortError") throw error;
-      lastError = error;
-      const canRetry = attempt === 1 && error instanceof GatewayError && error.retryable && resultDeadline - Date.now() > Math.max(idleMs, 15e3);
-      if (!canRetry) break;
-      console.warn(`[ai-gateway][coder] ${qwen.coderModel} 第 1 次调用失败（${error.code}），切换极速直出模式重试 1 次`);
-      onFallback?.({
-        fromModel: qwen.coderModel,
-        toModel: qwen.coderModel,
-        reason: error.message
-      });
+      try {
+        const result = await attemptDeepSeek(deadlineAt && !(timeoutMs > 0) ? remaining : Math.min(timeoutMs, remaining));
+        if (!result.content || !result.content.trim()) {
+          throw new GatewayError(
+            `deepseek-coder(${ds.coderModel}) 返回空内容（finish_reason=${result.finishReason || "unknown"}，reasoningLen=${result.reasoning?.length || 0}）`,
+            {
+              code: result.finishReason === "length" ? "OUTPUT_TRUNCATED" : "EMPTY_CONTENT",
+              status: 502,
+              provider: "deepseek-coder",
+              model: ds.coderModel,
+              retryable: true
+            }
+          );
+        }
+        return { ...result, fallbackUsed: false, fallbackReason: null };
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        lastError = error;
+        const canRetry = attempt === 1 && error instanceof GatewayError && error.retryable && (!qwen.key || error.code !== "UPSTREAM_STREAM_STALLED") && primaryDeadline - Date.now() > idleMs;
+        if (!canRetry) break;
+        console.warn(`[ai-gateway][coder] DeepSeek 第 1 次调用失败（${error.code}），准备重试 1 次`);
+      }
     }
+  } else {
+    lastError = new GatewayError("未配置 DEEPSEEK_API_KEY", {
+      code: "MISSING_API_KEY",
+      status: 401,
+      provider: "deepseek-coder",
+      model: ds.coderModel
+    });
   }
-  throw lastError;
+  const shouldFallback = Boolean(qwen.key) && (!ds.key || !(lastError instanceof GatewayError) || lastError.retryable || lastError.status === 401 || lastError.status === 402 || lastError.status === 404);
+  if (!shouldFallback) throw lastError;
+  signal?.throwIfAborted();
+  const fallbackRemaining = resultDeadline - Date.now();
+  if (fallbackRemaining <= 0) {
+    throw new GatewayError("演示任务已到达代码生成时限", {
+      code: "CODER_DEADLINE",
+      status: 504
+    });
+  }
+  const fallbackReason = lastError?.message || "DeepSeek 不可用";
+  console.warn(`[ai-gateway][coder] DeepSeek 故障（${fallbackReason}），已自动跨厂商兜底至百炼 ${qwen.fallbackCoderModel}`);
+  onFallback?.({
+    fromModel: ds.coderModel,
+    toModel: qwen.fallbackCoderModel,
+    reason: fallbackReason
+  });
+  const qwenTimeout = deadlineAt && !(fallbackTimeoutMs > 0) ? fallbackRemaining : Math.min(fallbackTimeoutMs, fallbackRemaining);
+  const baseFallbackPayload = {
+    model: qwen.fallbackCoderModel,
+    messages,
+    temperature: 0.2,
+    max_tokens: 32768,
+    stream: true
+  };
+  let fallbackResult;
+  try {
+    fallbackResult = await callOpenAiCompatible({
+      provider: "qwen-coder-fallback",
+      baseUrl: qwen.base,
+      apiKey: qwen.key,
+      payload: { ...baseFallbackPayload, enable_thinking: false },
+      timeoutMs: qwenTimeout,
+      streamIdleMs: idleMs,
+      signal,
+      onReasoningDelta,
+      onContentDelta
+    });
+  } catch (error) {
+    const rejectedEnableThinking = error instanceof GatewayError && (error.status === 400 || error.status === 422) && /enable_thinking/i.test(`${error.detail} ${error.message}`);
+    if (!rejectedEnableThinking) throw error;
+    console.warn('[ai-gateway][coder-fallback] 上游拒收 enable_thinking，自动回退 reasoning_effort: "none"');
+    fallbackResult = await callOpenAiCompatible({
+      provider: "qwen-coder-fallback",
+      baseUrl: qwen.base,
+      apiKey: qwen.key,
+      payload: { ...baseFallbackPayload, reasoning_effort: "none" },
+      timeoutMs: qwenTimeout,
+      streamIdleMs: idleMs,
+      signal,
+      onReasoningDelta,
+      onContentDelta
+    });
+  }
+  return {
+    ...fallbackResult,
+    fallbackUsed: true,
+    fallbackReason
+  };
 }
 
 // server/quizPromptSpec.js
@@ -3248,7 +3326,7 @@ ${instruction}`,
   let plannerDegraded = false;
   let plannerDegradeReason = null;
   const skipPlannerForRefine = (qualityTier === "enhanced" || enrichQuantitative) && Boolean(params.effectivePreviousCode);
-  const plannerProvider = qualityTier === "premium" ? "qwen-premium" : "qwen";
+  const plannerProvider = qualityTier === "premium" ? "qwen-premium" : "deepseek";
   const plannerEffort = qualityTier === "basic" ? "low" : "high";
   if (skipPlannerForRefine) {
     onEvent("stage", {
@@ -3262,7 +3340,7 @@ ${instruction}`,
       stage: "planning",
       qualityTier,
       plannerProvider,
-      label: qualityTier === "premium" ? "正在使用高参数模型 qwen4-max（高强度思考）重新推导物理蓝图，可能会耗费更多时间，请稍等…" : plannerEffort === "high" ? "物理规划引擎 qwen3.8-flash（高强度思考）正在推导方程与 3D 结构蓝图…" : "基础极速档：qwen3.8-flash 正在快速推导物理方程与 3D 蓝图…"
+      label: qualityTier === "premium" ? "正在使用高参数模型 qwen4-max（高强度思考）重新推导物理蓝图，可能会耗费更多时间，请稍等…" : plannerEffort === "high" ? "物理规划引擎 deepseek-flash（高强度思考）正在推导方程与 3D 结构蓝图…" : "基础极速档：deepseek-flash 正在快速推导物理方程与 3D 蓝图…"
     });
     const plannerBaseMessages = buildPlannerMessages({
       questionText,
@@ -3421,7 +3499,7 @@ async function runCodeStage(checkpoint, {
     stage: "coding",
     qualityTier,
     enrichQuantitative,
-    label: enrichQuantitative ? "正在基于当前定性情景增量生成「定量分析」画布（质点受力图 + 运动曲线 + 切换按钮）…" : coderHighEffort ? "代码引擎 qwen3.8-flash（精修思考模式）正在精修构建交互场景，请稍候…" : "代码引擎 qwen3.8-flash 正在按物理蓝图极速合成纯净定性场景…",
+    label: enrichQuantitative ? "正在基于当前定性情景增量生成「定量分析」画布（质点受力图 + 运动曲线 + 切换按钮）…" : coderHighEffort ? "代码引擎 deepseek-flash（高强度思考模式）正在精修构建交互场景，请稍候…" : "代码引擎 deepseek-flash 正在按物理蓝图合成纯净定性场景…",
     highEffort: coderHighEffort,
     snippetIds
   });
@@ -3433,6 +3511,7 @@ async function runCodeStage(checkpoint, {
     env,
     highEffort: coderHighEffort,
     deadlineAt,
+    stepBudgetMs,
     preferFallback,
     signal,
     onFallback: (info) => {
@@ -3441,7 +3520,7 @@ async function runCodeStage(checkpoint, {
       fallbackNotice = info;
       onEvent("stage", {
         stage: "coder_fallback",
-        label: `代码生成流异常，已自动切换 ${info.toModel} 极速直出模式重试…`,
+        label: `DeepSeek 响应异常，已自动切换百炼 ${info.toModel} 极速兜底合成…`,
         ...info
       });
     },
