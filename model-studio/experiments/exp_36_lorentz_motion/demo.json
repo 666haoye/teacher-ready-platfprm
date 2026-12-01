@@ -1,0 +1,11 @@
+{
+  "id": "exp-36-lorentz-motion",
+  "slug": "exp_36_lorentz_motion",
+  "name": "带电粒子在匀强磁场中的圆周运动",
+  "title": "带电粒子在匀强磁场中的圆周运动",
+  "book": "选择性必修第二册 · 第 1 章",
+  "mode": "hybrid",
+  "isMechanicsNoArrows": false,
+  "summary": "匀强磁场区域内不同比荷粒子做匀速圆周运动的立体展示（含质谱仪照相底片落点分布）；2D 定量视图绘制轨迹圆、圆心与半径 R、周期 T 及有界磁场偏转角计算。",
+  "tags": ["洛伦兹力", "轨道半径 R=mv/qB", "运动周期 T=2πm/qB", "质谱仪原理"]
+}

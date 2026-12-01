@@ -2,8 +2,9 @@ import './prep.css';
 import { PrepDemo } from './PrepDemo.js';
 import { PrepRecordsView } from './PrepRecordsView.js';
 import { newPrepId, prepStorageError, savePrepRecord, validatePrepRecord } from './prepRecords.js';
-import { GENERATION_LABELS, PrepTasks, latestAttempt, taskPhase, taskTitle } from './PrepTasks.js';
+import { currentAiResult, GENERATION_LABELS, PrepTasks, latestAttempt, taskPhase, taskTitle } from './PrepTasks.js';
 import { recognizePaper, DEFAULT_VISION_TIMEOUT_MS } from '../services/vision.js';
+import { hashBlobSha256, lookupImageCache, storeImageCache } from '../services/sceneCache.js';
 import { structureRecognition } from '../vision/structure.js';
 import {
   createMobileUploadSession,
@@ -14,6 +15,7 @@ import {
 } from '../services/mobileUpload.js';
 import { mobileUploadBase } from '../ui/mobileUploadUrl.js';
 import { exportPrepHtml } from './htmlExport.js';
+import { PrepHtmlImport } from './PrepHtmlImport.js';
 import { downloadBlob } from '../utils/capture.js';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -23,10 +25,9 @@ const PHONE_POLL_MS = 1000;
 const PHONE_RETRY_MS = 3000;
 
 const STEPS = [
-  { id: 1, title: '上传题目', note: 'PC 图片 / 微信扫码' },
-  { id: 2, title: 'AI 识图与确认', note: '真实 Qwen · 可编辑' },
-  { id: 3, title: '选择演示方案', note: '已有模型 / AI 生成 · T4' },
-  { id: 4, title: '预览与保存', note: '本地 IndexedDB · T5' },
+  { id: 1, title: '输入题目', note: '文字描述 / 上传图片 / 扫码' },
+  { id: 2, title: '核对题目', note: '仅图片题目需要 · 可编辑' },
+  { id: 3, title: '生成与验收', note: '1280×720 舞台 · 调整与导出' },
 ];
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -97,6 +98,8 @@ export class PrepView {
     this.container = container;
     this.onHome = onHome || (() => {});
     this.imagePreviewUrl = '';
+    this.currentStep = 1;
+    this.drawerOpen = false;
     this.tasks = new PrepTasks(task => {
       if (task === this.task) this.updateStepStates();
       this.renderTasks();
@@ -128,27 +131,21 @@ export class PrepView {
       },
     });
     this.demo = new PrepDemo(this.container.querySelector('#prep-demo'), {
-      definitions, onOpenModel, tasks: this.tasks, onChange: task => this.tasks.change(task),
+      root: this.container,
+      definitions,
+      onOpenModel,
+      tasks: this.tasks,
+      onChange: task => this.tasks.change(task),
       onGenerate: () => this.prepareInitialGeneration(),
+      onPrepareModel: (modelName) => this.prepareModelSelection(modelName),
+      modelsSlot: this.container.querySelector('#prep-models-slot'),
     });
-    const demoHost = this.container.querySelector('#prep-demo');
-    const operations = document.createElement('div');
-    operations.className = 'prep-operation-column';
-    const preview = document.createElement('div');
-    preview.className = 'prep-preview-column';
-    const result = demoHost.querySelector('#prep-demo-result');
-    const modification = result.querySelector('.prep-field');
-    const previewChoice = demoHost.querySelector('#prep-preview-choice');
-    const previewStatus = demoHost.querySelector('#prep-demo-status');
-    for (const node of [...demoHost.childNodes]) {
-      if (node === result || node === previewChoice || node === previewStatus) continue;
-      operations.append(node);
+    if (this.demo.saveSlot && this.el.savePanel) {
+      this.demo.saveSlot.append(this.el.savePanel);
     }
-    operations.prepend(this.container.querySelector('.prep-workbench'), this.el.editor);
-    operations.append(modification, this.el.savePanel);
-    preview.innerHTML = '<h2>演示预览</h2>';
-    preview.append(previewChoice, previewStatus, result);
-    demoHost.append(operations, preview);
+    this.htmlImport = new PrepHtmlImport({
+      onImport: (parsed) => this.importHtmlForEdit(parsed),
+    });
   }
 
   get image() { return this.task?.image?.blob; }
@@ -162,222 +159,279 @@ export class PrepView {
     this.container.innerHTML = `
       <div class="prep-shell">
         <header class="prep-topbar">
-          <div class="prep-brand">
-            <span class="prep-mark">P</span>
-            <div><strong>教师备课工作台</strong><small>物理沙盒 · 备课模式</small></div>
+          <div class="prep-top-left">
+            <button type="button" class="prep-drawer-toggle" id="prep-drawer-toggle" aria-controls="prep-drawer" aria-expanded="false">
+              <span class="prep-drawer-icon" aria-hidden="true">☰</span>
+              <span>备课任务</span>
+              <span class="prep-drawer-count" id="prep-drawer-count">0</span>
+            </button>
+            <div class="prep-brand">
+              <span class="prep-mark">P</span>
+              <div>
+                <strong>教师备课工作台</strong>
+                <small id="prep-current-task-name">加载中…</small>
+              </div>
+            </div>
           </div>
           <div class="prep-top-actions">
-            <button type="button" class="prep-secondary" id="prep-top-save">保存备课</button>
-            <button type="button" class="prep-secondary" id="prep-top-export">导出 HTML</button>
-            <button type="button" class="prep-secondary" id="prep-records-toggle" aria-controls="prep-records" aria-expanded="false">备课记录</button>
+            <button type="button" class="prep-primary" id="prep-top-import-html">修改我的 HTML 课件</button>
+            <button type="button" class="prep-primary" id="prep-top-export">导出 HTML</button>
             <button type="button" class="prep-ghost" data-action="home">← 返回模型广场</button>
           </div>
         </header>
 
-        <main class="prep-main">
-          <section class="prep-hero">
-            <h1>备课工作台</h1>
-            <p class="prep-lead">上传题目、核对识图结果，再选择演示。AI 生成期间可继续准备其他题目。</p>
-          </section>
-
-          <section class="prep-card prep-records" aria-label="备课任务">
-            <div class="prep-card-head"><h2>备课任务</h2><button type="button" class="prep-primary" id="prep-task-new" disabled>新建备课</button></div>
+        <div class="prep-drawer-scrim" id="prep-drawer-scrim" hidden></div>
+        <aside class="prep-drawer" id="prep-drawer" aria-label="备课任务列表" aria-hidden="true">
+          <section class="prep-task-panel" aria-label="备课任务">
+            <div class="prep-card-head">
+              <div>
+                <span class="prep-kicker">TASKS</span>
+                <h2>备课任务</h2>
+              </div>
+              <div class="prep-drawer-head-actions">
+                <button type="button" class="prep-danger-button" id="prep-task-clear-all" disabled>一键清空</button>
+                <button type="button" class="prep-primary" id="prep-task-new" disabled>新建备课</button>
+                <button type="button" class="prep-icon-button" id="prep-drawer-close" aria-label="关闭任务抽屉">×</button>
+              </div>
+            </div>
+            <form class="prep-task-new" id="prep-task-new-form" hidden>
+              <input type="text" id="prep-task-name" maxlength="120" placeholder="输入备课名称，回车创建" autocomplete="off" aria-label="备课名称" />
+              <button type="submit" class="prep-primary" id="prep-task-create">创建</button>
+              <button type="button" class="prep-text-button" id="prep-task-cancel">取消</button>
+            </form>
             <p class="prep-record-status" id="prep-task-status" role="status">正在读取任务…</p>
             <ul class="prep-record-list prep-task-list" id="prep-task-list"></ul>
           </section>
+        </aside>
 
-          <ol class="prep-steps" aria-label="备课流程">
-            ${STEPS.map((step) => `
-              <li class="prep-step" data-step="${step.id}">
-                <span class="prep-step-no">${String(step.id).padStart(2, '0')}</span>
-                <span class="prep-step-copy"><strong>${step.title}</strong><small>${step.note}</small></span>
-              </li>`).join('')}
-          </ol>
-
+        <main class="prep-main">
           <section class="prep-card prep-records" id="prep-records" aria-label="本地备课记录" hidden></section>
 
+          <nav class="prep-wizard-nav" id="prep-wizard-nav" aria-label="备课步骤">
+            <ol class="prep-steps">
+              ${STEPS.map((step) => `
+                <li class="prep-step" data-step="${step.id}">
+                  <button type="button" class="prep-step-btn" data-step-goto="${step.id}">
+                    <span class="prep-step-no">${String(step.id).padStart(2, '0')}</span>
+                    <span class="prep-step-copy">
+                      <strong>${step.title}</strong>
+                      <small data-step-note="${step.id}">${step.note}</small>
+                    </span>
+                  </button>
+                </li>`).join('')}
+            </ol>
+          </nav>
+
           <div id="prep-active-task" hidden>
-          <div class="prep-workbench">
-            <section class="prep-card prep-intake" aria-label="上传题目">
-              <div class="prep-card-head">
-                <div><span class="prep-kicker">初始演示生成</span><h2>上传题目与文字描述</h2></div>
-                <span class="prep-tag" id="prep-upload-tag">等待图片</span>
-              </div>
-
-              <label class="prep-field prep-description"><span>文字描述物理情境（可与图片同时使用）</span><textarea id="prep-description" rows="4" placeholder="请输入题目内容或物理情境"></textarea></label>
-              <input id="prep-file" class="prep-file" type="file" accept="image/jpeg,image/png,image/webp" />
-              <div class="prep-dropzone" id="prep-dropzone" role="button" tabindex="0" aria-label="点击选择或拖入题目图片">
-                <div class="prep-drop-empty" id="prep-drop-empty">
-                  <span class="prep-drop-icon">↑</span>
-                  <strong>点击选择题目图片</strong>
-                  <p>支持 JPEG / PNG / WebP，不超过 10 MB；也可以直接拖入或粘贴图片。</p>
+            <!-- 第 ① 步：输入题目 -->
+            <div class="prep-step-panel prep-step-narrow" data-step-panel="1">
+              <section class="prep-card prep-intake" aria-label="输入题目">
+                <div class="prep-card-head">
+                  <div><span class="prep-kicker">STEP 01</span><h2>输入题目（文字或图片）</h2></div>
+                  <span class="prep-tag" id="prep-upload-tag">等待输入</span>
                 </div>
-                <div class="prep-preview" id="prep-preview" hidden>
-                  <img id="prep-image" alt="当前题目图片预览" />
-                  <div class="prep-preview-meta">
-                    <strong id="prep-image-name">题目图片</strong>
-                    <span id="prep-image-size"></span>
-                    <span id="prep-image-source"></span>
+
+                <label class="prep-field prep-description">
+                  <span>文字描述物理情境（无需图片，可直接生成）</span>
+                  <textarea id="prep-description" rows="4" placeholder="例如：小车以 5 m/s 通过半径 20 m 的凹形桥最低点，求桥面对小车的支持力"></textarea>
+                </label>
+                <div class="prep-text-generate">
+                  <button type="button" class="prep-primary" id="prep-generate-text">按文字生成演示 →</button>
+                  <span class="prep-text-hint">无需图片，输入物理情境后直接进入第 ③ 步大画布生成。</span>
+                </div>
+
+                <div class="prep-divider"><span>或上传试卷 / 习题图片</span></div>
+
+                <input id="prep-file" class="prep-file" type="file" accept="image/jpeg,image/png,image/webp" />
+                <div class="prep-dropzone" id="prep-dropzone" role="button" tabindex="0" aria-label="点击选择或拖入题目图片">
+                  <div class="prep-drop-empty" id="prep-drop-empty">
+                    <span class="prep-drop-icon">↑</span>
+                    <strong>点击选择题目图片</strong>
+                    <p>支持 JPEG / PNG / WebP，不超过 10 MB；也可以直接拖入或 Ctrl+V 粘贴图片。</p>
+                  </div>
+                  <div class="prep-preview" id="prep-preview" hidden>
+                    <img id="prep-image" alt="当前题目图片预览" />
+                    <div class="prep-preview-meta">
+                      <strong id="prep-image-name">题目图片</strong>
+                      <span id="prep-image-size"></span>
+                      <span id="prep-image-source"></span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div class="prep-upload-status" id="prep-upload-status" role="status" aria-live="polite">尚未选择图片。</div>
-              <div class="prep-error" id="prep-upload-error" role="alert" hidden></div>
+                <div class="prep-upload-status" id="prep-upload-status" role="status" aria-live="polite">尚未选择图片。</div>
+                <div class="prep-error" id="prep-upload-error" role="alert" hidden></div>
 
-              <div class="prep-upload-actions">
-                <button type="button" class="prep-primary" id="prep-pick">选择图片</button>
-                <button type="button" class="prep-secondary" id="prep-phone-toggle">手机扫码上传</button>
-                <button type="button" class="prep-text-button" id="prep-clear" hidden>清除图片</button>
-              </div>
-
-              <div class="prep-phone" id="prep-phone" hidden>
-                <div class="prep-phone-head">
-                  <strong>微信扫码 / 手机拍照</strong>
-                  <button type="button" class="prep-text-button" id="prep-phone-cancel">取消</button>
+                <div class="prep-upload-actions">
+                  <button type="button" class="prep-primary" id="prep-phone-toggle">手机扫码上传</button>
+                  <button type="button" class="prep-text-button" id="prep-clear" hidden>清除图片</button>
                 </div>
-                <div class="prep-phone-body">
-                  <div class="prep-qr-wrap"><img id="prep-qr" alt="手机上传二维码" hidden /><span id="prep-qr-empty">正在生成二维码…</span></div>
-                  <div class="prep-phone-copy">
-                    <p id="prep-phone-status" role="status">正在创建上传会话…</p>
-                    <p id="prep-phone-expiry" class="prep-phone-expiry"></p>
-                    <label id="prep-address-label" class="prep-address-label" hidden>电脑网络地址
-                      <select id="prep-address"></select>
-                    </label>
-                    <p class="prep-phone-hint">手机与电脑需能互相访问。连续上传的题目可在备课任务中分别打开。</p>
-                    <button type="button" class="prep-secondary" id="prep-phone-retry" hidden>重新生成二维码</button>
+
+                <div class="prep-phone" id="prep-phone" hidden>
+                  <div class="prep-phone-head">
+                    <strong>微信扫码 / 手机拍照</strong>
+                    <button type="button" class="prep-text-button" id="prep-phone-cancel">取消</button>
+                  </div>
+                  <div class="prep-phone-body">
+                    <div class="prep-qr-wrap"><img id="prep-qr" alt="手机上传二维码" hidden /><span id="prep-qr-empty">正在生成二维码…</span></div>
+                    <div class="prep-phone-copy">
+                      <p id="prep-phone-status" role="status">正在创建上传会话…</p>
+                      <p id="prep-phone-expiry" class="prep-phone-expiry"></p>
+                      <label id="prep-address-label" class="prep-address-label" hidden>电脑网络地址
+                        <select id="prep-address"></select>
+                      </label>
+                      <p class="prep-phone-hint">网络提示：手机与电脑须处于同一 WiFi（本机部署地址时必须）；使用线上站点时手机也可用移动流量扫码上传。连续上传的题目可在左侧「备课任务」抽屉中切换。</p>
+                      <button type="button" class="prep-secondary" id="prep-phone-retry" hidden>重新生成二维码</button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <p class="prep-inline-note">图片上传后自动识图；扫码会话与原有 AI 现场生成互不影响。</p>
-            </section>
+                <p class="prep-inline-note">图片上传后将自动跳转第 ② 步识图并核对；文字题目自动跳过第 ② 步。</p>
 
-            <section class="prep-card prep-recognize" aria-label="真实识图">
-              <div class="prep-card-head">
-                <div><span class="prep-kicker">STEP 02</span><h2>AI 识图与确认</h2></div>
-                <span class="prep-tag" id="prep-recognize-tag">未开始</span>
-              </div>
-
-              <div class="prep-recognize-state" id="prep-recognize-state" data-state="idle">
-                <span class="prep-state-dot"></span>
-                <div><strong id="prep-recognize-title">尚未识别</strong><p id="prep-recognize-copy">上传题目图片后自动识图，完成后请教师核对确认。</p></div>
-              </div>
-
-              <dl class="prep-metrics" id="prep-metrics" hidden>
-                <div><dt>HTTP</dt><dd id="prep-metric-http">—</dd></div>
-                <div><dt>耗时</dt><dd id="prep-metric-time">—</dd></div>
-                <div><dt>响应大小</dt><dd id="prep-metric-bytes">—</dd></div>
-                <div><dt>run_id</dt><dd id="prep-metric-run">—</dd></div>
-              </dl>
-
-              <div class="prep-recognize-actions">
-                <button type="button" class="prep-primary" id="prep-recognize" hidden disabled>开始识图</button>
-                <button type="button" class="prep-text-button" id="prep-cancel-recognize" hidden>取消识图</button>
-              </div>
-
-              <div class="prep-error" id="prep-recognize-error" role="alert" hidden>
-                <strong id="prep-error-title">识图失败</strong>
-                <p id="prep-error-copy"></p>
-                <button type="button" class="prep-secondary" id="prep-recognize-retry">重试识图</button>
-              </div>
-
-              <details class="prep-raw" id="prep-raw-details" hidden>
-                <summary>查看 Qwen 原始响应</summary>
-                <pre id="prep-raw"></pre>
-              </details>
-
-              <p class="prep-inline-note">识图结果只是原文证据，不是物理语义理解；原文没有的信息不会自动补全。</p>
-            </section>
-          </div>
-
-          <section class="prep-card prep-editor" id="prep-editor" aria-label="题目与物理信息确认" hidden>
-            <div class="prep-card-head prep-editor-head">
-              <div><span class="prep-kicker">TEACHER CHECK</span><h2>题目与物理信息确认</h2></div>
-              <span class="prep-tag" id="prep-editor-badge">AI 已识别 · 待确认</span>
-            </div>
-
-            <div class="prep-editor-tabs" role="tablist" aria-label="识图结果视图">
-              <button type="button" class="prep-tab is-active" data-tab="edit" role="tab" aria-selected="true">题目文字</button>
-              <button type="button" class="prep-tab" data-tab="original" role="tab" aria-selected="false">AI 原始结果</button>
-            </div>
-
-            <div class="prep-pane" id="prep-pane-edit" role="tabpanel">
-              <label class="prep-field">
-                <span>题目文字 <small>可修改识别错误的文字；原始识图结果仍保留在“AI 原始结果”中</small></span>
-                <textarea id="prep-question-text" rows="5" spellcheck="false"></textarea>
-              </label>
-
-              <div class="prep-pane-actions">
-                <button hidden type="button" class="prep-secondary" id="prep-reextract">按当前题文重新抽取</button>
-                <button type="button" class="prep-text-button" id="prep-restore">恢复 AI 原始结果</button>
-              </div>
-
-              <div hidden><section class="prep-field-group" aria-label="物理量">
-                <div class="prep-group-head"><h3>物理量</h3><button type="button" class="prep-text-button" data-add="quantity">+ 添加物理量</button></div>
-                <div class="prep-table-wrap">
-                  <table class="prep-table">
-                    <thead><tr><th>符号</th><th>数值</th><th>单位</th><th>原文上下文</th><th></th></tr></thead>
-                    <tbody id="prep-quantities"></tbody>
-                  </table>
+                <div class="prep-divider"><span>或导入已有 HTML 课件进行二次更改</span></div>
+                <div class="prep-text-generate">
+                  <button type="button" class="prep-primary" id="prep-step1-import-html">修改我的 HTML 课件 →</button>
+                  <span class="prep-text-hint">电脑选择或微信扫码上传您已有的 HTML，直接进入第 ③ 步舞台预览并让 AI 二次修改。</span>
                 </div>
-                <div class="prep-units" id="prep-units"></div>
               </section>
 
-              <section class="prep-field-group" aria-label="涉及物体">
-                <div class="prep-group-head"><h3>涉及物体</h3><button type="button" class="prep-text-button" data-add="object">+ 添加物体</button></div>
-                <div class="prep-list" id="prep-objects"></div>
+              <div id="prep-models-slot"></div>
+            </div>
+
+            <!-- 第 ② 步：核对题目（仅图片） -->
+            <div class="prep-step-panel prep-step-narrow" data-step-panel="2" hidden>
+              <section class="prep-card prep-recognize" aria-label="AI 识图状态">
+                <div class="prep-card-head">
+                  <div><span class="prep-kicker">STEP 02</span><h2>AI 识图与核对</h2></div>
+                  <span class="prep-tag" id="prep-recognize-tag">未开始</span>
+                </div>
+
+                <div class="prep-recognize-state" id="prep-recognize-state" data-state="idle">
+                  <span class="prep-state-dot"></span>
+                  <div><strong id="prep-recognize-title">尚未识别</strong><p id="prep-recognize-copy">上传题目图片后自动识图，完成后请教师核对确认。</p></div>
+                </div>
+
+                <dl class="prep-metrics" id="prep-metrics" hidden>
+                  <div><dt>HTTP</dt><dd id="prep-metric-http">—</dd></div>
+                  <div><dt>耗时</dt><dd id="prep-metric-time">—</dd></div>
+                  <div><dt>响应大小</dt><dd id="prep-metric-bytes">—</dd></div>
+                  <div><dt>run_id</dt><dd id="prep-metric-run">—</dd></div>
+                </dl>
+
+                <div class="prep-recognize-actions">
+                  <button type="button" class="prep-primary" id="prep-recognize" hidden disabled>开始识图</button>
+                  <button type="button" class="prep-text-button" id="prep-cancel-recognize" hidden>取消识图</button>
+                </div>
+
+                <div class="prep-error" id="prep-recognize-error" role="alert" hidden>
+                  <strong id="prep-error-title">识图失败</strong>
+                  <p id="prep-error-copy"></p>
+                  <button type="button" class="prep-secondary" id="prep-recognize-retry">重试识图</button>
+                </div>
+
+                <details class="prep-raw" id="prep-raw-details" hidden>
+                  <summary>查看 Qwen 原始响应</summary>
+                  <pre id="prep-raw"></pre>
+                </details>
               </section>
 
-              <section class="prep-field-group" aria-label="运动条件">
-                <div class="prep-group-head"><h3>运动状态与条件</h3><button type="button" class="prep-text-button" data-add="motion">+ 添加条件</button></div>
-                <div class="prep-list" id="prep-motion"></div>
+              <section class="prep-card prep-editor" id="prep-editor" aria-label="题目与物理信息确认" hidden>
+                <div class="prep-card-head prep-editor-head">
+                  <div><span class="prep-kicker">TEACHER CHECK</span><h2>题目与物理信息确认</h2></div>
+                  <span class="prep-tag" id="prep-editor-badge">AI 已识别 · 待确认</span>
+                </div>
+
+                <div class="prep-editor-tabs" role="tablist" aria-label="识图结果视图">
+                  <button type="button" class="prep-tab is-active" data-tab="edit" role="tab" aria-selected="true">题目文字</button>
+                  <button type="button" class="prep-tab" data-tab="original" role="tab" aria-selected="false">AI 原始结果</button>
+                </div>
+
+                <div class="prep-pane" id="prep-pane-edit" role="tabpanel">
+                  <label class="prep-field">
+                    <span>题目文字 <small>可修改识别错误的文字；原始识图结果仍保留在“AI 原始结果”中</small></span>
+                    <textarea id="prep-question-text" rows="5" spellcheck="false"></textarea>
+                  </label>
+
+                  <div class="prep-pane-actions">
+                    <button hidden type="button" class="prep-secondary" id="prep-reextract">按当前题文重新抽取</button>
+                    <button type="button" class="prep-text-button" id="prep-restore">恢复 AI 原始结果</button>
+                  </div>
+
+                  <div hidden>
+                    <section class="prep-field-group" aria-label="物理量">
+                      <div class="prep-group-head"><h3>物理量</h3><button type="button" class="prep-text-button" data-add="quantity">+ 添加物理量</button></div>
+                      <div class="prep-table-wrap">
+                        <table class="prep-table">
+                          <thead><tr><th>符号</th><th>数值</th><th>单位</th><th>原文上下文</th><th></th></tr></thead>
+                          <tbody id="prep-quantities"></tbody>
+                        </table>
+                      </div>
+                      <div class="prep-units" id="prep-units"></div>
+                    </section>
+                    <section class="prep-field-group" aria-label="涉及物体">
+                      <div class="prep-group-head"><h3>涉及物体</h3><button type="button" class="prep-text-button" data-add="object">+ 添加物体</button></div>
+                      <div class="prep-list" id="prep-objects"></div>
+                    </section>
+                    <section class="prep-field-group" aria-label="运动条件">
+                      <div class="prep-group-head"><h3>运动状态与条件</h3><button type="button" class="prep-text-button" data-add="motion">+ 添加条件</button></div>
+                      <div class="prep-list" id="prep-motion"></div>
+                    </section>
+                    <section class="prep-field-group" aria-label="几何关系">
+                      <div class="prep-group-head"><h3>几何关系</h3><button type="button" class="prep-text-button" data-add="geometry">+ 添加几何关系</button></div>
+                      <div class="prep-list" id="prep-geometry"></div>
+                    </section>
+                    <p class="prep-unknown-summary" id="prep-unknown-summary"></p>
+                  </div>
+                </div>
+
+                <div class="prep-pane" id="prep-pane-original" role="tabpanel" hidden>
+                  <h3 class="prep-original-title">Qwen 返回的题目原文</h3>
+                  <pre class="prep-original" id="prep-original-question"></pre>
+                  <h3 class="prep-original-title">本次识图的结构化快照</h3>
+                  <pre class="prep-original" id="prep-original-structured"></pre>
+                  <p class="prep-inline-note">该快照用于核对教师修改。对本题重新识图后会更新。</p>
+                </div>
+
+                <div class="prep-confirm-bar">
+                  <div class="prep-confirm-copy">
+                    <strong id="prep-edit-state">AI 已识别 · 待教师确认</strong>
+                    <p id="prep-confirm-note">请核对并确认题目文字。</p>
+                  </div>
+                  <button type="button" class="prep-primary prep-confirm" id="prep-confirm">确认题目信息并继续 →</button>
+                </div>
+                <div class="prep-confirmed" id="prep-confirmed" hidden>
+                  <strong>教师已确认，可进入第 ③ 步生成演示</strong>
+                  <p id="prep-confirmed-copy"></p>
+                  <p class="prep-inline-note">若继续修改，确认状态会失效并要求重新确认。</p>
+                </div>
               </section>
+            </div>
 
-              <section class="prep-field-group" aria-label="几何关系">
-                <div class="prep-group-head"><h3>几何关系</h3><button type="button" class="prep-text-button" data-add="geometry">+ 添加几何关系</button></div>
-                <div class="prep-list" id="prep-geometry"></div>
+            <!-- 第 ③ 步：生成与验收（左 ~75% 大画布 + 右 ~25% 验收栏） -->
+            <div class="prep-step-panel prep-step-wide" data-step-panel="3" hidden>
+              <section id="prep-demo" hidden></section>
+
+              <!-- 挂载到 PrepDemo 右侧验收栏 #prep-sidebar-save-slot 中 -->
+              <section class="prep-side-card prep-save" id="prep-save" aria-label="课件命名与缓存">
+                <div class="prep-side-card-head"><h3>课件命名与缓存</h3></div>
+                <div class="prep-record-tools">
+                  <label class="prep-field">
+                    <span>课件名称（也是导出文件名）</span>
+                    <input type="text" id="prep-record-title" maxlength="120" placeholder="输入课件名称" />
+                  </label>
+                </div>
+                <p class="prep-inline-note" id="prep-task-save-state"></p>
+                <p class="prep-inline-note" id="prep-save-hint"></p>
+                <p class="prep-record-status" id="prep-save-status" role="status"></p>
               </section>
-
-              <p class="prep-unknown-summary" id="prep-unknown-summary"></p></div>
             </div>
 
-            <div class="prep-pane" id="prep-pane-original" role="tabpanel" hidden>
-              <h3 class="prep-original-title">Qwen 返回的题目原文</h3>
-              <pre class="prep-original" id="prep-original-question"></pre>
-              <h3 class="prep-original-title">本次识图的结构化快照</h3>
-              <pre class="prep-original" id="prep-original-structured"></pre>
-              <p class="prep-inline-note">该快照用于核对教师修改。对本题重新识图后会更新。</p>
-            </div>
-
-            <div class="prep-confirm-bar">
-              <div class="prep-confirm-copy">
-                <strong id="prep-edit-state">AI 已识别 · 待教师确认</strong>
-                <p id="prep-confirm-note">请核对并确认题目文字。</p>
-              </div>
-              <button type="button" class="prep-primary prep-confirm" id="prep-confirm">确认题目信息</button>
-            </div>
-            <div class="prep-confirmed" id="prep-confirmed" hidden>
-              <strong>教师已确认，可以选择演示方案</strong>
-              <p id="prep-confirmed-copy"></p>
-              <p class="prep-inline-note">若继续修改，确认状态会失效并要求重新确认。</p>
-            </div>
-          </section>
-
-          <section class="prep-card" id="prep-demo" hidden></section>
-
-          <section class="prep-card prep-save" id="prep-save" aria-label="保存备课">
-            <div class="prep-card-head"><div><span class="prep-kicker">STEP 04</span><h2>保存备课</h2></div></div>
-            <div class="prep-record-tools">
-              <label class="prep-field"><span>备课标题</span><input type="text" id="prep-record-title" maxlength="120" /></label>
-              <button type="button" class="prep-primary" id="prep-save-button" disabled>保存备课</button>
-              <button type="button" class="prep-secondary" id="prep-save-copy" hidden>另存为新记录</button>
-            </div>
-            <p class="prep-inline-note" id="prep-task-save-state"></p>
-            <p class="prep-inline-note" id="prep-save-hint"></p>
-            <p class="prep-record-status" id="prep-save-status" role="status"></p>
-          </section>
-
+            <!-- 底部统一翻页栏 -->
+            <footer class="prep-wizard-footer" id="prep-wizard-footer">
+              <button type="button" class="prep-secondary" id="prep-step-prev">← 上一步</button>
+              <span class="prep-wizard-hint" id="prep-wizard-hint"></span>
+              <button type="button" class="prep-primary" id="prep-step-next">下一步 →</button>
+            </footer>
           </div>
         </main>
       </div>`;
@@ -387,8 +441,23 @@ export class PrepView {
     const q = (selector) => this.container.querySelector(selector);
     this.el = {
       steps: q('.prep-steps'),
+      wizardNav: q('#prep-wizard-nav'),
+      wizardFooter: q('#prep-wizard-footer'),
+      stepPrev: q('#prep-step-prev'),
+      stepNext: q('#prep-step-next'),
+      wizardHint: q('#prep-wizard-hint'),
+      drawer: q('#prep-drawer'),
+      drawerScrim: q('#prep-drawer-scrim'),
+      drawerToggle: q('#prep-drawer-toggle'),
+      drawerClose: q('#prep-drawer-close'),
+      drawerCount: q('#prep-drawer-count'),
+      currentTaskName: q('#prep-current-task-name'),
       activeTask: q('#prep-active-task'),
       taskNew: q('#prep-task-new'),
+      taskClearAll: q('#prep-task-clear-all'),
+      taskNewForm: q('#prep-task-new-form'),
+      taskName: q('#prep-task-name'),
+      taskCancel: q('#prep-task-cancel'),
       taskStatus: q('#prep-task-status'),
       taskList: q('#prep-task-list'),
       recordsToggle: q('#prep-records-toggle'),
@@ -410,8 +479,8 @@ export class PrepView {
       imageSource: q('#prep-image-source'),
       uploadTag: q('#prep-upload-tag'),
       uploadStatus: q('#prep-upload-status'),
+      generateText: q('#prep-generate-text'),
       uploadError: q('#prep-upload-error'),
-      pick: q('#prep-pick'),
       phoneToggle: q('#prep-phone-toggle'),
       clear: q('#prep-clear'),
       phone: q('#prep-phone'),
@@ -463,37 +532,100 @@ export class PrepView {
 
   bind() {
     const on = (node, event, handler) => node?.addEventListener(event, handler);
+    on(this.el.drawerToggle, 'click', () => this.toggleDrawer());
+    on(this.el.drawerClose, 'click', () => this.setDrawerOpen(false));
+    on(this.el.drawerScrim, 'click', () => this.setDrawerOpen(false));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.drawerOpen) this.setDrawerOpen(false);
+    }, { signal: this.listeners.signal });
+
+    on(this.el.steps, 'click', (event) => {
+      const btn = event.target.closest('[data-step-goto]');
+      if (!btn || btn.disabled) return;
+      const target = Number(btn.dataset.stepGoto);
+      if (target >= 1 && target <= 3) this.goToStep(target);
+    });
+    on(this.el.stepPrev, 'click', () => this.prevStep());
+    on(this.el.stepNext, 'click', () => this.nextStep());
+
+    on(this.container.querySelector('#prep-top-import-html'), 'click', () => this.htmlImport.show());
+    on(this.container.querySelector('#prep-step1-import-html'), 'click', () => this.htmlImport.show());
     on(this.el.taskNew, 'click', () => this.newTask());
+    on(this.el.taskClearAll, 'click', () => void this.clearAllTasks());
+    on(this.el.taskNewForm, 'submit', event => { event.preventDefault(); this.createTaskFromForm(); });
+    on(this.el.taskCancel, 'click', () => { this.closeTaskForm(); this.el.taskNew.focus(); });
+    on(this.el.taskName, 'keydown', event => {
+      if (event.key === 'Escape') { this.closeTaskForm(); this.el.taskNew.focus(); }
+    });
     on(this.container.querySelector('#prep-description'), 'input', event => {
       if (!this.task) return;
       this.task.description = event.target.value;
       this.task.confirmationValid = false;
       this.tasks.change(this.task);
     });
+    on(this.el.generateText, 'click', () => this.generateFromText());
     on(this.el.taskList, 'click', event => {
       const button = event.target.closest('button[data-task]');
       const task = this.tasks.tasks.get(button?.dataset.task);
       if (!task) return;
       if (button.dataset.delete !== undefined) void this.deleteTask(task);
-      else void this.switchTask(task);
+      else if (button.dataset.rename !== undefined) void this.renameTask(task);
+      else {
+        void this.switchTask(task).then(ok => {
+          if (ok) this.setDrawerOpen(false);
+        });
+      }
     });
-    on(this.el.save, 'click', () => this.saveRecord());
-    on(this.container.querySelector('#prep-top-save'), 'click', () => this.saveRecord());
     on(this.container.querySelector('#prep-top-export'), 'click', async () => {
-      const record = await this.saveRecord();
-      if (!record) return;
+      const task = this.task;
+      const demo = task ? this.demo.selection(task) : null;
+      if (!task?.confirmationValid || !demo) {
+        this.setSaveStatus('请先完成演示生成后再导出 HTML。', true);
+        return;
+      }
+
+      const rawTitle = (this.el.title?.value || task.title || taskTitle(task) || '物理备课课件').trim();
+      const safeFilename = `${rawTitle.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 80) || '物理备课课件'}.html`;
+
+      // 优先拉起系统「另存为」对话框（支持自由选择 D/E 盘、桌面或 U 盘），必须在点击手势有效期内第一时间调用
+      let fileHandle = null;
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          fileHandle = await window.showSaveFilePicker({
+            suggestedName: safeFilename,
+            types: [{
+              description: 'HTML 离线课件',
+              accept: { 'text/html': ['.html', '.htm'] },
+            }],
+          });
+        } catch (error) {
+          if (error?.name === 'AbortError') {
+            this.setSaveStatus('已取消导出 HTML。');
+            return;
+          }
+          fileHandle = null;
+        }
+      }
+
       try {
-        const filename = record.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 80);
-        downloadBlob(await exportPrepHtml(record), `${filename}.html`);
-        this.setSaveStatus('HTML 已交给浏览器下载。');
+        await this.tasks.flush(task).catch(() => {});
+        const record = this.buildExportRecord(task, demo);
+        const blob = await exportPrepHtml(record);
+        if (fileHandle) {
+          const writable = await fileHandle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          this.setSaveStatus(`已保存至所选位置：${fileHandle.name}`);
+        } else {
+          downloadBlob(blob, safeFilename);
+          this.setSaveStatus('当前环境不支持自选保存目录，HTML 已交由浏览器默认下载。');
+        }
       } catch (error) { this.setSaveStatus(prepStorageError(error), true); }
     });
-    on(this.el.saveCopy, 'click', () => this.saveRecord(true));
     on(this.el.title, 'input', () => {
       this.task.title = this.el.title.value;
       this.tasks.change(this.task);
     });
-    on(this.el.pick, 'click', () => this.el.file.click());
     on(this.el.dropzone, 'click', (event) => { if (event.target.closest('button')) return; this.el.file.click(); });
     on(this.el.dropzone, 'keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.el.file.click(); }
@@ -546,6 +678,103 @@ export class PrepView {
     });
   }
 
+  // ---------- drawer ----------
+  toggleDrawer() {
+    this.setDrawerOpen(!this.drawerOpen);
+  }
+
+  setDrawerOpen(open) {
+    this.drawerOpen = Boolean(open);
+    this.el.drawer.classList.toggle('is-open', this.drawerOpen);
+    this.el.drawer.setAttribute('aria-hidden', String(!this.drawerOpen));
+    this.el.drawerScrim.hidden = !this.drawerOpen;
+    this.el.drawerToggle.setAttribute('aria-expanded', String(this.drawerOpen));
+  }
+
+  // ---------- wizard ----------
+  inferStepForTask(task) {
+    if (!task) return 1;
+    const attempt = latestAttempt(task);
+    const busy = ['queued', 'running'].includes(attempt?.status);
+    if (busy || task.model || currentAiResult(task) || (task.confirmationValid && attempt)) return 3;
+    if (task.image) {
+      if (task.confirmationValid) return 3;
+      return 2;
+    }
+    if (task.confirmationValid) return 3;
+    return 1;
+  }
+
+  canEnterStep(step) {
+    const task = this.task;
+    if (!task) return step === 1;
+    const hasImage = Boolean(task.image);
+    const hasText = Boolean((task.description || '').trim());
+    if (step === 1) return true;
+    if (step === 2) return hasImage;
+    if (step === 3) {
+      if (hasImage) return Boolean(task.confirmationValid || task.recognition?.status === 'success' || currentAiResult(task) || task.model);
+      return Boolean(hasText || task.confirmationValid || currentAiResult(task) || task.model);
+    }
+    return false;
+  }
+
+  goToStep(step) {
+    if (step < 1 || step > 3) return;
+    if (step === 2 && !this.image) {
+      step = this.currentStep < 2 ? 3 : 1;
+    }
+    if (step === 3 && !this.task?.confirmationValid) {
+      if (this.image && this.recognition.status === 'success' && this.draft?.questionText?.trim()) {
+        this.prepareInitialGeneration();
+        if (this.original) this.renderEditor();
+      } else if (!this.image && (this.task?.description || '').trim()) {
+        this.prepareInitialGeneration();
+      }
+    }
+    if (!this.canEnterStep(step) && step !== 1) return;
+    this.currentStep = step;
+    this.renderStepVisibility();
+    this.updateStepStates();
+    if (step === 3) this.demo?.refreshScale();
+  }
+
+  prevStep() {
+    if (this.currentStep <= 1) return;
+    if (this.currentStep === 3 && !this.image) {
+      this.goToStep(1);
+    } else {
+      this.goToStep(this.currentStep - 1);
+    }
+  }
+
+  nextStep() {
+    if (this.currentStep === 1) {
+      if (this.image) {
+        this.goToStep(2);
+      } else if ((this.task?.description || '').trim()) {
+        this.prepareInitialGeneration();
+        this.goToStep(3);
+      }
+      return;
+    }
+    if (this.currentStep === 2) {
+      if (!this.confirmed && this.recognition.status === 'success' && this.draft?.questionText?.trim()) {
+        if (!this.prepareInitialGeneration()) return;
+        if (this.original) this.renderEditor();
+      }
+      if (this.confirmed) this.goToStep(3);
+    }
+  }
+
+  renderStepVisibility() {
+    this.container.querySelectorAll('[data-step-panel]').forEach(panel => {
+      panel.hidden = Number(panel.dataset.stepPanel) !== this.currentStep;
+    });
+    this.container.dataset.prepStep = String(this.currentStep);
+  }
+
+  // ---------- tasks ----------
   async loadTasks() {
     this.el.taskNew.disabled = true;
     try {
@@ -569,8 +798,16 @@ export class PrepView {
   }
 
   renderTasks() {
+    const sorted = this.sortedTasks();
+    if (this.el.drawerCount) this.el.drawerCount.textContent = String(sorted.length);
+    if (this.el.taskClearAll) {
+      this.el.taskClearAll.disabled = Boolean(this.clearingAll || sorted.length === 0);
+    }
+    if (this.el.currentTaskName) {
+      this.el.currentTaskName.textContent = this.task ? `当前任务：${taskTitle(this.task)}` : '暂无备课任务';
+    }
     const focus = this.el.taskList.contains(document.activeElement) ? document.activeElement.dataset : null;
-    this.el.taskList.innerHTML = this.sortedTasks().map(task => {
+    this.el.taskList.innerHTML = sorted.map(task => {
       const active = task === this.task;
       const attempt = latestAttempt(task);
       const selection = this.demo.selection(task);
@@ -588,20 +825,73 @@ export class PrepView {
           <small>${availability} · ${timeLabel(task.modifiedAt)}</small>
           ${issue ? '<small class="prep-task-error">本地保存失败</small>' : ''}
         </button>
-        <button class="prep-text-button prep-task-delete" type="button" data-task="${task.taskId}" data-delete aria-label="删除 ${esc(taskTitle(task))}">删除</button>
+        <div class="prep-task-actions">
+          <button class="prep-text-button prep-task-rename" type="button" data-task="${task.taskId}" data-rename aria-label="重命名 ${esc(taskTitle(task))}">重命名</button>
+          <button class="prep-text-button prep-task-delete" type="button" data-task="${task.taskId}" data-delete aria-label="删除 ${esc(taskTitle(task))}">删除</button>
+        </div>
       </li>`;
     }).join('') || '<li>还没有备课任务。</li>';
     if (focus) {
       [...this.el.taskList.querySelectorAll('button')].find(button =>
-        button.dataset.task === focus.task && button.dataset.delete === focus.delete)?.focus({ preventScroll: true });
+        button.dataset.task === focus.task
+        && button.dataset.rename === focus.rename
+        && button.dataset.delete === focus.delete)?.focus({ preventScroll: true });
     }
   }
 
   newTask() {
     if (this.switching || this.el.taskNew.disabled) return;
-    const title = window.prompt('请输入备课名称');
-    if (title === null || !title.trim()) return;
-    void this.switchTask(this.tasks.create({ title: title.trim().slice(0, 120) }));
+    this.el.taskNewForm.hidden = false;
+    this.el.taskName.value = '';
+    this.el.taskName.focus();
+  }
+
+  closeTaskForm() {
+    this.el.taskNewForm.hidden = true;
+    this.el.taskName.value = '';
+  }
+
+  createTaskFromForm() {
+    if (this.switching || this.el.taskNew.disabled) return;
+    const title = this.el.taskName.value.trim().slice(0, 120);
+    this.closeTaskForm();
+    void this.switchTask(this.tasks.create({ title })).then(ok => {
+      if (ok) this.setDrawerOpen(false);
+    });
+  }
+
+  generateFromText() {
+    const task = this.task;
+    if (!task || this.switching) return;
+    if (!(task.description || '').trim()) return;
+    if (!task.dimension) task.dimension = '3D';
+    this.prepareInitialGeneration();
+    this.currentStep = 3;
+    this.renderStepVisibility();
+    this.demo.generate();
+    this.updateStepStates();
+    this.demo.refreshScale();
+  }
+
+  renderIntakeHints() {
+    const task = this.task;
+    const hasImage = Boolean(this.image);
+    const text = (task?.description || '').trim();
+    if (!hasImage) {
+      this.el.uploadTag.textContent = text ? '文字就绪' : '等待输入';
+      this.el.uploadStatus.textContent = text
+        ? '已输入文字描述，可直接点击「按文字生成演示」进入第 ③ 步。'
+        : '输入文字描述或选择题目图片，二者任一即可。';
+    }
+    if (!hasImage && this.recognition.status === 'idle') {
+      this.el.recognizeTag.textContent = text ? '文字模式' : '未开始';
+      this.setRecognizeState('idle',
+        text ? '文字模式 · 无需识图' : '尚未识别',
+        text ? '已输入文字描述，可直接生成演示；AI 识图仅用于图片题目。' : '输入文字描述可直接生成；上传图片后自动识图。');
+    }
+    const busy = ['queued', 'running'].includes(latestAttempt(task)?.status);
+    this.el.generateText.hidden = hasImage;
+    this.el.generateText.disabled = !text || busy || Boolean(this.switching);
   }
 
   async switchTask(task) {
@@ -619,14 +909,14 @@ export class PrepView {
 
   async saveActiveTask() {
     const task = this.task;
-    // A failed write stays in memory and is marked on its task card.
     if (task) await this.tasks.flush(task).catch(() => {});
   }
 
   activateTask(task) {
     this.task = task;
+    this.el.taskNewForm.hidden = true;
     this.el.activeTask.hidden = !task;
-    this.el.steps.hidden = !task;
+    this.el.wizardNav.hidden = !task;
     try {
       if (task) sessionStorage.setItem('physics-lab-prep-active', task.taskId);
       else sessionStorage.removeItem('physics-lab-prep-active');
@@ -639,8 +929,38 @@ export class PrepView {
     this.selectTab('edit');
     this.renderImage();
     this.renderRecognition();
+    this.currentStep = this.inferStepForTask(task);
+    this.renderStepVisibility();
     this.updateStepStates();
     this.renderTasks();
+    if (this.currentStep === 3) this.demo?.refreshScale();
+  }
+
+  async renameTask(task) {
+    if (this.clearingAll || this.tasks.deleting.has(task.taskId)) return;
+    const prevTitle = task.title;
+    const currentLabel = taskTitle(task);
+    const input = window.prompt('重命名备课任务', currentLabel);
+    if (input === null) return;
+    const nextTitle = input.trim().slice(0, 120);
+    if (!nextTitle || nextTitle === currentLabel) return;
+
+    task.title = nextTitle;
+    if (task === this.task && this.el.title) this.el.title.value = nextTitle;
+    this.el.taskStatus.classList.remove('is-error');
+    try {
+      this.tasks.change(task);
+      await this.tasks.flush(task);
+      this.el.taskStatus.textContent = `已将备课任务重命名为「${taskTitle(task)}」。`;
+    } catch (error) {
+      // 存储失败时自动回滚原标题，避免界面与本地存储状态分裂
+      task.title = prevTitle;
+      if (task === this.task && this.el.title) this.el.title.value = prevTitle;
+      this.el.taskStatus.textContent = `重命名失败：${prepStorageError(error)}`;
+      this.el.taskStatus.classList.add('is-error');
+    } finally {
+      this.renderTasks();
+    }
   }
 
   async deleteTask(task) {
@@ -660,11 +980,56 @@ export class PrepView {
     }
   }
 
+  async clearAllTasks() {
+    if (this.clearingAll || this.switching) return;
+    const all = this.sortedTasks();
+    if (all.length === 0) return;
+    const ok = window.confirm(
+      `确定清空全部 ${all.length} 个备课任务及其缓存的图片与演示结果？\n（已导出的离线 HTML 课件不受影响）`,
+    );
+    if (!ok) return;
+
+    this.clearingAll = true;
+    this.el.taskClearAll.disabled = true;
+    const prevNewDisabled = this.el.taskNew.disabled;
+    this.el.taskNew.disabled = true;
+    this.el.taskStatus.classList.remove('is-error');
+    this.el.taskStatus.textContent = `正在清空 ${all.length} 个备课任务…`;
+
+    this.stopPhoneUpload();
+    let failed = 0;
+    let lastError = null;
+    try {
+      for (const task of all) {
+        this.recognitionRequests.get(task.taskId)?.abort();
+        this.recognitionRequests.delete(task.taskId);
+        try {
+          await this.tasks.remove(task);
+        } catch (error) {
+          failed += 1;
+          lastError = error;
+        }
+      }
+      this.activateTask(this.sortedTasks()[0]);
+      if (failed > 0) {
+        this.el.taskStatus.textContent = `部分任务清空失败（剩余 ${failed} 项）：${prepStorageError(lastError)}`;
+        this.el.taskStatus.classList.add('is-error');
+      } else {
+        this.el.taskStatus.textContent = `已清空全部 ${all.length} 个备课任务。`;
+      }
+    } finally {
+      this.clearingAll = false;
+      this.el.taskNew.disabled = prevNewDisabled;
+      this.renderTasks();
+    }
+  }
+
   setVisible(visible) {
     this.visible = visible;
     if (visible) this.ready ??= this.loadTasks();
     else void this.saveActiveTask();
     this.updateStepStates();
+    if (visible && this.currentStep === 3) this.demo?.refreshScale();
   }
 
   dispose() {
@@ -673,8 +1038,8 @@ export class PrepView {
     void this.saveActiveTask();
     this.stopPhoneUpload();
     this.revokePreview();
-    this.demo.stopPreview();
-    this.demo.preview.dispose();
+    this.htmlImport?.dispose();
+    this.demo.dispose();
   }
 
   // ---------- image ----------
@@ -695,6 +1060,8 @@ export class PrepView {
     if (!this.task.title) this.el.title.value = this.task.title = title;
     this.renderImage();
     this.renderRecognition();
+    this.currentStep = 2;
+    this.renderStepVisibility();
     this.tasks.change(this.task);
     void this.recognize(this.task);
   }
@@ -707,7 +1074,7 @@ export class PrepView {
     this.el.clear.hidden = !image;
     if (!image) {
       this.el.image.removeAttribute('src');
-      this.el.uploadTag.textContent = '等待图片';
+      this.el.uploadTag.textContent = '等待输入';
       this.el.uploadStatus.textContent = '尚未选择图片。';
       return;
     }
@@ -746,10 +1113,14 @@ export class PrepView {
     this.recognitionRequests.delete(task.taskId);
     Object.assign(task, {
       image: null, recognition: { status: 'idle' }, original: null, draft: null,
-      confirmationValid: false, model: null, dimension: null,
+      confirmationValid: false, model: null, dimension: task.dimension || '3D',
     });
     this.renderImage();
     this.renderRecognition();
+    if (this.currentStep === 2) {
+      this.currentStep = 1;
+      this.renderStepVisibility();
+    }
     this.tasks.change(task);
   }
 
@@ -780,11 +1151,39 @@ export class PrepView {
     const current = () => this.tasks.tasks.get(task.taskId) === task &&
       this.recognitionRequests.get(task.taskId) === controller && task.image === image;
     try {
-      const dataUrl = await this.readFile(task.image.blob);
+      const imageHash = await hashBlobSha256(task.image.blob);
       if (!current() || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-      const result = await recognizePaper(dataUrl, { signal: controller.signal, timeoutMs: VISION_TIMEOUT_MS });
-      if (!current()) return;
-      if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      let result = null;
+      if (imageHash) {
+        const cached = await lookupImageCache(imageHash, { signal: controller.signal });
+        if (!current() || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (cached?.questionText) {
+          result = {
+            questionText: cached.questionText,
+            recognizedAt: cached.cachedAt || new Date().toISOString(),
+            httpStatus: cached.httpStatus ?? 200,
+            elapsedMs: cached.elapsedMs ?? 1,
+            bytes: cached.bytes ?? cached.questionText.length,
+            runId: cached.runId ? `${cached.runId} (缓存命中)` : 'local-image-cache',
+            raw: { cached: true, hash: imageHash, questionText: cached.questionText },
+            cached: true,
+          };
+        }
+      }
+      if (!result) {
+        const dataUrl = await this.readFile(task.image.blob);
+        if (!current() || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        result = await recognizePaper(dataUrl, { signal: controller.signal, timeoutMs: VISION_TIMEOUT_MS });
+        if (!current()) return;
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (imageHash && result?.questionText) {
+          void storeImageCache(imageHash, {
+            questionText: result.questionText,
+            runId: result.runId ?? null,
+            model: 'qwen3.8-flash',
+          });
+        }
+      }
       const structured = structureRecognition(result.questionText);
       task.recognition = { status: 'success', result };
       task.original = { rawQuestion: result.questionText, structured };
@@ -822,8 +1221,10 @@ export class PrepView {
     this.el.recognizeTag.classList.toggle('is-error', errorState);
     const states = {
       idle: ['未开始', '尚未识别', '上传题目图片后自动识图。'],
-      loading: ['识图中', '正在调用 Qwen 识图', '识图期间可继续准备其他题目。'],
-      success: ['识图成功', '已获取题目信息', '请核对题文、物理量、单位、物体与条件。'],
+      loading: ['识图中', '正在调用 Qwen 识图', '识图期间可从左侧抽屉切换准备其他题目。'],
+      success: result?.cached
+        ? ['原图缓存命中', '已秒速还原题目文字（跳过识图模型）', '检测到相同试卷图片，已直接复用历史识别文字，请核对确认。']
+        : ['识图成功', '已获取题目信息', '请核对题文，确认后自动进入第 ③ 步生成演示。'],
       canceled: ['已取消', '识图已取消', '图片仍保留，可重新开始识图。'],
       interrupted: ['待重新识图', '上次识图尚未完成', '可使用保存的图片重新识图。'],
       error: ['识图失败', '识图失败', '请检查错误信息后重试。'],
@@ -991,23 +1392,23 @@ export class PrepView {
       this.el.editorBadge.textContent = '教师已确认';
       this.el.editorBadge.className = 'prep-tag is-ok';
       this.el.editState.textContent = '教师已确认';
-      this.el.confirmNote.textContent = '确认结果已锁定给下一阶段；继续修改会重新变为“教师已修改”。';
-      this.el.confirm.textContent = '重新确认题目信息';
+      this.el.confirmNote.textContent = '确认结果已锁定，可进入第 ③ 步生成与验收。';
+      this.el.confirm.textContent = '进入第 ③ 步生成演示 →';
       this.el.confirmed.hidden = false;
       this.el.confirmedCopy.textContent = `确认时间：${timeLabel(this.lastConfirmed.source.confirmedAt)}。`;
     } else if (edited) {
       this.el.editorBadge.textContent = '教师已修改 · 待确认';
       this.el.editorBadge.className = 'prep-tag is-warn';
       this.el.editState.textContent = '教师已修改 · 需要重新确认';
-      this.el.confirmNote.textContent = '检测到修改，请重新核对后再确认；未确认的数据不会进入 T4。';
-      this.el.confirm.textContent = '确认修改后的题目信息';
+      this.el.confirmNote.textContent = '检测到修改，请确认后进入第 ③ 步。';
+      this.el.confirm.textContent = '确认修改并继续 →';
       this.el.confirmed.hidden = true;
     } else {
       this.el.editorBadge.textContent = 'AI 已识别 · 待确认';
       this.el.editorBadge.className = 'prep-tag';
       this.el.editState.textContent = 'AI 已识别 · 待教师确认';
       this.el.confirmNote.textContent = '请核对并确认题目文字。';
-      this.el.confirm.textContent = '确认题目信息';
+      this.el.confirm.textContent = '确认题目信息并继续 →';
       this.el.confirmed.hidden = true;
     }
     this.el.confirm.disabled = !this.draft.questionText.trim();
@@ -1041,12 +1442,14 @@ export class PrepView {
     if (!task) return false;
     const description = (task.description || '').trim();
     if (task.image && task.recognition.status !== 'success') {
-      this.container.querySelector('#prep-generation-status').textContent = '请等待图片识别完成，或重试识图。';
+      const statusEl = this.container.querySelector('#prep-generation-status');
+      if (statusEl) statusEl.textContent = '请等待图片识别完成，或重试识图。';
       return false;
     }
     const questionText = task.image ? (task.draft?.questionText || '').trim() : '';
     if (!questionText && !description) {
-      this.container.querySelector('#prep-generation-status').textContent = '请上传题目图片或输入文字描述。';
+      const statusEl = this.container.querySelector('#prep-generation-status');
+      if (statusEl) statusEl.textContent = '请上传题目图片或输入文字描述。';
       return false;
     }
     if (!task.confirmationValid) {
@@ -1055,9 +1458,21 @@ export class PrepView {
       task.draft = draft;
       task.confirmationId = newPrepId();
       task.confirmed = {
-        questionText, description,
-        structured: { quantities: clone(draft.quantities), units: unitList(draft), objects: clone(draft.objects), motionConditions: clone(draft.motionConditions), geometryRelations: clone(draft.geometryRelations) },
-        source: { recognizedQuestionText: task.original?.rawQuestion || '', runId: task.recognition.result?.runId || null, confirmedAt: new Date().toISOString(), edited: this.isDirty() },
+        questionText,
+        description,
+        structured: {
+          quantities: clone(draft.quantities),
+          units: unitList(draft),
+          objects: clone(draft.objects),
+          motionConditions: clone(draft.motionConditions),
+          geometryRelations: clone(draft.geometryRelations),
+        },
+        source: {
+          recognizedQuestionText: task.original?.rawQuestion || '',
+          runId: task.recognition.result?.runId || null,
+          confirmedAt: new Date().toISOString(),
+          edited: this.isDirty(),
+        },
       };
       task.confirmationValid = true;
       this.tasks.change(task);
@@ -1068,6 +1483,48 @@ export class PrepView {
   confirm() {
     if (!this.prepareInitialGeneration()) return;
     if (this.original) this.renderEditor();
+    this.goToStep(3);
+  }
+
+  prepareModelSelection(modelName = '') {
+    const task = this.task;
+    if (!task) return false;
+    if (task.confirmationValid) return true;
+    const hasText = Boolean((task.description || '').trim());
+    const hasRecognizedImage = Boolean(task.image && task.recognition.status === 'success' && task.draft?.questionText?.trim());
+    if (hasText || hasRecognizedImage) {
+      return this.prepareInitialGeneration();
+    }
+    const label = String(modelName || '已有物理模型').trim();
+    const description = `直接选用已有模型：${label}`;
+    const draft = baselineFrom(structureRecognition(description));
+    draft.questionText = '';
+    task.draft = draft;
+    task.confirmationId = newPrepId();
+    task.confirmed = {
+      questionText: '',
+      description,
+      structured: {
+        quantities: [],
+        units: [],
+        objects: [],
+        motionConditions: [],
+        geometryRelations: [],
+      },
+      source: {
+        recognizedQuestionText: '',
+        runId: null,
+        confirmedAt: new Date().toISOString(),
+        edited: false,
+      },
+    };
+    task.confirmationValid = true;
+    if (!task.title?.trim()) {
+      task.title = label.slice(0, 120);
+      if (this.el.title) this.el.title.value = task.title;
+    }
+    this.tasks.change(task);
+    return true;
   }
 
   selectTab(name) {
@@ -1083,37 +1540,96 @@ export class PrepView {
   // ---------- steps ----------
   updateStepStates() {
     const task = this.task;
-    this.demo?.sync(task, this.visible);
+    this.demo?.sync(task, Boolean(this.visible && this.currentStep === 3));
+    this.renderIntakeHints();
     const selection = this.demo?.selection(task);
-    const canSave = Boolean(task?.confirmationValid && selection);
-    const saving = this.savingRecords.has(task?.taskId);
-    this.el.save.disabled = !canSave || saving;
-    for (const id of ['prep-top-save', 'prep-top-export']) {
-      const button = this.container.querySelector(`#${id}`);
-      if (button) button.disabled = !canSave || saving;
-    }
-    this.el.save.textContent = saving ? '正在保存…' : task?.record ? '更新备课记录' : '保存成果到备课记录';
-    this.el.saveCopy.hidden = !task?.record;
-    this.el.saveCopy.disabled = this.el.save.disabled;
-    this.el.saveHint.textContent = canSave
-      ? '将当前成果保存到备课记录，可在记录中导出 HTML。'
-      : '确认题目并选定模型或生成演示后，可以将成果保存到备课记录。';
+    const canExport = Boolean(task?.confirmationValid && selection);
+    const exportBtn = this.container.querySelector('#prep-top-export');
+    if (exportBtn) exportBtn.disabled = !canExport;
+    this.el.saveHint.textContent = canExport
+      ? '所有进度已自动缓存在左上角「备课任务」中，可直接点击顶栏「导出 HTML」。'
+      : '生成演示或选定模型后，即可点击顶栏「导出 HTML」保存到任意盘符。';
     const error = this.tasks.errors.get(task?.taskId);
     this.el.taskSaveState.textContent = '';
     if (task && !error) {
-      this.el.taskSaveState.textContent = this.tasks.isSaved(task) ? '任务已保存到此浏览器。' : '任务保存中…';
+      this.el.taskSaveState.textContent = this.tasks.isSaved(task)
+        ? '已自动缓存至「备课任务」（刷新不丢失）。'
+        : '正在缓存至「备课任务」…';
     }
-    this.setSaveStatus(error ? `本地保存失败：${error}` : task?.recordMessage || '', Boolean(error || task?.recordError));
-    const states = [
-      this.image ? 'done' : 'active',
-      this.confirmed ? 'done' : this.image ? 'active' : 'pending',
-      selection ? 'done' : this.confirmed ? 'active' : 'pending',
-      canSave ? task.record ? 'done' : 'active' : 'pending',
+    this.setSaveStatus(error ? `本地缓存失败：${error}` : task?.recordMessage || '', Boolean(error || task?.recordError));
+
+    const hasImage = Boolean(this.image);
+    const hasText = Boolean((task?.description || '').trim());
+    const hasInput = hasImage || hasText;
+    const step2Note = this.container.querySelector('[data-step-note="2"]');
+    if (step2Note) {
+      step2Note.textContent = !hasImage && hasText ? '文字模式 · 自动跳过' : '仅图片题目需要 · 可编辑';
+    }
+
+    const doneFlags = [
+      hasInput && this.currentStep > 1,
+      hasImage ? (this.confirmed && this.currentStep > 2) : hasText,
+      Boolean(selection),
     ];
-    this.el.steps.querySelectorAll('[data-step]').forEach((node, index) => {
-      node.classList.toggle('is-done', states[index] === 'done');
-      node.classList.toggle('is-active', states[index] === 'active');
+
+    this.el.steps.querySelectorAll('[data-step]').forEach((node) => {
+      const id = Number(node.dataset.step);
+      const isCurrent = id === this.currentStep;
+      const isSkipped = id === 2 && !hasImage && hasText;
+      const isDone = !isCurrent && doneFlags[id - 1];
+      const clickable = this.canEnterStep(id) && !isCurrent;
+      node.classList.toggle('is-active', isCurrent);
+      node.classList.toggle('is-done', isDone);
+      node.classList.toggle('is-skipped', isSkipped);
+      const btn = node.querySelector('[data-step-goto]');
+      if (btn) {
+        btn.disabled = !clickable && !isCurrent;
+        btn.setAttribute('aria-current', isCurrent ? 'step' : 'false');
+      }
     });
+
+    // 底部翻页栏状态
+    this.el.stepPrev.hidden = this.currentStep === 1;
+    this.el.stepNext.hidden = this.currentStep === 3;
+    if (this.currentStep === 1) {
+      this.el.stepNext.disabled = !hasInput;
+      this.el.stepNext.textContent = hasImage ? '下一步：核对题目 →' : '下一步：进入生成舞台 →';
+      this.el.wizardHint.textContent = hasInput
+        ? (hasImage ? '图片已就绪，可前往第 ② 步核对识图结果。' : '文字已就绪，点击「按文字生成演示」或「下一步」直达大画布。')
+        : '请先输入文字描述或上传题目图片。';
+    } else if (this.currentStep === 2) {
+      const readyNext = Boolean(this.confirmed || (this.recognition.status === 'success' && this.draft?.questionText?.trim()));
+      this.el.stepNext.disabled = !readyNext;
+      this.el.stepNext.textContent = '下一步：生成与验收 →';
+      this.el.wizardHint.textContent = this.recognition.status === 'loading'
+        ? '正在识别图片文字，请稍候…'
+        : readyNext ? '核对无误后进入第 ③ 步大画布生成演示。' : '请先完成图片识别。';
+    } else {
+      this.el.wizardHint.textContent = selection
+        ? '进度已自动缓存在「备课任务」中，可继续微调场景或点击顶栏「导出 HTML」。'
+        : '点击「生成初始演示」启动物理仿真引擎，也可返回修改题干。';
+    }
+  }
+
+  buildExportRecord(task, demo) {
+    const now = new Date().toISOString();
+    return {
+      schemaVersion: '1.0',
+      id: task.record?.id || task.taskId || newPrepId(),
+      createdAt: task.createdAt || now,
+      modifiedAt: task.modifiedAt || now,
+      title: (this.el.title?.value || task.title || '').trim()
+        || (task.confirmed.questionText || task.confirmed.description || '物理备课课件').replace(/\s+/g, ' ').slice(0, 60),
+      description: task.confirmed.description ?? '',
+      image: task.image ?? null,
+      recognition: task.recognition?.result || null,
+      original: task.original ?? null,
+      draft: task.draft ? clone(task.draft) : null,
+      confirmed: { ...task.confirmed, description: task.confirmed.description ?? '' },
+      demo,
+      sceneVersions: clone((task.attempts || []).filter(item => item.confirmationId === task.confirmationId && item.status === 'success')),
+      activeSceneId: task.activeSceneId || null,
+    };
   }
 
   setSaveStatus(message, error = false) {
@@ -1127,8 +1643,15 @@ export class PrepView {
     if (!task?.confirmationValid || !demo || this.savingRecords.has(task.taskId)) return;
     const content = {
       title: task.title.trim() || (task.confirmed.questionText || task.confirmed.description).replace(/\s+/g, ' ').slice(0, 60),
-      description: task.confirmed.description ?? '', image: task.image, recognition: task.recognition.result || null, original: task.original,
-      draft: clone(task.draft), confirmed: { ...task.confirmed, description: task.confirmed.description ?? '' }, demo, sceneVersions: clone(task.attempts.filter(item => item.confirmationId === task.confirmationId && item.status === 'success')), activeSceneId: task.activeSceneId || null,
+      description: task.confirmed.description ?? '',
+      image: task.image,
+      recognition: task.recognition.result || null,
+      original: task.original,
+      draft: clone(task.draft),
+      confirmed: { ...task.confirmed, description: task.confirmed.description ?? '' },
+      demo,
+      sceneVersions: clone(task.attempts.filter(item => item.confirmationId === task.confirmationId && item.status === 'success')),
+      activeSceneId: task.activeSceneId || null,
     };
     this.savingRecords.add(task.taskId);
     task.recordError = false;
@@ -1161,7 +1684,13 @@ export class PrepView {
     const { image, recognition, original, draft, confirmed, demo } = record;
     const confirmationId = newPrepId();
     const task = this.tasks.create({
-      title: record.title, description: record.description ?? confirmed.description ?? '', image, original, draft, confirmed, confirmationId,
+      title: record.title,
+      description: record.description ?? confirmed.description ?? '',
+      image,
+      original,
+      draft,
+      confirmed,
+      confirmationId,
       recognition: recognition ? { status: 'success', result: recognition } : { status: 'idle' },
       confirmationValid: true,
       dimension: demo.dimension,
@@ -1175,15 +1704,97 @@ export class PrepView {
     } else if (demo.kind === 'ai') {
       const requestId = newPrepId();
       task.attempts.push({
-        taskId: task.taskId, requestId, confirmationId, confirmed,
-        status: 'success', dimension: demo.dimension, finishedAt: record.modifiedAt,
+        taskId: task.taskId,
+        requestId,
+        confirmationId,
+        confirmed,
+        status: 'success',
+        dimension: demo.dimension,
+        finishedAt: record.modifiedAt,
         scene: { sceneCode: demo.sceneCode, sceneMetadata: demo.sceneMetadata },
         response: demo.generation,
+        localAsset: demo.localAsset ?? null,
       });
       task.previewSettings[requestId] = { speed: demo.speed, cameraMode: demo.cameraMode };
       this.tasks.change(task);
     }
     return this.switchTask(task);
+  }
+
+  async importHtmlForEdit(parsed) {
+    await this.ready;
+    if (parsed.kind === 'record') {
+      await this.openRecord(parsed.record);
+      this.goToStep(3);
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const title = parsed.title || '导入的 HTML 演示';
+    const description = `基于已有 HTML 演示「${title}」（${parsed.fileName || '自定义 HTML'}）进行二次更改`;
+    const structured = {
+      questionText: { raw: description, normalized: description },
+      quantities: [],
+      objects: [{ name: title, context: '' }],
+      motionConditions: [],
+      geometryRelations: [],
+    };
+    const confirmed = {
+      questionText: description,
+      description,
+      structured,
+      confirmedAt: now,
+    };
+    const confirmationId = newPrepId();
+    const requestId = newPrepId();
+    const sceneMetadata = {
+      title: title.slice(0, 20),
+      objects: [title],
+      parameters: [],
+      description,
+      presentationBounds: { min: [-10, -2, -10], max: [10, 10, 10] },
+    };
+
+    const task = this.tasks.create({
+      title,
+      description,
+      confirmed,
+      confirmationId,
+      confirmationValid: true,
+      dimension: parsed.dimension || '3D',
+      recognition: { status: 'idle' },
+      model: null,
+    });
+    task.attempts.push({
+      taskId: task.taskId,
+      requestId,
+      confirmationId,
+      confirmed,
+      status: 'success',
+      dimension: task.dimension,
+      queuedAt: now,
+      startedAt: now,
+      finishedAt: now,
+      importedHtml: true,
+      scene: { sceneCode: parsed.sceneCode, sceneMetadata },
+      response: {
+        requestedModel: 'imported-html',
+        model: 'imported-html',
+        httpStatus: 200,
+        elapsedMs: 0,
+        usage: null,
+        rawText: `已导入本地 HTML：${parsed.fileName || title}（${parsed.sceneCode.length} 字符）`,
+        content: null,
+      },
+      progress: { stage: 'done', label: '已载入外部 HTML，可在右侧输入修改意见进行二次更改' },
+    });
+    task.activeSceneId = requestId;
+    this.tasks.change(task);
+    await this.switchTask(task);
+    this.goToStep(3);
+    requestAnimationFrame(() => {
+      this.container.querySelector('#prep-modification')?.focus({ preventScroll: true });
+    });
   }
 
   useModel(selection, confirmed, taskId) {
@@ -1195,8 +1806,34 @@ export class PrepView {
   }
 
   showSavePanel() {
-    this.el.savePanel.scrollIntoView({ block: 'start' });
+    this.goToStep(3);
+    this.el.savePanel.scrollIntoView({ block: 'nearest' });
     this.el.title.focus({ preventScroll: true });
+  }
+
+  async prefillFromSearch(text) {
+    const query = String(text || '').trim();
+    if (!query) return;
+    await this.ready;
+    const current = this.task;
+    const needsNewTask = !current || Boolean(current.image) || Boolean(current.model) || Boolean(current.attempts?.length);
+    if (needsNewTask) {
+      const created = this.tasks.create({ title: query.slice(0, 60), description: query });
+      await this.switchTask(created);
+    } else {
+      current.description = query;
+      current.confirmationValid = false;
+      if (!current.title?.trim()) {
+        current.title = query.slice(0, 60);
+        if (this.el.title) this.el.title.value = current.title;
+      }
+      const descEl = this.container.querySelector('#prep-description');
+      if (descEl) descEl.value = query;
+      this.tasks.change(current);
+    }
+    this.goToStep(1);
+    const descEl = this.container.querySelector('#prep-description');
+    descEl?.focus({ preventScroll: true });
   }
 
   // ---------- phone upload ----------

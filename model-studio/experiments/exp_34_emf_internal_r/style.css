@@ -1,0 +1,69 @@
+/* exp-34 测量电源的电动势和内阻 — 专属微调样式 */
+.fit-verify-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.fit-verify-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fv-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.fit-verify-strip strong {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--accent-indigo);
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset-chip {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-paper);
+  color: var(--accent-indigo);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.preset-chip:hover {
+  background: var(--accent-green-soft);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+.meter-mode-wrap {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-soft);
+}
+
+@media (max-width: 640px) {
+  .fit-verify-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

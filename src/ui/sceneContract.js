@@ -1,6 +1,6 @@
 // 场景生成契约的唯一实现：把模型返回的 JSON / HTML-only 内容解析成
 // { sceneMetadata, sceneCode }，并检查 2D/3D 相机证据。
-// AiDemo、Q2.2 测试页与教师备课页都从这里导入，不再各自复制。
+// 教师备课页与相关测试脚本均从这里导入，保持单一事实来源。
 
 const vector = (value) => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 const htmlWrapper = (code) => /^\s*(?:<!doctype\s+html\b|<html\b)/i.test(code) && /<\/html\s*>\s*$/i.test(code);

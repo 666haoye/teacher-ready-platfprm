@@ -1,0 +1,16 @@
+{
+  "id": "exp-32-charged-particle-e",
+  "slug": "exp_32_charged_particle_e",
+  "name": "带电粒子在匀强电场中的偏转",
+  "title": "带电粒子在匀强电场中的偏转",
+  "book": "必修第三册 · 第 10 章",
+  "mode": "hybrid",
+  "isMechanicsNoArrows": false,
+  "tags": [
+    "类平抛运动",
+    "偏转位移 y",
+    "偏转角 tanθ",
+    "示波管原理"
+  ],
+  "summary": "电子枪加速区、平行板偏转电极与荧光屏打点的三维示波管场景；2D 定量视图展示类平抛轨迹、偏转位移、速度反向延长线过板中点规律与打板临界判定。"
+}

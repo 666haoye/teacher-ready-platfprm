@@ -1,10 +1,12 @@
 import {
-  BOOK_ORDER, bookLabel, chapterTitle, primaryBookId,
+  BOOK_ORDER, bookLabel, bookShortLabel, chapterTitle, primaryBookId,
 } from '../data/curriculum.js';
-import { DOMAINS, domainMeta, domainOf } from '../data/domains.js';
+import {
+  CULTURAL_REGIONS, DOMAINS, domainMeta, domainOf, isGuizhouModel, regionMeta, regionOf,
+} from '../data/domains.js';
 import { groupByBookAndChapter } from './catalogTree.js';
 import { coverOf } from '../data/covers.js';
-import { HtmlDemoView } from './HtmlDemoView.js';
+import { ModelExportDialog } from './ModelExportDialog.js';
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -49,6 +51,23 @@ const VISUALS = {
   'selective-3-ch4-2': { accent: '#7c3aed', tint: '#f2ecfd', icon: 'photoelectric' },
   'selective-1-ch4-1': { accent: '#0891b2', tint: '#e6f7fb', icon: 'refraction' },
   'selective-1-ch4-3': { accent: '#15803d', tint: '#e9f6ec', icon: 'doubleslit' },
+  'exp-30-satellite-orbit': { accent: '#c2410c', tint: '#fdefe6', icon: 'orbit' },
+  'exp-31-coulomb-field': { accent: '#b91c1c', tint: '#fdecec', icon: 'coulomb' },
+  'exp-32-charged-particle-e': { accent: '#2563eb', tint: '#eaf1ff', icon: 'capacitor' },
+  'exp-33-capacitor-rc': { accent: '#1d4ed8', tint: '#e8eefc', icon: 'capacitor' },
+  'exp-34-emf-internal-r': { accent: '#0f766e', tint: '#e8f5f2', icon: 'circuit' },
+  'exp-35-ampere-force': { accent: '#c2410c', tint: '#fdefe6', icon: 'induction' },
+  'exp-36-lorentz-motion': { accent: '#4338ca', tint: '#ecebfe', icon: 'lorentz' },
+  'exp-37-sensor-control': { accent: '#0f766e', tint: '#e4f3ef', icon: 'circuit' },
+  'exp-38-thermodynamics-first-law': { accent: '#b45309', tint: '#fdf3e3', icon: 'firstlaw' },
+  'exp-39-nuclear-decay': { accent: '#7c3aed', tint: '#f2ecfd', icon: 'photoelectric' },
+  'gz-11-rocket-recoil': { accent: '#be123c', tint: '#fde9ee', icon: 'rocket' },
+  'gz-15-shm-xt': { accent: '#7c3aed', tint: '#f0ebff', icon: 'spring' },
+  'gz-16-resonance': { accent: '#c2410c', tint: '#fdefe6', icon: 'resonance' },
+  'gz-18-water-interference': { accent: '#0369a1', tint: '#e7f3fa', icon: 'stringwave' },
+  'gz-22-double-slit-3d': { accent: '#15803d', tint: '#e9f6ec', icon: 'doubleslit' },
+  'gz-23-double-slit-2d': { accent: '#0891b2', tint: '#e6f7fb', icon: 'doubleslit' },
+  'gz-24-polarization': { accent: '#7c3aed', tint: '#f2ecfd', icon: 'photoelectric' },
 };
 
 const FALLBACK_PALETTE = [
@@ -57,6 +76,40 @@ const FALLBACK_PALETTE = [
   { accent: '#7c3aed', tint: '#f0ebff' },
   { accent: '#c2751a', tint: '#fdf2e0' },
 ];
+
+/**
+ * 贵州特色题型库的视觉标识：配色取自贵州山水与非遗材质规范
+ * （松绿 / 靛蓝 / 蜡染金 / 喀斯特青 / 原木棕 / 青瓦灰），图标复用学科图形。
+ */
+const GZ_PALETTE = {
+  pine: { accent: '#205749', tint: '#e7f0ec' },
+  indigo: { accent: '#1a2b4c', tint: '#e8ecf4' },
+  gold: { accent: '#bc853e', tint: '#f7efe2' },
+  teal: { accent: '#009688', tint: '#e2f3f1' },
+  wood: { accent: '#8b5a2b', tint: '#f4ece2' },
+  slate: { accent: '#455a64', tint: '#e9eef0' },
+};
+const GUIZHOU_VISUALS = {
+  'gz-01-bridge-chase': { ...GZ_PALETTE.indigo, icon: 'train' },
+  'gz-02-diaojiaolou-balance': { ...GZ_PALETTE.wood, icon: 'incline' },
+  'gz-03-terrace-slider': { ...GZ_PALETTE.pine, icon: 'friction' },
+  'gz-04-mushroom-block': { ...GZ_PALETTE.wood, icon: 'board' },
+  'gz-05-incline-belt': { ...GZ_PALETTE.slate, icon: 'belt' },
+  'gz-06-huangguoshu-projectile': { ...GZ_PALETTE.teal, icon: 'oblique' },
+  'gz-07-wuyang-boat': { ...GZ_PALETTE.indigo, icon: 'projectile' },
+  'gz-08-dong-waterwheel': { ...GZ_PALETTE.pine, icon: 'cone' },
+  'gz-09-fuyu-bridge': { ...GZ_PALETTE.slate, icon: 'bridge' },
+  'gz-10-chishui-energy': { ...GZ_PALETTE.teal, icon: 'airtrack' },
+  'gz-12-cunchao-momentum': { ...GZ_PALETTE.pine, icon: 'collision' },
+  'gz-13-boat-person': { ...GZ_PALETTE.indigo, icon: 'restitution' },
+  'gz-14-silver-pendulum': { ...GZ_PALETTE.gold, icon: 'pendulum' },
+  'gz-17-wanfenglin-wave': { ...GZ_PALETTE.pine, icon: 'stringwave' },
+  'gz-19-lusheng-standing': { ...GZ_PALETTE.gold, icon: 'stringwave' },
+  'gz-20-doppler-train': { ...GZ_PALETTE.slate, icon: 'doppler' },
+  'gz-21-xiaoqikong-reflection': { ...GZ_PALETTE.teal, icon: 'refraction' },
+  'gz-25-wujiang-ac': { ...GZ_PALETTE.teal, icon: 'acgen' },
+  'gz-26-fast-focus': { ...GZ_PALETTE.slate, icon: 'doppler' },
+};
 
 /** 教材封面语言：册序号、主色、一句话定位 */
 const BOOK_META = {
@@ -112,6 +165,12 @@ const ICON_SEARCH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none"
 /** 模型库入口图标：四格代表四个学科领域 */
 const ICON_LIBRARY = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="3.4" width="7" height="7" rx="1.6"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.6"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.6"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.6"/></svg>';
 
+/** 贵州特色题型库入口图标：万峰林山脊 + 水面 */
+const ICON_GUIZHOU = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 18.6 7.8 9l3.1 5.1L13.9 8l7.5 10.6"/><path d="M2.2 21.2h19.6"/><circle cx="17.6" cy="5.4" r="1.9"/><path d="M5.4 18.6c1.7-1 3.4-1 5.1 0" opacity=".5"/></svg>';
+
+/** 贵州库 hero 背景：层叠喀斯特峰林剪影 */
+const GZ_MOTIF = '<svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMax slice" fill="none" aria-hidden="true"><path d="M0 200V150l60-58 42 40 50-72 58 66 46-40 64 62 52-46 60 52 48-34 60 44V200Z" fill="#205749" opacity=".16"/><path d="M0 200V168l78-46 52 34 64-52 70 48 60-34 78 46 66-30 72 40 60-26V200Z" fill="#1a2b4c" opacity=".14"/><path d="M0 200v-18l90-26 70 22 86-30 92 26 84-22 96 26 82-18V200Z" fill="#009688" opacity=".12"/></svg>';
+
 function iconSvg(name) {
   return `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] ?? FALLBACK_ICON}</svg>`;
 }
@@ -136,20 +195,25 @@ function sortForPlaza(models) {
  * 与沙盒视图同级挂载，由 App 控制 `.is-active` 完成过渡。
  */
 export class HomeView {
-  constructor(container, { definitions, onOpen, onEnter, onOpenPrep }) {
+  constructor(container, { definitions, onOpen, onEnter, onOpenPrep, onOpenQuiz }) {
     this.container = container;
     this.onOpen = onOpen;
     this.onEnter = onEnter;
     this.onOpenPrep = onOpenPrep;
-    this.htmlDemo = new HtmlDemoView();
+    this.onOpenQuiz = onOpenQuiz;
     this.models = sortForPlaza(definitions.filter((model) => model.status !== 'planned' && model.available));
-    this.pane = 'overview'; // overview | library
+    this.exportDialog = new ModelExportDialog(this.models);
+    this.pane = 'overview'; // overview | library | guizhou
     this.bookId = null; // 仅在教材页有效
     this.domain = 'mechanics'; // 模型库选中的领域
+    this.gzRegion = 'guizhou'; // 山隅通象地域分类：world | china | guizhou
+    this.gzBook = 'all'; // 山隅通象教材筛选
+    this.gzSearch = '';
+    this.overviewSearch = '';
     this.search = '';
     this.visualIndex = new Map();
     this.models.forEach((model, index) => {
-      this.visualIndex.set(model.id, VISUALS[model.id] ?? FALLBACK_PALETTE[index % FALLBACK_PALETTE.length]);
+      this.visualIndex.set(model.id, GUIZHOU_VISUALS[model.id] ?? VISUALS[model.id] ?? FALLBACK_PALETTE[index % FALLBACK_PALETTE.length]);
     });
     this.render();
     this.bind();
@@ -162,16 +226,25 @@ export class HomeView {
 
   /** 返回首页时回到总览，而不是停在上次打开的某一册 / 模型库 */
   reset() {
-    if (this.pane === 'overview' && !this.bookId && !this.search) return;
+    if (this.pane === 'overview' && !this.bookId && !this.search && !this.overviewSearch) return;
     this.pane = 'overview';
     this.bookId = null;
     this.search = '';
+    this.overviewSearch = '';
+    this.gzRegion = 'guizhou';
+    this.gzBook = 'all';
+    this.gzSearch = '';
     this.render();
   }
 
-  /** 某领域下的可用模型数 */
+  /** 教材实验池（与贵州特色题型库互斥，按四大学科领域浏览） */
+  #textbookPool() {
+    return this.models.filter((model) => !isGuizhouModel(model));
+  }
+
+  /** 某领域下的教材实验数 */
   #countOf(domainId) {
-    return this.models.filter((model) => domainOf(model) === domainId).length;
+    return this.#textbookPool().filter((model) => domainOf(model) === domainId).length;
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -180,6 +253,11 @@ export class HomeView {
   render() {
     if (this.pane === 'library') {
       this.container.innerHTML = this.#libraryPage();
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    if (this.pane === 'guizhou') {
+      this.container.innerHTML = this.#guizhouPage();
       window.scrollTo({ top: 0 });
       return;
     }
@@ -196,6 +274,7 @@ export class HomeView {
         </div>
         <div class="home-top-right">
           <button class="home-prep" data-open-prep type="button" aria-label="打开教师备课工作台">教师备课</button>
+          <button class="home-quiz-btn" data-open-quiz type="button" aria-label="打开 AI 出题工作台">✦ AI 出题</button>
           <span class="home-pill"><span class="live-dot"></span>${this.models.length} 个模型可用</span>
           <span class="home-version">v0.3</span>
         </div>
@@ -206,6 +285,9 @@ export class HomeView {
     const domainSummary = DOMAINS
       .map((domain) => `<span class="entry-domain" style="--entry-accent:${domain.accent};--entry-tint:${domain.tint}"><i>${escapeHtml(domain.name)}</i><b>${this.#countOf(domain.id)}</b></span>`)
       .join('');
+    const textbookModels = this.#textbookPool();
+    const gzModels = this.#gzPool();
+    const gzBooks = new Set(gzModels.map((model) => primaryBookId(model))).size;
 
     return `
       <div class="home-page">
@@ -213,15 +295,23 @@ export class HomeView {
 
         <section class="home-lead">
           <h1>人教版（2019）高中物理 · 可交互演示</h1>
-          <p>按教材进入，模型按所属章节归位；也可以进模型库，按学科领域挑一个演示。</p>
-          <button class="home-prep" type="button" data-open-html>打开已有 HTML 演示</button>
+          <p>按教材进入，模型按所属章节归位；也可以直接搜索已有模型，未收录时一键去备课工作台 AI 构建。</p>
+          <div class="home-lead-tools">
+            <label class="search-box home-overview-search">
+              ${ICON_SEARCH}
+              <input id="overview-search" type="search" value="${escapeHtml(this.overviewSearch)}" placeholder="搜索已有模型（如：拱桥、单摆、斜面、黄果树、电磁感应…）" autocomplete="off" aria-label="搜索已有物理模型" />
+              <button type="button" class="overview-search-clear" data-overview-clear aria-label="清空搜索" ${this.overviewSearch ? '' : 'hidden'}>×</button>
+            </label>
+            <button class="home-export-models-btn" type="button" data-open-export-models>⬇ 导出模型库 HTML</button>
+          </div>
+          <div id="overview-search-results" class="overview-search-results" aria-live="polite">${this.#overviewSearchResults()}</div>
         </section>
 
         <section class="home-section" aria-label="教材">
           <div class="home-section-head">
             <div>
               <h2>教材</h2>
-              <p>三册共 ${this.models.length} 个模型 · ${this.#chapterCount()} 个章节</p>
+              <p>${BOOK_ORDER.length} 册共 ${this.models.length} 个模型 · ${this.#chapterCount()} 个章节</p>
             </div>
           </div>
           <div class="book-cards">${this.#bookCards()}</div>
@@ -237,16 +327,28 @@ export class HomeView {
           <button class="library-entry" data-open-library>
             <span class="library-entry-mark" aria-hidden="true">${ICON_LIBRARY}</span>
             <span class="library-entry-copy">
-              <span class="library-entry-name">进入模型库</span>
-              <span class="library-entry-desc">${DOMAINS.length} 个学科领域 · ${this.models.length} 个模型</span>
+              <span class="library-entry-name">进入教材实验</span>
+              <span class="library-entry-desc">${DOMAINS.length} 个学科领域 · ${textbookModels.length} 个教材实验</span>
             </span>
             <span class="entry-domains">${domainSummary}</span>
+            <span class="library-entry-go" aria-hidden="true">→</span>
+          </button>
+          <button class="library-entry is-guizhou" data-open-guizhou type="button">
+            <span class="library-entry-mark gz-mark" aria-hidden="true">${ICON_GUIZHOU}</span>
+            <span class="library-entry-copy">
+              <span class="library-entry-name">山隅通象</span>
+              <span class="library-entry-desc">${gzModels.length} 个风土情境 · 贵州 / 中国 / 世界特色</span>
+            </span>
+            <span class="entry-domains gz-spots">
+              <span class="gz-spot">黄果树瀑布</span><span class="gz-spot">文昌火箭</span><span class="gz-spot">苗寨银饰</span><span class="gz-spot">FAST 天眼</span>
+            </span>
             <span class="library-entry-go" aria-hidden="true">→</span>
           </button>
         </section>
 
         <footer class="home-footer">
           <span>物理沙盒 · 为高中物理课堂而设计</span>
+          <button class="gewu-replay" type="button" data-replay-intro>重播「格物」开场</button>
           <span>SI 单位制 · 解析解优先 · 可离线部署</span>
         </footer>
       </div>`;
@@ -264,12 +366,12 @@ export class HomeView {
         <nav class="home-crumb">
           <button class="crumb-back" data-pane-back>← 首页</button>
           <span class="crumb-separator">/</span>
-          <strong>模型库</strong>
+          <strong>教材实验</strong>
         </nav>
 
         <section class="home-lead">
-          <h1>模型库</h1>
-          <p>按学科领域划分，每个领域下是该分支的演示模型。当前已完成力学（含运动学）；热力学、光学、电学在后续批次交付。</p>
+          <h1>教材实验</h1>
+          <p>按学科领域划分，覆盖力学、热力学、光学与电学四大分支（共 ${this.#textbookPool().length} 个教材实验），点击任意领域即可检索与演示。</p>
         </section>
 
         <div class="domain-bar" role="tablist" aria-label="学科领域">
@@ -307,7 +409,7 @@ export class HomeView {
 
   #domainBody() {
     const domain = domainMeta(this.domain);
-    const pool = this.models.filter((model) => domainOf(model) === this.domain);
+    const pool = this.#textbookPool().filter((model) => domainOf(model) === this.domain);
 
     if (!pool.length) {
       return `
@@ -331,6 +433,165 @@ export class HomeView {
     }
 
     return `<div class="chapter-grid">${visible.map((model) => this.#tile(model)).join('')}</div>`;
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // 山隅通象（按世界特色 / 中国特色 / 贵州特色归类的风土人文物理情境库）
+  // ─────────────────────────────────────────────────────────────
+  #gzPool() {
+    return this.models.filter((model) => isGuizhouModel(model));
+  }
+
+  #gzRegionPool(regionId = this.gzRegion) {
+    return this.#gzPool().filter((model) => regionOf(model) === regionId);
+  }
+
+  #guizhouPage() {
+    const allPool = this.#gzPool();
+    const pool = this.#gzRegionPool(this.gzRegion);
+    const activeRegion = regionMeta(this.gzRegion);
+    const chapterKeys = new Set(allPool.map((model) => `${model.curriculumRefs[0]?.bookId}-${model.curriculumRefs[0]?.chapter}`));
+    const allBookCount = new Set(allPool.map((model) => primaryBookId(model))).size;
+    const bookCounts = BOOK_ORDER
+      .map((bookId) => [bookId, pool.filter((model) => primaryBookId(model) === bookId).length])
+      .filter(([, count]) => count);
+
+    const regionOrder = ['world', 'china', 'guizhou'];
+    const regionTabs = regionOrder.map((rid) => {
+      const meta = regionMeta(rid);
+      const count = this.#gzRegionPool(rid).length;
+      const active = rid === this.gzRegion;
+      const subText = rid === 'guizhou'
+        ? '山水非遗 · 黔地实景'
+        : rid === 'china'
+          ? '大国重器 · 华夏风物'
+          : '全球地标 · 自然奇观';
+      return `
+        <button class="gz-region-tab ${active ? 'is-active' : ''}" type="button"
+                role="tab" aria-selected="${active}" data-gz-region="${rid}"
+                style="--reg-accent:${meta.accent};--reg-tint:${meta.tint}">
+          <span class="gz-region-copy">
+            <span class="gz-region-name">${escapeHtml(meta.name)}</span>
+            <span class="gz-region-sub">${subText}</span>
+          </span>
+          <span class="gz-region-count">${count > 0 ? `${count} 个` : '筹备中'}</span>
+        </button>`;
+    }).join('');
+
+    const chips = [
+      `<button class="gz-book-chip ${this.gzBook === 'all' ? 'is-active' : ''}" data-gz-book="all" role="tab" aria-selected="${this.gzBook === 'all'}"><span>全部</span><b>${pool.length}</b></button>`,
+      ...bookCounts.map(([bookId, count]) => `
+        <button class="gz-book-chip ${this.gzBook === bookId ? 'is-active' : ''}" data-gz-book="${bookId}" role="tab" aria-selected="${this.gzBook === bookId}" style="--gz-accent:${BOOK_META[bookId]?.accent ?? '#205749'}">
+          <span>${escapeHtml(bookShortLabel(bookId))}</span><b>${count}</b>
+        </button>`),
+    ].join('');
+
+    return `
+      <div class="home-page">
+        ${this.#topBar()}
+
+        <nav class="home-crumb">
+          <button class="crumb-back" data-gz-back>← 首页</button>
+          <span class="crumb-separator">/</span>
+          <strong>山隅通象</strong>
+        </nav>
+
+        <section class="gz-hero">
+          <div class="gz-hero-motif" aria-hidden="true">${GZ_MOTIF}</div>
+          <div class="gz-hero-copy">
+            <span class="gz-kicker">山隅通象 · 一题一景</span>
+            <h1>山隅通象</h1>
+            <p>${escapeHtml(activeRegion.blurb)}</p>
+            <span class="gz-hero-meta">共 ${allPool.length} 个风土情境 · ${chapterKeys.size} 个章节 · 覆盖 ${allBookCount} 册教材</span>
+          </div>
+          <div class="gz-hero-stats">
+            <span class="hero-stat"><b>${allPool.length}</b><small>风土情境</small></span>
+            <span class="hero-stat-sep" aria-hidden="true"></span>
+            <span class="hero-stat"><b>${CULTURAL_REGIONS.length}</b><small>地域版块</small></span>
+            <span class="hero-stat-sep" aria-hidden="true"></span>
+            <span class="hero-stat"><b>${allBookCount}</b><small>教材册</small></span>
+          </div>
+        </section>
+
+        <div class="gz-region-bar" role="tablist" aria-label="地域特色分类">${regionTabs}</div>
+
+        ${pool.length > 0 ? `
+        <div class="gz-toolbar">
+          <div class="gz-book-bar" role="tablist" aria-label="教材筛选">${chips}</div>
+          <label class="search-box home-search">
+            ${ICON_SEARCH}
+            <input id="gz-search" type="search" placeholder="在${escapeHtml(activeRegion.name)}中搜索情境或知识点" autocomplete="off" aria-label="搜索风土情境模型" value="${escapeHtml(this.gzSearch)}" />
+          </label>
+        </div>` : ''}
+
+        <div class="gz-body" id="gz-body">${this.#gzBody()}</div>
+
+        <footer class="home-footer">
+          <span>物理沙盒 · 为高中物理课堂而设计</span>
+          <span>SI 单位制 · 解析解优先 · 可离线部署</span>
+        </footer>
+      </div>`;
+  }
+
+  #gzBody() {
+    const pool = this.#gzRegionPool(this.gzRegion);
+    const activeRegion = regionMeta(this.gzRegion);
+
+    if (!pool.length) {
+      const gzCount = this.#gzRegionPool('guizhou').length;
+      const cnCount = this.#gzRegionPool('china').length;
+      return `
+        <div class="gz-region-empty" style="--reg-accent:${activeRegion.accent};--reg-tint:${activeRegion.tint}">
+          <span class="gz-region-empty-badge">${escapeHtml(activeRegion.name)} · 建设中</span>
+          <h3>${escapeHtml(activeRegion.name)}情境库正在筹备</h3>
+          <p>${escapeHtml(activeRegion.blurb)} 后续将陆续上线更多精选 3D 实景与 2D 精确物理分析互动模型，敬请期待。</p>
+          <div class="gz-region-empty-actions">
+            ${gzCount > 0 ? `<button type="button" class="gz-region-empty-btn" data-gz-region="guizhou">浏览贵州特色（${gzCount}）</button>` : ''}
+            ${cnCount > 0 ? `<button type="button" class="gz-region-empty-btn" data-gz-region="china">浏览中国特色（${cnCount}）</button>` : ''}
+          </div>
+        </div>`;
+    }
+
+    const keyword = this.gzSearch;
+    const match = (model) => !keyword || [
+      model.name, model.summary, ...(model.tags ?? []),
+      chapterTitle(model.curriculumRefs[0]?.bookId, model.curriculumRefs[0]?.chapter),
+    ].join(' ').toLocaleLowerCase().includes(keyword);
+    const books = this.gzBook === 'all' ? BOOK_ORDER : [this.gzBook];
+    let html = '';
+    let any = false;
+
+    for (const bookId of books) {
+      const models = pool.filter((model) => primaryBookId(model) === bookId && match(model));
+      if (!models.length) continue;
+      any = true;
+      const sections = groupByBookAndChapter(models, bookId).map(([chapter, items]) => `
+        <section class="chapter-section">
+          <header class="chapter-head">
+            <span class="chapter-index">第 ${chapter} 章</span>
+            <h2>${escapeHtml(chapterTitle(bookId, chapter))}</h2>
+            <span class="chapter-count">${items.length} 个情境</span>
+          </header>
+          <div class="chapter-grid">${items.map((model) => this.#tile(model)).join('')}</div>
+        </section>`).join('');
+
+      if (this.gzBook === 'all') {
+        html += `
+          <section class="gz-book-group">
+            <header class="gz-book-head">
+              <span class="gz-book-dot" style="--gz-accent:${BOOK_META[bookId]?.accent ?? activeRegion.accent}" aria-hidden="true"></span>
+              <h2>${escapeHtml(bookLabel(bookId))}</h2>
+              <span class="gz-book-count">${models.length} 个情境</span>
+            </header>
+            <div class="book-sections">${sections}</div>
+          </section>`;
+      } else {
+        html += `<div class="book-sections">${sections}</div>`;
+      }
+    }
+
+    if (!any) return `<p class="home-empty">没有匹配「${escapeHtml(this.gzSearch)}」的${escapeHtml(activeRegion.name)}情境模型。</p>`;
+    return html;
   }
 
   #chapterCount() {
@@ -427,6 +688,39 @@ export class HomeView {
       </div>`;
   }
 
+  #overviewSearchResults() {
+    const raw = this.overviewSearch.trim();
+    const term = raw.toLocaleLowerCase();
+    if (!term) return '';
+    const matches = this.models.filter((model) => {
+      const refs = (model.curriculumRefs ?? [])
+        .map((ref) => `${bookLabel(ref.bookId)} ${bookShortLabel(ref.bookId)} ${chapterTitle(ref.bookId, ref.chapter)}`)
+        .join(' ');
+      const haystack = [model.name, model.summary, ...(model.tags ?? []), refs]
+        .join(' ')
+        .toLocaleLowerCase();
+      return haystack.includes(term);
+    });
+    if (!matches.length) {
+      return `
+        <div class="overview-search-empty">
+          <div class="overview-empty-copy">
+            <strong>模型库中暂未收录「${escapeHtml(raw)}」相关演示</strong>
+            <p>可以直接前往教师备课工作台，由 AI 物理演示引擎为你现场生成可交互演示。</p>
+          </div>
+          <button type="button" class="overview-ai-cta" data-open-prep-query>去教师备课工作台 AI 构建 →</button>
+        </div>`;
+    }
+    const shown = matches.slice(0, 12);
+    const moreHint = matches.length > shown.length ? `（已展示前 ${shown.length} 个，可继续输入关键词缩小范围）` : '';
+    return `
+      <div class="overview-search-bar">
+        <span>找到 <b>${matches.length}</b> 个匹配模型${moreHint}</span>
+        <button type="button" class="overview-ai-link" data-open-prep-query>没找到想要的？用「${escapeHtml(raw)}」去 AI 构建 →</button>
+      </div>
+      <div class="model-grid">${shown.map((model) => this.#tile(model)).join('')}</div>`;
+  }
+
   #tile(model) {
     const visual = this.visualIndex.get(model.id);
     return `
@@ -449,9 +743,30 @@ export class HomeView {
   // ─────────────────────────────────────────────────────────────
   bind() {
     this.container.addEventListener('click', (event) => {
-      if (event.target.closest('[data-open-html]')) { this.htmlDemo.show(); return; }
+      if (event.target.closest('[data-open-export-models]')) {
+        this.exportDialog.show();
+        return;
+      }
+      if (event.target.closest('[data-overview-clear]')) {
+        this.overviewSearch = '';
+        const input = this.container.querySelector('#overview-search');
+        if (input) { input.value = ''; input.focus(); }
+        const clearBtn = this.container.querySelector('[data-overview-clear]');
+        if (clearBtn) clearBtn.hidden = true;
+        const box = this.container.querySelector('#overview-search-results');
+        if (box) box.innerHTML = '';
+        return;
+      }
+      if (event.target.closest('[data-open-prep-query]')) {
+        this.onOpenPrep?.(this.overviewSearch.trim());
+        return;
+      }
       if (event.target.closest('[data-open-prep]')) {
         this.onOpenPrep?.();
+        return;
+      }
+      if (event.target.closest('[data-open-quiz]')) {
+        this.onOpenQuiz?.();
         return;
       }
       const open = event.target.closest('[data-book-open]');
@@ -470,6 +785,38 @@ export class HomeView {
         this.pane = 'library';
         this.bookId = null;
         this.search = '';
+        this.render();
+        return;
+      }
+      if (event.target.closest('[data-open-guizhou]')) {
+        this.pane = 'guizhou';
+        this.bookId = null;
+        this.gzRegion = 'guizhou';
+        this.gzBook = 'all';
+        this.gzSearch = '';
+        this.render();
+        return;
+      }
+      const gzRegionBtn = event.target.closest('[data-gz-region]');
+      if (gzRegionBtn) {
+        const nextRegion = gzRegionBtn.dataset.gzRegion;
+        if (nextRegion === this.gzRegion) return;
+        this.gzRegion = nextRegion;
+        this.gzBook = 'all';
+        this.gzSearch = '';
+        this.render();
+        return;
+      }
+      if (event.target.closest('[data-gz-back]')) {
+        this.pane = 'overview';
+        this.gzSearch = '';
+        this.render();
+        return;
+      }
+      const gzChip = event.target.closest('[data-gz-book]');
+      if (gzChip) {
+        if (gzChip.dataset.gzBook === this.gzBook) return;
+        this.gzBook = gzChip.dataset.gzBook;
         this.render();
         return;
       }
@@ -497,11 +844,36 @@ export class HomeView {
     });
 
     this.container.addEventListener('input', (event) => {
+      if (event.target.id === 'overview-search') {
+        this.overviewSearch = event.target.value;
+        const clearBtn = this.container.querySelector('[data-overview-clear]');
+        if (clearBtn) clearBtn.hidden = !this.overviewSearch;
+        const box = this.container.querySelector('#overview-search-results');
+        if (box) box.innerHTML = this.#overviewSearchResults();
+        return;
+      }
+      if (event.target.id === 'gz-search') {
+        this.gzSearch = event.target.value.trim().toLocaleLowerCase();
+        const body = this.container.querySelector('#gz-body');
+        if (body) body.innerHTML = this.#gzBody();
+        return;
+      }
       if (event.target.id !== 'home-search') return;
       this.search = event.target.value.trim().toLocaleLowerCase();
       // 只重绘结果区，输入框保持焦点
       const body = this.container.querySelector('#library-body');
       if (body) body.innerHTML = this.#domainBody();
+    });
+
+    this.container.addEventListener('keydown', (event) => {
+      if (event.target.id === 'overview-search' && event.key === 'Escape' && this.overviewSearch) {
+        this.overviewSearch = '';
+        event.target.value = '';
+        const clearBtn = this.container.querySelector('[data-overview-clear]');
+        if (clearBtn) clearBtn.hidden = true;
+        const box = this.container.querySelector('#overview-search-results');
+        if (box) box.innerHTML = '';
+      }
     });
   }
 }

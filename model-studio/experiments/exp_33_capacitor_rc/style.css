@@ -1,0 +1,34 @@
+/* exp-33 观察电容器的充、放电现象 — 专属微调 */
+.area-verify-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.area-verify-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.av-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.area-verify-strip strong {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--accent-indigo);
+}
+
+@media (max-width: 640px) {
+  .area-verify-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,129 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">观察电容器的充、放电现象</h1>
+      <span class="lab-book-badge">必修第三册 · 第 10 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 实验台</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 定量图像</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-capacitor">电容特写</button>
+          <button type="button" class="stage-3d-chip" id="cam-meter">电流表特写</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">实时电流 i-t 图像（阴影面积 = 转移电荷量 Q）</h2>
+            <span class="status-chip" id="badge-mode-2d">当前：待机（开关断开）</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-it"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">电容器两端电压 uC-t 图像</h2>
+            <span class="status-chip is-amber" id="badge-tau-2d">τ = RC = 2.00 s</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-ut"></div>
+        </div>
+
+        <div class="area-verify-strip" id="area-verify-strip">
+          <div><span class="av-label">本阶段积分电荷 |Q|</span><strong class="tabular-nums" id="av-q">0.00 mC</strong></div>
+          <div><span class="av-label">由面积反推电容 C测</span><strong class="tabular-nums" id="av-c-est">—</strong></div>
+          <div><span class="av-label">设定电容 C</span><strong class="tabular-nums" id="av-c-set">1000 μF</strong></div>
+          <div><span class="av-label">相对误差</span><strong class="tabular-nums" id="av-err">—</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时测量读数</span>
+          <span class="status-chip tabular-nums" id="readout-time">t = 0.00 s</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">回路电流 i（充+ / 放−）</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-i">0.00 mA</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">电容电压 uC</span>
+            <span class="readout-value tabular-nums" id="val-u">0.00 V</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">极板带电量 q</span>
+            <span class="readout-value tabular-nums" id="val-q">0.00 mC</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">时间常数 τ = RC</span>
+            <span class="readout-value is-warn tabular-nums" id="val-tau">2.00 s</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">单刀双掷开关 S 与仿真控制</h2>
+        <div class="segmented" role="group" aria-label="开关位置">
+          <button type="button" id="sw-charge" aria-pressed="false">拨向 1 · 充电</button>
+          <button type="button" id="sw-open" aria-pressed="true">中间 · 断开</button>
+          <button type="button" id="sw-discharge" aria-pressed="false">拨向 2 · 放电</button>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停</button>
+          <button type="button" class="btn" id="btn-reset">重置放空</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">电路参数调节</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-u0">
+            <span>电源电动势 U₀</span>
+            <span class="control-val" id="label-u0">6.0 V</span>
+          </label>
+          <input type="range" id="slider-u0" min="2" max="12" step="0.5" value="6" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-r">
+            <span>限流电阻 R</span>
+            <span class="control-val" id="label-r">2.0 kΩ</span>
+          </label>
+          <input type="range" id="slider-r" min="0.5" max="5" step="0.5" value="2" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-c">
+            <span>电容器电容 C</span>
+            <span class="control-val" id="label-c">1000 μF</span>
+          </label>
+          <input type="range" id="slider-c" min="200" max="2000" step="100" value="1000" />
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          本演示采用理想 RC 一阶电路模型，忽略电源内阻、导线电阻、电流表内阻及电容器漏电；充电电流定义为正方向，放电电流与充电方向相反（示数为负），i-t 曲线与时间轴所围面积等于转移电荷量 Q。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

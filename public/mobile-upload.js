@@ -21,7 +21,7 @@ if (htmlMode) {
   const message = (text, error = false) => { status.textContent = text; status.classList.toggle('error', error); };
   let busy = false, ended = false;
   async function request(path, options = {}) {
-    const response = await fetch('/api/mobile-upload/' + path, { ...options, headers: { ...headers, ...options.headers }, cache: 'no-store' });
+    const response = await fetch('/functions/v1/app/api/mobile-upload/' + path, { ...options, headers: { ...headers, ...options.headers }, cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(response.status === 410 ? '会话已过期，请在电脑端重新生成二维码。' : data.error || '操作失败，请重试。');
     return data;
@@ -193,7 +193,7 @@ function watchDelivery(id) {
   const poll = async () => {
     if (!watchingDelivery || finished) return;
     try {
-      const response = await fetch('/api/mobile-upload/connect', { method: 'POST', headers, cache: 'no-store' });
+      const response = await fetch('/functions/v1/app/api/mobile-upload/connect', { method: 'POST', headers, cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!watchingDelivery) return;
       if (response.status === 410) {
@@ -226,7 +226,7 @@ async function connect() {
   reconnect.hidden = true;
   message('正在连接电脑…');
   try {
-    const response = await fetch('/api/mobile-upload/connect', { method: 'POST', headers, cache: 'no-store' });
+    const response = await fetch('/functions/v1/app/api/mobile-upload/connect', { method: 'POST', headers, cache: 'no-store' });
     const data = await response.json();
     if (response.status === 410) {
       connected = false;
@@ -300,7 +300,7 @@ upload.addEventListener('click', async () => {
   const sentId = uploadId;
   message('正在上传…');
   const xhr = new XMLHttpRequest();
-  xhr.open('POST', '/api/mobile-upload/image');
+  xhr.open('POST', '/functions/v1/app/api/mobile-upload/image');
   xhr.setRequestHeader('Authorization', `Bearer ${token}`);
   xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
   xhr.setRequestHeader('X-Upload-Id', uploadId);
@@ -352,7 +352,7 @@ document.querySelector('#finish').addEventListener('click', async () => {
   const finishButton = document.querySelector('#finish');
   finishButton.disabled = true;
   try {
-    const response = await fetch('/api/mobile-upload/finish', { method: 'POST', headers, cache: 'no-store' });
+    const response = await fetch('/functions/v1/app/api/mobile-upload/finish', { method: 'POST', headers, cache: 'no-store' });
     if (response.status === 410) {
       finished = true;
       markFinished();

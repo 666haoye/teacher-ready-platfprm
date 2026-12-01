@@ -1,0 +1,161 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">卫星变轨与开普勒定律</h1>
+      <span class="lab-book-badge">必修第二册 · 第 7 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 轨道演示</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 定量分析</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-top">俯视轨道面</button>
+          <button type="button" class="stage-3d-chip" id="cam-burn1">点火点 1 特写</button>
+          <button type="button" class="stage-3d-chip" id="cam-burn2">点火点 2 特写</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">轨道几何与变轨点定量关系（半长轴 a、偏心率 e 与瞬时矢量）</h2>
+            <span class="status-chip" id="badge-phase-2d">霍曼转移演示</span>
+          </div>
+          <div class="orbit-svg-wrap" id="svg-orbit-diagram"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">线速度 v(θ) 曲线与活力公式 v = √[GM(2/r − 1/a)]</h2>
+            <span class="status-chip is-amber" id="badge-vel-2d">第一宇宙速度 7.91 km/s</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-velocity"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">比动能 eₖ、比势能 eₚ 与比机械能 ε = −GM/(2a) 变化</h2>
+            <span class="status-chip" id="badge-energy-2d">转移轨机械能守恒</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-energy"></div>
+        </div>
+
+        <div class="kepler-verify-strip" id="kepler-verify-strip">
+          <div>
+            <span class="kv-label">转移半长轴 a / 偏心率 e</span>
+            <strong class="tabular-nums" id="kv-ae">13600 km · 0.500</strong>
+          </div>
+          <div>
+            <span class="kv-label">周期平方比 T²/a³</span>
+            <strong class="tabular-nums" id="kv-ratio">9.90×10⁻¹⁴ s²/m³</strong>
+          </div>
+          <div>
+            <span class="kv-label">理论值 4π²/(GM)</span>
+            <strong class="tabular-nums" id="kv-theory">9.90×10⁻¹⁴ (0.00%)</strong>
+          </div>
+          <div>
+            <span class="kv-label">变轨速度增量 Δv₁ / Δv₂</span>
+            <strong class="tabular-nums" id="kv-dv">+1.72 / +1.29 km/s</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时轨道物理量</span>
+          <span class="status-chip tabular-nums" id="readout-time">t = 0.0 min</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">瞬时地心距 r</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-r">6800 km</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">瞬时线速度 v</span>
+            <span class="readout-value tabular-nums" id="val-v">7.66 km/s</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">当前轨道周期 T</span>
+            <span class="readout-value tabular-nums" id="val-period">93.0 min</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">比机械能 ε = E/m</span>
+            <span class="readout-value is-warn tabular-nums" id="val-eps">−29.31 MJ/kg</span>
+          </div>
+        </div>
+        <div class="phase-banner" id="phase-banner">阶段 1/3：初始圆轨待命，即将于近点点火</div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">变轨阶段与仿真控制</h2>
+        <div class="segmented" role="group" aria-label="轨道运行模式">
+          <button type="button" id="mode-orbit1" aria-pressed="false">初始圆轨</button>
+          <button type="button" id="mode-hohmann" aria-pressed="true">霍曼变轨</button>
+          <button type="button" id="mode-ellipse" aria-pressed="false">椭圆全轨</button>
+          <button type="button" id="mode-orbit2" aria-pressed="false">目标圆轨</button>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停</button>
+          <button type="button" class="btn" id="btn-reset">重演变轨</button>
+        </div>
+        <div class="preset-row" aria-label="教材典型轨道预设">
+          <button type="button" class="preset-chip" id="preset-typical">教材典型 6800→20400</button>
+          <button type="button" class="preset-chip" id="preset-geo">高轨转移 6800→42200</button>
+          <button type="button" class="preset-chip" id="preset-circular">临界圆轨 r₂=r₁</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">轨道参数调节</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-r1">
+            <span>初始圆轨半径 r₁</span>
+            <span class="control-val tabular-nums" id="label-r1">6800 km（高 429 km）</span>
+          </label>
+          <input type="range" id="slider-r1" min="6600" max="15000" step="200" value="6800" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-r2">
+            <span>目标圆轨半径 r₂</span>
+            <span class="control-val tabular-nums" id="label-r2">20400 km（高 14029 km）</span>
+          </label>
+          <input type="range" id="slider-r2" min="6600" max="42200" step="200" value="20400" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-speed">
+            <span>时间推进倍率</span>
+            <span class="control-val tabular-nums" id="label-speed">600×</span>
+          </label>
+          <input type="range" id="slider-speed" min="100" max="2000" step="100" value="600" />
+        </div>
+        <div class="const-ref-line">
+          <span>地球半径 Rₑ = 6371 km</span>
+          <span>第一宇宙速度 v₁ = 7.91 km/s</span>
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          将地球视为质量分布均匀的球体，忽略大气阻力、地球自转及太阳、月球摄动，变轨点火视为瞬时冲量。3D 主画布仅作纯净定性三维演示；半长轴、活力公式速度曲线、周期平方比 T²/a³ 与机械能变化全部在「2D 定量分析」视图中精确展示。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

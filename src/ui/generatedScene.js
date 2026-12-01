@@ -37,20 +37,24 @@ window.addEventListener('unhandledrejection', function(event) {
   if (!window.__physicsDrawReported) reportScene('physics-scene-error', { kind: 'runtime', message: String(event.reason?.message || event.reason || '场景异步执行出错').slice(0, 300) });
 });
 document.addEventListener('DOMContentLoaded', function() { reportScene('physics-scene-ready'); });
-// Remove explanation DOM itself; preserve canvas ancestors, controls and short physical labels.
+// Only remove leaked raw Markdown/code-fence leaf text; never delete layout containers, canvas hosts, or readout cards.
 function cleanSceneText() {
   if (!document.body) return;
-  const bad = (text) => text.length > 180 || /\x60{3}|<\/?(?:html|script|body|div)\b|(?:^|\s)#{1,6}\s+\S|\*\*[^*]+\*\*/i.test(text);
+  const leakedMarkdown = (text) => /\x60{3}|<\/?(?:html|script|body|div)\b|(?:^|\s)#{1,6}\s+\S|\*\*[^*]+\*\*/i.test(text);
   const candidates = document.body.querySelectorAll('p,article,section,pre,code,div,span');
   for (const element of candidates) {
-    if (element.closest('button,select,option,label') || element.querySelector('canvas,button,input,select,textarea')) continue;
+    if (element.id || element.childElementCount > 0) continue;
+    if (element.closest('button,select,option,label,aside,nav,header,footer,table')) continue;
     const text = (element.textContent || '').replace(/\s+/g, ' ').trim();
-    if (bad(text)) element.remove();
+    if (text && leakedMarkdown(text)) element.remove();
   }
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (!node.parentElement.closest('script,style,button,select,option,label') && bad(node.textContent.trim())) node.textContent = '';
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script,style,button,select,option,label')) continue;
+    const text = (node.textContent || '').trim();
+    if (text && leakedMarkdown(text)) node.textContent = '';
   }
 }
 new MutationObserver(cleanSceneText).observe(document.documentElement, { childList: true, subtree: true, characterData: true });

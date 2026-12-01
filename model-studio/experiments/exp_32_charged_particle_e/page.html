@@ -1,0 +1,173 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">带电粒子在匀强电场中的偏转</h1>
+      <span class="lab-book-badge">必修第三册 · 第 10 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 示波管</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 定量分析</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-side">偏转正侧视</button>
+          <button type="button" class="stage-3d-chip" id="cam-screen">荧光屏特写</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">类平抛轨迹与几何规律（速度反向延长线过板中点）</h2>
+            <span class="status-chip" id="badge-state-2d">正常射出打屏</span>
+          </div>
+          <div class="geom-toggle-row" aria-label="几何辅助线开关">
+            <label class="geom-check">
+              <input type="checkbox" id="chk-extension" checked />
+              <span>反向延长线过中点 (L/2, 0)</span>
+            </label>
+            <label class="geom-check">
+              <input type="checkbox" id="chk-efield" checked />
+              <span>极板间匀强电场线</span>
+            </label>
+            <label class="geom-check">
+              <input type="checkbox" id="chk-particle" checked />
+              <span>实时粒子位置</span>
+            </label>
+          </div>
+          <div class="sci-svg-wrap" id="plot-geometry"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title" id="rel-plot-title">偏转位移 y 随偏转电压 U₂ 变化关系（虚线为极板临界 ±d/2）</h2>
+            <div class="segmented segmented-mini" role="group" aria-label="探究曲线切换">
+              <button type="button" id="rel-u2" aria-pressed="true">y - U₂ 线性</button>
+              <button type="button" id="rel-u1" aria-pressed="false">y - U₁ 反比</button>
+            </div>
+          </div>
+          <div class="sci-svg-wrap" id="plot-relation"></div>
+        </div>
+
+        <div class="verify-strip" id="verify-strip">
+          <div><span class="vs-label">理论公式 y = U₂L²/(4U₁d)</span><strong class="tabular-nums" id="vs-y-ideal">7.50 mm</strong></div>
+          <div><span class="vs-label">反向延长线交轴位置</span><strong class="tabular-nums" id="vs-x-ext">5.00 cm (L/2)</strong></div>
+          <div><span class="vs-label" id="vs-end-label">荧光屏打点偏移 Y</span><strong class="tabular-nums" id="vs-end-val">30.00 mm</strong></div>
+          <div><span class="vs-label">比荷 |q|/m · 飞行时间 tL</span><strong class="tabular-nums" id="vs-flight">5.33 ns</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时测量读数</span>
+          <span class="status-chip tabular-nums" id="readout-time">加速 → 偏转</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">出口偏转位移 y</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-y">+7.50 mm</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">偏转角 θ (tanθ)</span>
+            <span class="readout-value tabular-nums" id="val-theta">8.53° (0.150)</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">荧光屏偏转 Y</span>
+            <span class="readout-value tabular-nums" id="val-y-screen">+30.00 mm</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">加速初速度 v₀</span>
+            <span class="readout-value is-warn tabular-nums" id="val-v0">1.88×10^7 m/s</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">仿真控制与典型情境预设</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停</button>
+          <button type="button" class="btn" id="btn-reset">重发粒子</button>
+        </div>
+        <div class="preset-grid" style="margin-top: 10px;" role="group" aria-label="教材典型情境预设">
+          <button type="button" class="btn preset-btn" id="preset-normal">标准穿出<br><small>U₂=60V</small></button>
+          <button type="button" class="btn preset-btn" id="preset-hit">打板判定<br><small>U₂=200V</small></button>
+          <button type="button" class="btn preset-btn" id="preset-zero">零偏转<br><small>U₂=0V</small></button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">粒子与电场参数调节</h2>
+        <div class="control-row">
+          <span class="control-label-line"><span>带电粒子种类（比荷对比）</span></span>
+          <div class="segmented" role="group" aria-label="带电粒子种类">
+            <button type="button" id="sp-electron" aria-pressed="true">电子 e⁻</button>
+            <button type="button" id="sp-anion" aria-pressed="false">负离子 X⁻</button>
+            <button type="button" id="sp-proton" aria-pressed="false">质子 p⁺</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <label class="control-label-line" for="slider-u1">
+            <span>加速电压 U₁</span>
+            <span class="control-val" id="label-u1">1000 V</span>
+          </label>
+          <input type="range" id="slider-u1" min="200" max="2500" step="50" value="1000" />
+        </div>
+
+        <div class="control-row">
+          <label class="control-label-line" for="slider-u2">
+            <span>偏转电压 U₂（上板−下板）</span>
+            <span class="control-val" id="label-u2">+60 V</span>
+          </label>
+          <input type="range" id="slider-u2" min="-250" max="250" step="10" value="60" />
+        </div>
+
+        <div class="control-row">
+          <label class="control-label-line" for="slider-l">
+            <span>偏转极板长度 L</span>
+            <span class="control-val" id="label-l">0.10 m</span>
+          </label>
+          <input type="range" id="slider-l" min="0.04" max="0.16" step="0.01" value="0.10" />
+        </div>
+
+        <div class="control-row">
+          <label class="control-label-line" for="slider-d">
+            <span>偏转极板间距 d</span>
+            <span class="control-val" id="label-d">0.020 m</span>
+          </label>
+          <input type="range" id="slider-d" min="0.010" max="0.040" step="0.002" value="0.020" />
+        </div>
+
+        <div class="control-row">
+          <label class="control-label-line" for="slider-lscreen">
+            <span>板右端到屏距 L屏</span>
+            <span class="control-val" id="label-lscreen">0.15 m</span>
+          </label>
+          <input type="range" id="slider-lscreen" min="0.05" max="0.25" step="0.01" value="0.15" />
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          极板间为理想匀强电场且忽略边缘效应，真空中忽略带电粒子重力与相对论效应；当理论偏转位移 |y| ≥ d/2 时，粒子击中极板停止前进，无法到达荧光屏。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

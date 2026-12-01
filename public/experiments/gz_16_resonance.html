@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1e3a73">
+  <title>受迫振动与共振 · 高中物理纯抽象互动仿真</title>
+  <style>
+    [hidden] { display: none !important; }
+
+    :root {
+      --ink: #162647;
+      --indigo: #234380;
+      --indigo-deep: #152b57;
+      --indigo-soft: #e8eefb;
+      --muted: #56688a;
+      --line: #d2dcef;
+      --paper: #f1f5fc;
+      --card: #ffffff;
+      --gold: #c9861f;
+      --gold-bright: #ffca57;
+      --crimson: #c8322b;
+      --crimson-soft: #fdeeee;
+      --cyan: #0e7ea8;
+      --cyan-soft: #e7f6fc;
+      --emerald: #178055;
+      --emerald-soft: #e6f7ef;
+      --stage-bg: #091126;
+      font: 15px/1.5 "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+
+    button {
+      cursor: pointer;
+      background: #f6f9ff;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      min-height: 36px;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) { background: #e6eefc; border-color: #b4c5e8; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    button[aria-pressed="true"], button.primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+    button[aria-pressed="true"]:hover, button.primary:hover { background: var(--indigo-deep); }
+    button.sweep-btn[aria-pressed="true"] {
+      background: linear-gradient(135deg, #c9861f, #df9c2d);
+      border-color: #b87716;
+      color: #101b36;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #eaf0fc, #e3ebfa);
+    }
+    .headin, main { width: min(1480px, 95.5%); margin: auto; }
+    .headin { display: flex; gap: 15px; align-items: center; min-height: 54px; }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; letter-spacing: 0.02em; color: var(--indigo-deep);
+    }
+    .mark {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--indigo); color: #ffe3a8;
+      font: 700 18px/1 Georgia, serif;
+    }
+    .headsub {
+      border-left: 1px solid #bac7e3; padding-left: 15px;
+      font-size: 0.84rem; color: var(--muted);
+    }
+    #full { margin-left: auto; background: rgba(255, 255, 255, 0.72); }
+
+    main { padding-bottom: 28px; }
+
+    .intro { margin: 18px 0 14px; }
+    .kicker {
+      font-size: 0.74rem; color: #4d6394; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    h1, h2, p { margin: 0; }
+    h1 {
+      font-size: clamp(26px, 3vw, 39px);
+      letter-spacing: -0.02em;
+      font-family: "STSong", "SimSun", Georgia, serif;
+      line-height: 1.18;
+      margin: 4px 0 5px;
+      color: var(--indigo-deep);
+    }
+    .intro p { color: var(--muted); font-size: 0.92rem; max-width: 78ch; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(350px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 3px 14px rgba(20, 42, 85, 0.07);
+    }
+
+    .stage { padding: 12px; }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; padding: 0 2px 10px;
+    }
+    .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tools button { min-height: 34px; padding: 5px 11px; font-size: 0.82rem; }
+
+    #viewport {
+      position: relative;
+      background: var(--stage-bg);
+      border-radius: 11px;
+      overflow: hidden;
+      height: clamp(430px, 56vh, 560px);
+      border: 1px solid #1b2d59;
+      user-select: none;
+    }
+    #simCanvas { width: 100%; height: 100%; display: block; }
+
+    .hud-top {
+      position: absolute; top: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 8px; pointer-events: none; flex-wrap: wrap;
+    }
+    .hud-badge {
+      background: rgba(9, 17, 38, 0.84);
+      color: #dce8ff;
+      border: 1px solid rgba(140, 174, 240, 0.34);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-badge.is-res { border-color: rgba(255, 202, 87, 0.78); color: #ffe799; }
+
+    .stagefoot {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; padding: 10px 2px 0;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .legend { display: flex; gap: 13px; flex-wrap: wrap; align-items: center; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .lg-drv { background: #f43f5e; }
+    .lg-tgt { background: #ffca57; }
+    .lg-oth { background: #38bdf8; }
+    .lg-ref { background: #64748b; border-radius: 2px !important; }
+
+    /* 五摆振幅并排对照表 */
+    .table-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .pill {
+      font-size: 0.75rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--indigo-soft); color: var(--indigo-deep);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.is-res { background: #fff4d6; color: #9c620a; border: 1px solid #f2ce7e; }
+
+    .pend-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .pend-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: #f8faff;
+      font-variant-numeric: tabular-nums;
+    }
+    .pend-item.is-target {
+      background: #fffaf0;
+      border-color: #eab754;
+      box-shadow: 0 2px 8px rgba(201, 134, 31, 0.14);
+    }
+    .pend-name {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; font-weight: 800; color: var(--indigo-deep);
+    }
+    .pend-item.is-target .pend-name { color: #9e6108; }
+    .pend-meta { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .pend-amp {
+      font-size: 1.25rem; font-weight: 800; color: var(--cyan);
+      margin: 5px 0 4px; line-height: 1.1;
+    }
+    .pend-item.is-target .pend-amp { color: #b86c08; }
+    .pend-bar-bg {
+      height: 7px; border-radius: 4px; background: #e1e9f8; overflow: hidden;
+    }
+    .pend-bar-fill {
+      height: 100%; border-radius: 4px; background: #38bdf8;
+      transition: width 0.12s linear;
+    }
+    .pend-item.is-target .pend-bar-fill { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .pend-freq-note { font-size: 0.71rem; color: var(--muted); margin-top: 5px; }
+
+    /* 右侧数据与控制面板 */
+    aside { display: flex; flex-direction: column; gap: 14px; }
+    .panel { padding: 14px 16px; }
+
+    .metrics-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 10px;
+    }
+    .m-box {
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 9px; background: #f7faff; font-variant-numeric: tabular-nums;
+    }
+    .m-box.is-drv { background: #fff1f3; border-color: #f4c0ca; }
+    .m-box.is-nat { background: #edf7fc; border-color: #b7dff2; }
+    .m-box.is-amp { background: #fff8e7; border-color: #efd08d; }
+    .m-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .m-val { font-size: 1.26rem; font-weight: 800; margin-top: 2px; line-height: 1.15; color: var(--indigo-deep); }
+    .m-box.is-drv .m-val { color: var(--crimson); }
+    .m-box.is-nat .m-val { color: var(--cyan); }
+    .m-box.is-amp .m-val { color: #a96707; }
+    .m-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+    .ratio-banner {
+      background: #f5f8ff; border: 1px solid #dbe5f7;
+      border-radius: 10px; padding: 9px 11px; margin-bottom: 10px;
+      font-size: 0.8rem; font-variant-numeric: tabular-nums;
+    }
+    .ratio-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 4px;
+    }
+    .ratio-row:last-child { margin-bottom: 0; }
+    .ratio-row strong { color: var(--indigo-deep); }
+
+    .control-group { margin-bottom: 13px; }
+    .control-group:last-of-type { margin-bottom: 4px; }
+    .ctl-head {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;
+    }
+    .ctl-head label { font-size: 0.85rem; font-weight: 700; color: var(--indigo-deep); }
+    .ctl-val { font-size: 0.94rem; font-weight: 800; color: var(--indigo); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--indigo); cursor: pointer; }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-row button { flex: 1; min-height: 30px; padding: 4px 6px; font-size: 0.74rem; white-space: nowrap; }
+
+    .damping-note {
+      margin-top: 10px; padding: 9px 11px; border-radius: 9px;
+      background: #f8faff; border: 1px solid #d9e3f5;
+      font-size: 0.79rem; color: var(--muted); line-height: 1.55;
+    }
+    .damping-note strong { color: var(--indigo-deep); }
+
+    /* 底部纯抽象知识点区 */
+    .lesson { padding: 14px 18px; margin-top: 14px; }
+    .lessons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 9px; }
+    .lessons b { color: var(--indigo); font-size: 0.9rem; }
+    .lessons p { color: var(--muted); font-size: 0.83rem; margin-top: 4px; line-height: 1.55; }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: minmax(0, 1.45fr) minmax(310px, 1fr); }
+      .pend-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .layout { display: flex; flex-direction: column; }
+      aside { width: 100%; }
+      .pend-grid { grid-template-columns: repeat(2, 1fr); }
+      .lessons { grid-template-columns: 1fr; }
+      #viewport { height: 390px; }
+    }
+    @media (max-width: 520px) {
+      .headsub { display: none; }
+      .metrics-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="headin">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">Ω</span>
+        <span>机械振动 · 受迫振动与共振</span>
+      </div>
+      <span class="headsub">高中物理 · 选择性必修一 · 经典巴顿摆与共振曲线纯抽象仿真</span>
+      <button id="full" type="button">⛶ 课堂全屏</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div class="kicker">纯抽象力学实验室 · 固有频率 · 驱动频率 · 共振与阻尼</div>
+      <h1>受迫振动与共振曲线</h1>
+      <p>同一根横杆上挂着一排摆长不同的单摆。红色驱动摆起摆后通过横杆施加周期性驱动力：<strong>所有从动摆最终都按驱动频率振动</strong>，但只有与驱动摆摆长相同（f驱 = f固）的那一个摆振幅骤增发生共振。</p>
+    </div>
+
+    <div class="layout">
+      <div>
+        <section class="card stage" aria-label="受迫振动与共振曲线联动画布">
+          <div class="bar">
+            <div class="tools" role="group" aria-label="动画与扫频控制">
+              <button type="button" id="playBtn" aria-pressed="true">⏸ 暂停</button>
+              <button type="button" id="sweepBtn" class="sweep-btn" aria-pressed="false">▶ 连续自动扫频</button>
+              <button type="button" id="resJumpBtn">🎯 精准调到共振 (f驱/f固 = 1)</button>
+              <button type="button" id="resetBtn">↺ 复位默认</button>
+            </div>
+            <div class="tools" role="group" aria-label="参考曲线开关">
+              <button type="button" id="refCurveBtn" aria-pressed="true">📉 叠加低阻尼参考线</button>
+            </div>
+          </div>
+
+          <div id="viewport">
+            <canvas id="simCanvas" role="img" aria-label="左侧横杆挂驱动摆和五个不同摆长的单摆，右侧实时绘制目标摆振幅随驱动频率变化的共振曲线"></canvas>
+            <div class="hud-top">
+              <span class="hud-badge is-res" id="hudStatus">共振状态！f驱 / f固 = 1.00 · 摆 C（等长 1.00 m）振幅最大</span>
+              <span class="hud-badge" id="hudPeak">共振峰位置：f驱 / f固 = 1.00 · 峰值振幅 = 27.5°</span>
+            </div>
+          </div>
+
+          <div class="stagefoot">
+            <div class="legend">
+              <span><i class="lg-drv"></i>驱动摆（决定 f驱）</span>
+              <span><i class="lg-tgt"></i>目标摆 C（L = 1.00 m，f固 = 0.50 Hz）</span>
+              <span><i class="lg-oth"></i>其他摆长从动摆</span>
+              <span><i class="lg-ref"></i>低阻尼（ζ = 0.04）参考曲线</span>
+            </div>
+            <div>受迫稳定后：每个从动摆的振动频率都等于 f驱</div>
+          </div>
+        </section>
+
+        <!-- 一排五个从动摆实时对照卡片 -->
+        <section class="card table-card" aria-label="一排单摆振幅与频率实时对照">
+          <div class="card-head">
+            <span class="kicker">横杆五摆实时振幅对比（等长摆 C vs 摆长相差 ±20%、±40% 的摆）</span>
+            <span class="pill is-res" id="contrastPill">等长摆 C (27.5°) 显著大于 −20% 摆 B (9.2°) 与 +20% 摆 E (11.0°)</span>
+          </div>
+          <div class="pend-grid" id="pendGrid"></div>
+        </section>
+      </div>
+
+      <aside>
+        <!-- 数据面板：并排显示驱动频率、固有频率、当前振幅 -->
+        <section class="card panel" aria-label="核心频率与振幅读数">
+          <div class="card-head">
+            <span class="kicker">目标摆 C 实时数据面板</span>
+            <span class="pill is-res" id="resStatePill">发生共振 (f驱 = f固)</span>
+          </div>
+
+          <div class="metrics-3">
+            <div class="m-box is-drv">
+              <div class="m-label">驱动频率 f驱</div>
+              <div class="m-val" id="fDriveVal">0.50 Hz</div>
+              <div class="m-sub" id="lDriveSub">驱动摆长 1.00 m</div>
+            </div>
+            <div class="m-box is-nat">
+              <div class="m-label">固有频率 f固</div>
+              <div class="m-val" id="fNatVal">0.50 Hz</div>
+              <div class="m-sub">摆 C 摆长 1.00 m</div>
+            </div>
+            <div class="m-box is-amp">
+              <div class="m-label">当前振幅 A</div>
+              <div class="m-val" id="curAmpVal">27.5°</div>
+              <div class="m-sub" id="peakAmpSub">峰值 27.5°</div>
+            </div>
+          </div>
+
+          <div class="ratio-banner">
+            <div class="ratio-row">
+              <span>频率比 f驱 / f固</span>
+              <strong id="ratioVal">1.00</strong>
+            </div>
+            <div class="ratio-row">
+              <span>目标摆 C 实际振动频率</span>
+              <strong id="actualFreqVal">0.50 Hz（严格等于 f驱）</strong>
+            </div>
+            <div class="ratio-row">
+              <span>共振曲线峰值所在位置</span>
+              <strong id="peakPosVal">f驱 / f固 = 1.00（f驱 = 0.50 Hz）</strong>
+            </div>
+            <div class="ratio-row">
+              <span>当前阻尼下的共振峰高度</span>
+              <strong id="peakHeightVal">27.5°（有限值，不会无限大）</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- 参数滑杆控制 -->
+        <section class="card panel" aria-label="驱动频率与阻尼滑杆">
+          <div class="card-head">
+            <span class="kicker">扫频与阻尼调节</span>
+            <span class="pill">g = 9.8 m/s²</span>
+          </div>
+
+          <div class="control-group">
+            <div class="ctl-head">
+              <label for="ratioSlider">驱动频率（频率比 f驱 / f固）</label>
+              <span class="ctl-val" id="ratioSliderVal">1.00×（0.50 Hz）</span>
+            </div>
+            <input id="ratioSlider" type="range" min="0.40" max="1.80" step="0.01" value="1.00">
+            <div class="preset-row">
+              <button type="button" data-ratio="0.65">低频 0.65×</button>
+              <button type="button" data-ratio="1.00">共振 1.00×</button>
+              <button type="button" data-ratio="1.12">匹配摆B 1.12×</button>
+              <button type="button" data-ratio="1.45">高频 1.45×</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="ctl-head">
+              <label for="dampSlider">系统阻尼系数 ζ（空气阻力与摩擦）</label>
+              <span class="ctl-val" id="dampVal">0.04（小阻尼）</span>
+            </div>
+            <input id="dampSlider" type="range" min="0.03" max="0.30" step="0.01" value="0.04">
+            <div class="preset-row">
+              <button type="button" data-damp="0.04">小阻尼 0.04</button>
+              <button type="button" data-damp="0.10">中阻尼 0.10</button>
+              <button type="button" data-damp="0.22">大阻尼 0.22</button>
+            </div>
+          </div>
+
+          <div class="damping-note" id="dampingNote">
+            <strong>阻尼规律：</strong>当前 ζ = 0.04，峰值振幅 = <strong>27.5°</strong>。增大阻尼后，共振曲线峰值会<strong>明显变矮、峰形变宽</strong>，但峰值仍位于 f驱 / f固 = 1 处。
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="card lesson" aria-label="受迫振动与共振核心要点">
+      <span class="kicker">核心知识点 · 攻克三大理解卡点</span>
+      <div class="lessons">
+        <div>
+          <b>① 为什么偏偏在 f驱 = f固 时振幅骤增？</b>
+          <p>每个单摆的固有频率只由自身摆长与重力加速度决定（f固 = 1/(2π)·√(g/L)）。当驱动力节奏恰好与摆的固有节奏同步时，每一次推力都在最有利的时机做正功，能量持续累积，振幅骤增。</p>
+        </div>
+        <div>
+          <b>② 共振时振幅会无限变大吗？</b>
+          <p><strong>不会！</strong>现实系统始终存在阻尼（空气阻力、悬点摩擦）。振幅越大，每周期消耗的能量越多；当驱动力输入功率与阻尼消耗功率相等时，振幅稳定在一个有限峰值。阻尼越大，峰越矮越宽。</p>
+        </div>
+        <div>
+          <b>③ 受迫振动频率到底由谁决定？</b>
+          <p>受迫振动稳定后，<strong>无论单摆自身摆长是多少，它的实际振动频率都严格等于驱动力频率 f驱</strong>，与固有频率 f固 无关；固有频率只决定它“跟不跟得上节奏”（即振幅有多大）。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =====================================================
+      // 1. 物理模型（严格保持共振峰在 r = f驱 / f固 = 1 处）
+      // =====================================================
+      const G = 9.8;
+      const DRIVE_SCALE = 2.2; // 驱动强度系数（度），zeta=0.04 时共振峰 = 2.2 / (2*0.04) = 27.5°
+
+      const PENDULUMS = [
+        { id: 'A', name: '摆 A', L: 0.60, diffTag: '−40%', isTarget: false },
+        { id: 'B', name: '摆 B', L: 0.80, diffTag: '−20%', isTarget: false },
+        { id: 'C', name: '摆 C（目标）', L: 1.00, diffTag: '等长', isTarget: true },
+        { id: 'E', name: '摆 E', L: 1.20, diffTag: '+20%', isTarget: false },
+        { id: 'F', name: '摆 F', L: 1.40, diffTag: '+40%', isTarget: false }
+      ].map(p => ({
+        ...p,
+        fNat: (1 / (2 * Math.PI)) * Math.sqrt(G / p.L)
+      }));
+
+      const TARGET_PEND = PENDULUMS[2]; // 摆 C, L = 1.00 m, fNat ≈ 0.4983 Hz
+
+      // 能量/速度耦合稳态共振响应：峰值严格在 r = 1 处，A(1) = DRIVE_SCALE / (2 * zeta)
+      function calcAmplitudeDeg(fDrive, fNat, zeta) {
+        const r = fDrive / fNat;
+        const denom = Math.sqrt(Math.pow(r - 1 / r, 2) + Math.pow(2 * zeta, 2));
+        return DRIVE_SCALE / denom;
+      }
+
+      function calcPhaseLag(fDrive, fNat, zeta) {
+        const r = fDrive / fNat;
+        return Math.atan2(2 * zeta * r, 1 - r * r);
+      }
+
+      function calcPeakAmplitudeDeg(zeta) {
+        return DRIVE_SCALE / (2 * zeta);
+      }
+
+      // =====================================================
+      // 2. 应用状态
+      // =====================================================
+      const state = {
+        ratio: 1.00,         // fDrive / fNat(C)
+        zeta: 0.04,          // 阻尼比 0.03..0.30
+        playing: true,
+        sweeping: false,
+        sweepDir: 1,
+        showRefCurve: true,
+        simTime: 0
+      };
+
+      function getDriveFreq() {
+        return state.ratio * TARGET_PEND.fNat;
+      }
+
+      function getDriveLength() {
+        const f = getDriveFreq();
+        return G / Math.pow(2 * Math.PI * f, 2);
+      }
+
+      // =====================================================
+      // 3. DOM 引用
+      // =====================================================
+      const simCanvas = document.getElementById('simCanvas');
+      const simCtx = simCanvas.getContext('2d');
+
+      const playBtn = document.getElementById('playBtn');
+      const sweepBtn = document.getElementById('sweepBtn');
+      const resJumpBtn = document.getElementById('resJumpBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const refCurveBtn = document.getElementById('refCurveBtn');
+      const fullBtn = document.getElementById('full');
+
+      const ratioSlider = document.getElementById('ratioSlider');
+      const dampSlider = document.getElementById('dampSlider');
+      const ratioSliderVal = document.getElementById('ratioSliderVal');
+      const dampVal = document.getElementById('dampVal');
+
+      const hudStatus = document.getElementById('hudStatus');
+      const hudPeak = document.getElementById('hudPeak');
+      const resStatePill = document.getElementById('resStatePill');
+      const contrastPill = document.getElementById('contrastPill');
+
+      const fDriveVal = document.getElementById('fDriveVal');
+      const lDriveSub = document.getElementById('lDriveSub');
+      const fNatVal = document.getElementById('fNatVal');
+      const curAmpVal = document.getElementById('curAmpVal');
+      const peakAmpSub = document.getElementById('peakAmpSub');
+      const ratioVal = document.getElementById('ratioVal');
+      const actualFreqVal = document.getElementById('actualFreqVal');
+      const peakPosVal = document.getElementById('peakPosVal');
+      const peakHeightVal = document.getElementById('peakHeightVal');
+      const dampingNote = document.getElementById('dampingNote');
+      const pendGrid = document.getElementById('pendGrid');
+
+      // 初始化 5 摆卡片 DOM
+      const pendCards = {};
+      PENDULUMS.forEach(p => {
+        const el = document.createElement('div');
+        el.className = 'pend-item' + (p.isTarget ? ' is-target' : '');
+        el.innerHTML = `
+          <div class="pend-name">
+            <span>${p.name}</span>
+            <span>${p.diffTag}</span>
+          </div>
+          <div class="pend-meta">L = ${p.L.toFixed(2)} m · f固 = ${p.fNat.toFixed(2)} Hz</div>
+          <div class="pend-amp" id="amp_${p.id}">0.0°</div>
+          <div class="pend-bar-bg"><div class="pend-bar-fill" id="bar_${p.id}" style="width:0%"></div></div>
+          <div class="pend-freq-note" id="freq_${p.id}">振动频率 = 0.50 Hz</div>
+        `;
+        pendGrid.appendChild(el);
+        pendCards[p.id] = {
+          ampEl: el.querySelector(`#amp_${p.id}`),
+          barEl: el.querySelector(`#bar_${p.id}`),
+          freqEl: el.querySelector(`#freq_${p.id}`)
+        };
+      });
+
+      // =====================================================
+      // 4. UI 同步
+      // =====================================================
+      function dampLabel(z) {
+        if (z <= 0.06) return '小阻尼';
+        if (z <= 0.14) return '中阻尼';
+        return '大阻尼';
+      }
+
+      function syncUI() {
+        const fDrive = getDriveFreq();
+        const lDrive = getDriveLength();
+        const fNatC = TARGET_PEND.fNat;
+        const ampC = calcAmplitudeDeg(fDrive, fNatC, state.zeta);
+        const peakAmp = calcPeakAmplitudeDeg(state.zeta);
+
+        ratioSlider.value = state.ratio.toFixed(2);
+        dampSlider.value = state.zeta.toFixed(2);
+        ratioSliderVal.textContent = `${state.ratio.toFixed(2)}×（${fDrive.toFixed(2)} Hz）`;
+        dampVal.textContent = `${state.zeta.toFixed(2)}（${dampLabel(state.zeta)}）`;
+
+        fDriveVal.textContent = `${fDrive.toFixed(2)} Hz`;
+        lDriveSub.textContent = `驱动摆长 ${lDrive.toFixed(2)} m`;
+        fNatVal.textContent = `${fNatC.toFixed(2)} Hz`;
+        curAmpVal.textContent = `${ampC.toFixed(1)}°`;
+        peakAmpSub.textContent = `峰值 ${peakAmp.toFixed(1)}°`;
+
+        ratioVal.textContent = state.ratio.toFixed(2);
+        actualFreqVal.textContent = `${fDrive.toFixed(2)} Hz（严格等于 f驱）`;
+        peakPosVal.textContent = `f驱 / f固 = 1.00（f驱 = ${fNatC.toFixed(2)} Hz）`;
+        peakHeightVal.textContent = `${peakAmp.toFixed(1)}°（有限值，不会无限大）`;
+
+        const isRes = Math.abs(state.ratio - 1.0) < 0.025;
+        resStatePill.textContent = isRes ? '发生共振 (f驱 ≈ f固)' : (state.ratio < 1 ? '低于固有频率' : '高于固有频率');
+        resStatePill.className = 'pill' + (isRes ? ' is-res' : '');
+
+        hudStatus.textContent = isRes
+          ? `共振状态！f驱 / f固 = ${state.ratio.toFixed(2)} · 等长摆 C 振幅最大（${ampC.toFixed(1)}°）`
+          : `受迫振动中 · f驱 / f固 = ${state.ratio.toFixed(2)} · 摆 C 振幅 ${ampC.toFixed(1)}°`;
+        hudStatus.className = 'hud-badge' + (isRes ? ' is-res' : '');
+        hudPeak.textContent = `共振峰位置：f驱 / f固 = 1.00 · 当前阻尼峰值 = ${peakAmp.toFixed(1)}°`;
+
+        dampingNote.innerHTML = `<strong>阻尼规律：</strong>当前 ζ = ${state.zeta.toFixed(2)}，共振峰高度 = <strong>${peakAmp.toFixed(1)}°</strong>（基准 ζ = 0.04 时为 27.5°）。阻尼越大，峰越矮、越宽，但峰值仍在 f驱 / f固 = 1 处。`;
+
+        // 更新五摆卡片
+        const amps = {};
+        PENDULUMS.forEach(p => {
+          const a = calcAmplitudeDeg(fDrive, p.fNat, state.zeta);
+          amps[p.id] = a;
+          const card = pendCards[p.id];
+          card.ampEl.textContent = `${a.toFixed(1)}°`;
+          card.barEl.style.width = `${Math.min(100, (a / 36) * 100).toFixed(1)}%`;
+          card.freqEl.textContent = `振动频率 = ${fDrive.toFixed(2)} Hz`;
+        });
+
+        contrastPill.textContent = `等长摆 C (${amps.C.toFixed(1)}°) vs −20% 摆 B (${amps.B.toFixed(1)}°) · +20% 摆 E (${amps.E.toFixed(1)}°)`;
+
+        playBtn.textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+        playBtn.setAttribute('aria-pressed', String(state.playing));
+        sweepBtn.textContent = state.sweeping ? '⏹ 停止扫频' : '▶ 连续自动扫频';
+        sweepBtn.setAttribute('aria-pressed', String(state.sweeping));
+        refCurveBtn.setAttribute('aria-pressed', String(state.showRefCurve));
+      }
+
+      // =====================================================
+      // 5. 画布尺寸自适应与绘制
+      // =====================================================
+      function resizeCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width * dpr));
+        const h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      function renderCanvas() {
+        const { w, h, dpr } = resizeCanvas(simCanvas);
+        const ctx = simCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#081024');
+        bg.addColorStop(1, '#0e1a36');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const fDrive = getDriveFreq();
+        const omegaDrive = 2 * Math.PI * fDrive;
+        const lDrive = Math.max(0.35, Math.min(1.65, getDriveLength()));
+
+        // 分区：左 56% 巴顿摆装置，右 44% 共振曲线
+        const splitX = w * 0.555;
+        ctx.strokeStyle = 'rgba(148, 179, 232, 0.22)';
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(splitX, 46);
+        ctx.lineTo(splitX, h - 16);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // =========================================
+        // 左侧：经典横杆一排单摆（驱动摆 + 五个从动摆）
+        // =========================================
+        const beamL = 26;
+        const beamR = splitX - 24;
+        const beamY = 98;
+        const drivePhase = omegaDrive * state.simTime;
+        const driveAngle = (15 * Math.PI / 180) * Math.sin(drivePhase);
+        const beamSway = Math.sin(drivePhase) * 3.5;
+
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '700 12px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('① 巴顿摆受迫振动装置（横杆传递周期驱动力）', 18, 62);
+
+        // 支架立柱
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(beamL - 6, beamY - 6, 8, h - beamY - 22);
+        ctx.fillRect(beamR - 2, beamY - 6, 8, h - beamY - 22);
+        // 底座
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(beamL - 14, h - 28, beamR - beamL + 28, 10);
+
+        // 弹性水平悬绳/横杆（略微随驱动力振动）
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(beamL, beamY);
+        ctx.quadraticCurveTo((beamL + beamR) * 0.5, beamY + beamSway * 1.4, beamR, beamY);
+        ctx.stroke();
+
+        // 6 个悬点位置：0 号为驱动摆，1..5 为 A B C E F
+        const slots = 6;
+        const usableW = beamR - beamL - 44;
+        const pxPerMeter = Math.min(185, (h - beamY - 90) / 1.45);
+
+        // 先画驱动摆（0号槽）
+        const drvX = beamL + 28;
+        const drvLenPx = Math.min(h - beamY - 66, Math.max(58, lDrive * pxPerMeter));
+        const drvBobX = drvX + Math.sin(driveAngle) * drvLenPx;
+        const drvBobY = beamY + Math.cos(driveAngle) * drvLenPx;
+
+        // 驱动摆摆线与大红球
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(drvX, beamY);
+        ctx.lineTo(drvBobX, drvBobY);
+        ctx.stroke();
+
+        const drvGrad = ctx.createRadialGradient(drvBobX - 4, drvBobY - 4, 2, drvBobX, drvBobY, 15);
+        drvGrad.addColorStop(0, '#ffe4e6');
+        drvGrad.addColorStop(0.5, '#f43f5e');
+        drvGrad.addColorStop(1, '#9f1239');
+        ctx.fillStyle = drvGrad;
+        ctx.beginPath();
+        ctx.arc(drvBobX, drvBobY, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fecdd3';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fda4af';
+        ctx.font = '700 11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('驱动摆', drvX, beamY - 12);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px Consolas, sans-serif';
+        ctx.fillText(`f驱=${fDrive.toFixed(2)}Hz`, drvX, h - 38);
+
+        // 沿横杆的驱动力传播波纹指示
+        const pulseX = drvX + ((state.simTime * 110) % (usableW));
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.7)';
+        ctx.beginPath();
+        ctx.arc(pulseX, beamY + beamSway * 0.7, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 再画 5 个从动摆
+        PENDULUMS.forEach((p, idx) => {
+          const anchorX = beamL + 36 + ((idx + 1) / (slots - 1)) * (usableW - 10);
+          const lenPx = p.L * pxPerMeter;
+          const ampDeg = calcAmplitudeDeg(fDrive, p.fNat, state.zeta);
+          const lag = calcPhaseLag(fDrive, p.fNat, state.zeta);
+          // 视觉最大摆角适度限幅防止重叠，同时严格保持单调正比关系
+          const visAmpRad = (Math.min(34, ampDeg) * Math.PI) / 180;
+          const curAngle = visAmpRad * Math.sin(drivePhase - lag);
+
+          const bobX = anchorX + Math.sin(curAngle) * lenPx;
+          const bobY = beamY + Math.cos(curAngle) * lenPx;
+
+          // 摆幅扇形包络残影
+          ctx.save();
+          ctx.strokeStyle = p.isTarget ? 'rgba(255, 202, 87, 0.35)' : 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = p.isTarget ? 3 : 2;
+          ctx.beginPath();
+          ctx.arc(anchorX, beamY, lenPx, Math.PI * 0.5 - visAmpRad, Math.PI * 0.5 + visAmpRad);
+          ctx.stroke();
+          ctx.restore();
+
+          // 摆线
+          ctx.strokeStyle = p.isTarget ? '#fde68a' : '#93c5fd';
+          ctx.lineWidth = p.isTarget ? 2.2 : 1.6;
+          ctx.beginPath();
+          ctx.moveTo(anchorX, beamY);
+          ctx.lineTo(bobX, bobY);
+          ctx.stroke();
+
+          // 摆球
+          const r = p.isTarget ? 12.5 : 10;
+          const bGrad = ctx.createRadialGradient(bobX - 3, bobY - 3, 1.5, bobX, bobY, r);
+          if (p.isTarget) {
+            bGrad.addColorStop(0, '#fef9c3');
+            bGrad.addColorStop(0.5, '#fbbf24');
+            bGrad.addColorStop(1, '#b45309');
+          } else {
+            bGrad.addColorStop(0, '#e0f2fe');
+            bGrad.addColorStop(0.5, '#38bdf8');
+            bGrad.addColorStop(1, '#0369a1');
+          }
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.arc(bobX, bobY, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 顶部编号与底部振幅
+          ctx.fillStyle = p.isTarget ? '#ffca57' : '#cbd5e1';
+          ctx.font = p.isTarget ? '700 11px "Microsoft YaHei", sans-serif' : '600 11px "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(p.isTarget ? 'C(目标)' : p.id, anchorX, beamY - 12);
+
+          ctx.fillStyle = p.isTarget ? '#fde68a' : '#7dd3fc';
+          ctx.font = '700 11px Consolas, sans-serif';
+          ctx.fillText(`${ampDeg.toFixed(1)}°`, anchorX, h - 52);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px Consolas, sans-serif';
+          ctx.fillText(`${p.L.toFixed(1)}m`, anchorX, h - 38);
+        });
+
+        // =========================================
+        // 右侧：目标摆 C 的共振曲线（A vs f驱 / f固）
+        // =========================================
+        const gL = splitX + 54;
+        const gR = w - 24;
+        const gT = 82;
+        const gB = h - 54;
+        const gW = gR - gL;
+        const gH = gB - gT;
+
+        const rMin = 0.4, rMax = 1.8;
+        const aMax = 40; // 纵轴量程 0..40°
+        const rToX = (r) => gL + ((r - rMin) / (rMax - rMin)) * gW;
+        const aToY = (a) => gB - (Math.min(aMax, a) / aMax) * gH;
+
+        ctx.fillStyle = '#ffca57';
+        ctx.font = '700 12px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('② 目标摆 C 共振曲线（振幅 A — 驱动频率比）', gL - 8, 62);
+
+        // 网格
+        ctx.strokeStyle = 'rgba(130, 168, 235, 0.13)';
+        ctx.lineWidth = 1;
+        for (let r = 0.4; r <= 1.801; r += 0.2) {
+          const gx = rToX(r);
+          ctx.beginPath(); ctx.moveTo(gx, gT); ctx.lineTo(gx, gB); ctx.stroke();
+          ctx.fillStyle = Math.abs(r - 1.0) < 0.01 ? '#ffca57' : '#94a3b8';
+          ctx.font = Math.abs(r - 1.0) < 0.01 ? '700 11px Consolas, sans-serif' : '10px Consolas, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(r.toFixed(1), gx, gB + 16);
+        }
+        for (let a = 0; a <= aMax; a += 10) {
+          const gy = aToY(a);
+          ctx.beginPath(); ctx.moveTo(gL, gy); ctx.lineTo(gR, gy); ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px Consolas, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${a}°`, gL - 7, gy + 3.5);
+        }
+
+        // 坐标轴
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(gL, gT - 6); ctx.lineTo(gL, gB); ctx.lineTo(gR + 6, gB);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2ecff';
+        ctx.font = '700 11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('振幅 A', gL + 5, gT - 2);
+        ctx.textAlign = 'center';
+        ctx.fillText('频率比 f驱 / f固', (gL + gR) * 0.5, gB + 36);
+
+        // f驱 / f固 = 1.0 共振竖虚线
+        const xRes = rToX(1.0);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(255, 202, 87, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(xRes, gT);
+        ctx.lineTo(xRes, gB);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#ffca57';
+        ctx.font = '700 10px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('共振 f驱 = f固', xRes, gT + 12);
+
+        // 低阻尼参考曲线 (zeta = 0.04)
+        if (state.showRefCurve && Math.abs(state.zeta - 0.04) > 0.005) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i <= 200; i++) {
+            const r = rMin + (i / 200) * (rMax - rMin);
+            const amp = calcAmplitudeDeg(r * TARGET_PEND.fNat, TARGET_PEND.fNat, 0.04);
+            const px = rToX(r), py = aToY(amp);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 当前阻尼下的共振曲线
+        ctx.strokeStyle = '#ffca57';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 220; i++) {
+          const r = rMin + (i / 220) * (rMax - rMin);
+          const amp = calcAmplitudeDeg(r * TARGET_PEND.fNat, TARGET_PEND.fNat, state.zeta);
+          const px = rToX(r), py = aToY(amp);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // 曲线下方半透明填充
+        ctx.lineTo(rToX(rMax), gB);
+        ctx.lineTo(rToX(rMin), gB);
+        ctx.closePath();
+        const fillGrad = ctx.createLinearGradient(0, gT, 0, gB);
+        fillGrad.addColorStop(0, 'rgba(255, 202, 87, 0.24)');
+        fillGrad.addColorStop(1, 'rgba(255, 202, 87, 0.02)');
+        ctx.fillStyle = fillGrad;
+        ctx.fill();
+
+        // 当前工作点红圆点
+        const curAmp = calcAmplitudeDeg(fDrive, TARGET_PEND.fNat, state.zeta);
+        const curPX = rToX(state.ratio);
+        const curPY = aToY(curAmp);
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(gL, curPY); ctx.lineTo(curPX, curPY); ctx.lineTo(curPX, gB);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(curPX, curPY, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // 当前点浮标
+        const tagX = curPX > gL + gW * 0.62 ? curPX - 122 : curPX + 10;
+        const tagY = Math.max(gT + 26, curPY - 10);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = 'rgba(255, 202, 87, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(tagX, tagY - 14, 114, 21, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffe799';
+        ctx.font = '700 11px Consolas, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`(${state.ratio.toFixed(2)}, ${curAmp.toFixed(1)}°)`, tagX + 6, tagY);
+
+        ctx.restore();
+      }
+
+      // =====================================================
+      // 6. 交互事件
+      // =====================================================
+      playBtn.addEventListener('click', () => {
+        state.playing = !state.playing;
+        syncUI();
+      });
+
+      sweepBtn.addEventListener('click', () => {
+        state.sweeping = !state.sweeping;
+        if (state.sweeping) {
+          state.playing = true;
+          if (state.ratio >= 1.78) state.ratio = 0.42;
+          state.sweepDir = 1;
+        }
+        syncUI();
+      });
+
+      resJumpBtn.addEventListener('click', () => {
+        state.sweeping = false;
+        state.ratio = 1.00;
+        syncUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.sweeping = false;
+        state.playing = true;
+        state.ratio = 1.00;
+        state.zeta = 0.04;
+        syncUI();
+      });
+
+      refCurveBtn.addEventListener('click', () => {
+        state.showRefCurve = !state.showRefCurve;
+        syncUI();
+      });
+
+      ratioSlider.addEventListener('input', () => {
+        state.sweeping = false;
+        state.ratio = Number(ratioSlider.value);
+        syncUI();
+      });
+
+      dampSlider.addEventListener('input', () => {
+        state.zeta = Number(dampSlider.value);
+        syncUI();
+      });
+
+      document.querySelectorAll('[data-ratio]').forEach(b => b.addEventListener('click', () => {
+        state.sweeping = false;
+        state.ratio = Number(b.dataset.ratio);
+        syncUI();
+      }));
+
+      document.querySelectorAll('[data-damp]').forEach(b => b.addEventListener('click', () => {
+        state.zeta = Number(b.dataset.damp);
+        syncUI();
+      }));
+
+      fullBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      window.__RESONANCE_DEBUG__ = {
+        getState: () => {
+          const fDrive = getDriveFreq();
+          const amps = {};
+          PENDULUMS.forEach(p => { amps[p.id] = Number(calcAmplitudeDeg(fDrive, p.fNat, state.zeta).toFixed(3)); });
+          // 采样曲线寻找实际最大值所在频率比
+          let bestR = 0.4, bestA = -1;
+          for (let r = 0.4; r <= 1.8001; r += 0.005) {
+            const a = calcAmplitudeDeg(r * TARGET_PEND.fNat, TARGET_PEND.fNat, state.zeta);
+            if (a > bestA) { bestA = a; bestR = r; }
+          }
+          return {
+            ratio: state.ratio,
+            zeta: state.zeta,
+            fDrive: Number(fDrive.toFixed(4)),
+            fNatC: Number(TARGET_PEND.fNat.toFixed(4)),
+            amps,
+            peakRatioSampled: Number(bestR.toFixed(3)),
+            peakAmpSampled: Number(bestA.toFixed(3))
+          };
+        }
+      };
+
+      // =====================================================
+      // 7. 主循环
+      // =====================================================
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (state.playing) {
+          state.simTime += dt;
+          if (state.sweeping) {
+            state.ratio += state.sweepDir * dt * 0.22;
+            if (state.ratio >= 1.80) { state.ratio = 1.80; state.sweepDir = -1; }
+            else if (state.ratio <= 0.40) { state.ratio = 0.40; state.sweepDir = 1; }
+            syncUI();
+          }
+        }
+        renderCanvas();
+        requestAnimationFrame(tick);
+      }
+
+      syncUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

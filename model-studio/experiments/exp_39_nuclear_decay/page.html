@@ -1,0 +1,184 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">放射性衰变与半衰期</h1>
+      <span class="lab-book-badge">选择性必修第三册 · 第 5 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 射线分离台</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 半衰期统计</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-legend" aria-label="三种射线图例">
+          <span class="ray-legend-item"><i class="dot-alpha"></i>α 射线 (+2e)</span>
+          <span class="ray-legend-item"><i class="dot-beta"></i>β 射线 (-e)</span>
+          <span class="ray-legend-item"><i class="dot-gamma"></i>γ 射线 (0)</span>
+        </div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-top">俯视偏转</button>
+          <button type="button" class="stage-3d-chip" id="cam-shield">屏蔽特写</button>
+          <button type="button" class="stage-3d-chip" id="cam-detector">荧光屏与计数</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">原子核阵列随机衰变统计（深色：未衰变 · 浅灰：已衰变）</h2>
+            <span class="status-chip tabular-nums" id="badge-decay-2d">剩余 1000 / 1000 (100.0%)</span>
+          </div>
+          <div class="sci-svg-wrap decay-lattice-wrap" id="decay-lattice"></div>
+          <div class="decay-verify-strip">
+            <div><span class="dv-label">模拟剩余核数 N</span><strong class="tabular-nums" id="dv-sim-n">1000</strong></div>
+            <div><span class="dv-label">理论公式 N₀(1/2)^(t/T)</span><strong class="tabular-nums" id="dv-theo-n">1000.0</strong></div>
+            <div><span class="dv-label">指数拟合半衰期 T拟合</span><strong class="tabular-nums" id="dv-fit-t">待采集</strong></div>
+            <div><span class="dv-label">指数回归决定系数 R²</span><strong class="tabular-nums" id="dv-fit-r2">—</strong></div>
+          </div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">剩余原子核数 N-t 指数衰变与拟合曲线</h2>
+            <span class="status-chip is-amber tabular-nums" id="badge-halflife-2d">T = 4.0 s · λ = 0.173 s⁻¹</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-nt"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">当前屏蔽挡板穿透率与磁场偏转定量对比</h2>
+            <span class="status-chip tabular-nums" id="badge-shield-2d">无挡板 · B = 0.60 T</span>
+          </div>
+          <div class="ray-compare-grid" id="ray-compare-2d">
+            <div class="ray-bar-row">
+              <span class="ray-bar-name is-alpha">α 射线 (+2e)</span>
+              <div class="ray-bar-track"><div class="ray-bar-fill is-alpha" id="bar-alpha" style="width: 100%;"></div></div>
+              <span class="ray-bar-meta tabular-nums" id="meta-alpha">透过 100% · +11.0°</span>
+            </div>
+            <div class="ray-bar-row">
+              <span class="ray-bar-name is-beta">β 射线 (-e)</span>
+              <div class="ray-bar-track"><div class="ray-bar-fill is-beta" id="bar-beta" style="width: 100%;"></div></div>
+              <span class="ray-bar-meta tabular-nums" id="meta-beta">透过 100% · -45.6°</span>
+            </div>
+            <div class="ray-bar-row">
+              <span class="ray-bar-name is-gamma">γ 射线 (0)</span>
+              <div class="ray-bar-track"><div class="ray-bar-fill is-gamma" id="bar-gamma" style="width: 100%;"></div></div>
+              <span class="ray-bar-meta tabular-nums" id="meta-gamma">透过 100% · 0.0°</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时测量读数</span>
+          <span class="status-chip tabular-nums" id="readout-time">t = 0.00 s (0.00 T)</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">模拟 N / 理论 N理</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-n">1000 / 1000</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">剩余比例 N / N₀</span>
+            <span class="readout-value tabular-nums" id="val-ratio">100.0%</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">衰变常量 λ / 活度 A</span>
+            <span class="readout-value tabular-nums" id="val-activity">0.173 s⁻¹ · 173 Bq</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">磁偏转角 (α / β / γ)</span>
+            <span class="readout-value is-warn tabular-nums" id="val-angles">+11.0° / -45.6° / 0.0°</span>
+          </div>
+        </div>
+        <div class="ray-pill-row" aria-label="射线屏蔽穿透率">
+          <span class="ray-pill is-alpha tabular-nums" id="pill-alpha">α 透过 100%</span>
+          <span class="ray-pill is-beta tabular-nums" id="pill-beta">β 透过 100%</span>
+          <span class="ray-pill is-gamma tabular-nums" id="pill-gamma">γ 透过 100%</span>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">衰变进程与探究预设</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停</button>
+          <button type="button" class="btn" id="btn-step-half">+1 个半衰期</button>
+          <button type="button" class="btn" id="btn-reset">重置样本</button>
+        </div>
+        <div class="preset-row" aria-label="典型探究预设">
+          <button type="button" class="preset-chip" id="preset-classic">教材典型 (N₀=1000, T=4s)</button>
+          <button type="button" class="preset-chip" id="preset-shield-al">3mm 铝板对比</button>
+          <button type="button" class="preset-chip" id="preset-shield-pb">15mm 铅板屏蔽</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">半衰期与样本数调节</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-n0">
+            <span>初始原子核数 N₀</span>
+            <span class="control-val" id="label-n0">1000 颗</span>
+          </label>
+          <input type="range" id="slider-n0" min="200" max="2000" step="100" value="1000" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-t">
+            <span>半衰期 T</span>
+            <span class="control-val" id="label-t">4.0 s</span>
+          </label>
+          <input type="range" id="slider-t" min="1.0" max="10.0" step="0.5" value="4.0" />
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">匀强磁场与射线穿透挡板</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-b">
+            <span>磁感应强度 B（竖直向上）</span>
+            <span class="control-val" id="label-b">0.60 T</span>
+          </label>
+          <input type="range" id="slider-b" min="0" max="1.2" step="0.05" value="0.6" />
+        </div>
+        <div class="control-row">
+          <span class="control-label-line"><span>屏蔽挡板材质</span><span class="control-val" id="label-shield">无挡板</span></span>
+          <div class="segmented" role="group" aria-label="屏蔽挡板材质">
+            <button type="button" id="shield-none" aria-pressed="true">无</button>
+            <button type="button" id="shield-paper" aria-pressed="false">薄纸</button>
+            <button type="button" id="shield-aluminum" aria-pressed="false">铝板</button>
+            <button type="button" id="shield-lead" aria-pressed="false">铅板</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-thickness">
+            <span>挡板厚度 d</span>
+            <span class="control-val" id="label-thickness">0.0 mm</span>
+          </label>
+          <input type="range" id="slider-thickness" min="0.5" max="30" step="0.5" value="3.0" disabled />
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          放射性元素的半衰期 T 仅由原子核内部结构决定，与温度、压强及所处化学状态无关；单个核何时衰变具有随机性，大样本统计趋近指数衰变规律 N = N₀(1/2)^(t/T)。γ 射线不带电，在磁场中偏转角严格为 0；本演示忽略本底辐射与二次散射效应。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

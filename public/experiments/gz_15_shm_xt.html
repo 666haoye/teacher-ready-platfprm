@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1e3a73">
+  <title>简谐运动与 x-t 图像 · 高中物理纯抽象互动仿真</title>
+  <style>
+    [hidden] { display: none !important; }
+
+    :root {
+      --ink: #162647;
+      --indigo: #234380;
+      --indigo-deep: #152b57;
+      --indigo-soft: #e8eefb;
+      --muted: #56688a;
+      --line: #d2dcef;
+      --paper: #f1f5fc;
+      --card: #ffffff;
+      --gold: #c9861f;
+      --gold-bright: #ffca57;
+      --crimson: #c8322b;
+      --crimson-soft: #fdeeee;
+      --cyan: #0e7ea8;
+      --cyan-soft: #e7f6fc;
+      --emerald: #178055;
+      --emerald-soft: #e6f7ef;
+      --stage-bg: #091126;
+      font: 15px/1.5 "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; color: inherit; }
+
+    button {
+      cursor: pointer;
+      background: #f6f9ff;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      min-height: 36px;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) { background: #e6eefc; border-color: #b4c5e8; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    button[aria-pressed="true"], button.primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+    button[aria-pressed="true"]:hover, button.primary:hover { background: var(--indigo-deep); }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #eaf0fc, #e3ebfa);
+    }
+    .headin, main { width: min(1480px, 95.5%); margin: auto; }
+    .headin { display: flex; gap: 15px; align-items: center; min-height: 54px; }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; letter-spacing: 0.02em; color: var(--indigo-deep);
+    }
+    .mark {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--indigo); color: #ffe3a8;
+      font: 700 18px/1 Georgia, serif;
+    }
+    .headsub {
+      border-left: 1px solid #bac7e3; padding-left: 15px;
+      font-size: 0.84rem; color: var(--muted);
+    }
+    #full { margin-left: auto; background: rgba(255, 255, 255, 0.72); }
+
+    main { padding-bottom: 28px; }
+
+    .intro {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; margin: 18px 0 14px; flex-wrap: wrap;
+    }
+    .kicker {
+      font-size: 0.74rem; color: #4d6394; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    h1, h2, p { margin: 0; }
+    h1 {
+      font-size: clamp(26px, 3vw, 39px);
+      letter-spacing: -0.02em;
+      font-family: "STSong", "SimSun", Georgia, serif;
+      line-height: 1.18;
+      margin: 4px 0 5px;
+      color: var(--indigo-deep);
+    }
+    .intro p { color: var(--muted); font-size: 0.92rem; max-width: 76ch; }
+
+    /* 醒目误区拆解对比条 */
+    .myth-banner {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--crimson);
+      border-radius: 12px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(20, 42, 85, 0.05);
+    }
+    .myth-side {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.88rem;
+    }
+    .myth-tag {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+    }
+    .myth-tag.is-traj { background: var(--cyan-soft); color: var(--cyan); }
+    .myth-tag.is-graph { background: #fff5e2; color: #a86b10; }
+    .myth-vs {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid #f4c1be;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(350px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 3px 14px rgba(20, 42, 85, 0.07);
+    }
+
+    .stage { padding: 12px; }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; padding: 0 2px 10px;
+    }
+    .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tools button { min-height: 34px; padding: 5px 11px; font-size: 0.82rem; }
+
+    #viewport {
+      position: relative;
+      background: var(--stage-bg);
+      border-radius: 11px;
+      overflow: hidden;
+      height: clamp(440px, 57vh, 570px);
+      border: 1px solid #1b2d59;
+      user-select: none;
+    }
+    #simCanvas { width: 100%; height: 100%; display: block; }
+
+    .hud-top {
+      position: absolute; top: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 8px; pointer-events: none; flex-wrap: wrap;
+    }
+    .hud-badge {
+      background: rgba(9, 17, 38, 0.84);
+      color: #dce8ff;
+      border: 1px solid rgba(140, 174, 240, 0.34);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-badge strong { color: #ffd67a; }
+    .hud-badge.is-warn { border-color: rgba(255, 202, 87, 0.65); color: #ffe7a8; }
+
+    .stagefoot {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; padding: 10px 2px 0;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .legend { display: flex; gap: 13px; flex-wrap: wrap; align-items: center; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .lg-ball { background: #38bdf8; border-radius: 50% !important; }
+    .lg-curve { background: #ffca57; }
+    .lg-tan { background: #fb7185; }
+    .lg-ref { background: #34d399; }
+
+    /* 时间精调条（主画布下） */
+    .time-card {
+      margin-top: 12px;
+      padding: 12px 15px;
+    }
+    .time-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    .time-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .time-presets button { min-height: 30px; padding: 4px 10px; font-size: 0.76rem; }
+
+    /* 读图小测卡片 */
+    .quiz-section {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-top: 3px solid var(--gold);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+      gap: 14px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .quiz-canvas-wrap {
+      background: #091228;
+      border: 1px solid #1b2d59;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 215px;
+    }
+    #quizCanvas { width: 100%; height: 100%; display: block; }
+    .quiz-form { display: flex; flex-direction: column; gap: 9px; }
+    .q-field {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 0.84rem;
+    }
+    .q-field label { font-weight: 700; color: var(--indigo-deep); }
+    .q-field input, .q-field select {
+      width: 145px;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8faff;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .quiz-actions { display: flex; gap: 8px; margin-top: 2px; }
+    .quiz-actions button { flex: 1; }
+    .quiz-result {
+      padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; line-height: 1.5;
+    }
+    .quiz-result.ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid #a9dfc1; }
+    .quiz-result.err { background: var(--crimson-soft); color: var(--crimson); border: 1px solid #f4b7b5; }
+
+    /* 右侧数据与控制面板 */
+    aside { display: flex; flex-direction: column; gap: 14px; }
+    .panel { padding: 14px 16px; }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .pill {
+      font-size: 0.75rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--indigo-soft); color: var(--indigo-deep);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.is-ok { background: var(--emerald-soft); color: var(--emerald); }
+
+    .metrics-2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+    }
+    .metric-box {
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 9px 11px; background: #f7faff;
+    }
+    .metric-box.is-pos { background: #edf7fc; border-color: #b7dff2; }
+    .metric-box.is-vel { background: #fff1f3; border-color: #f6bec8; }
+    .metric-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .metric-val {
+      font-size: 1.48rem; font-weight: 800; line-height: 1.18; margin-top: 2px;
+      color: var(--indigo-deep); font-variant-numeric: tabular-nums;
+    }
+    .metric-box.is-pos .metric-val { color: var(--cyan); }
+    .metric-box.is-vel .metric-val { color: var(--crimson); }
+    .metric-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .slope-card {
+      background: #f5f8ff; border: 1px solid #dbe5f7;
+      border-radius: 10px; padding: 9px 11px; margin-bottom: 10px;
+      font-size: 0.8rem;
+    }
+    .slope-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 5px; font-variant-numeric: tabular-nums;
+    }
+    .slope-row:last-child { margin-bottom: 0; }
+    .slope-row strong { color: var(--indigo-deep); }
+    .state-tag {
+      display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 7px;
+      font-size: 0.76rem; font-weight: 700;
+      background: #fff6e0; color: #9c620a; border: 1px solid #f2d593;
+    }
+
+    .formula-box {
+      background: #f8faff; border: 1px solid #d9e3f5;
+      border-radius: 10px; padding: 9px 11px;
+      font-size: 0.79rem; line-height: 1.65;
+    }
+    .formula-box .f-eq {
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700; color: var(--indigo-deep); font-variant-numeric: tabular-nums;
+    }
+
+    .control-group { margin-bottom: 12px; }
+    .control-group:last-of-type { margin-bottom: 4px; }
+    .ctl-head {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;
+    }
+    .ctl-head label { font-size: 0.85rem; font-weight: 700; color: var(--indigo-deep); }
+    .ctl-val { font-size: 0.94rem; font-weight: 800; color: var(--indigo); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--indigo); cursor: pointer; }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+    .preset-row button { flex: 1; min-height: 29px; padding: 3px 6px; font-size: 0.74rem; white-space: nowrap; }
+
+    .derived-grid {
+      margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      font-size: 0.75rem; color: var(--muted);
+    }
+    .derived-grid div {
+      background: #f5f8ff; border: 1px solid #dde6f7; border-radius: 8px; padding: 6px 8px;
+    }
+    .derived-grid strong { display: block; color: var(--indigo-deep); font-variant-numeric: tabular-nums; }
+
+    /* 底部纯抽象知识点区 */
+    .lesson { padding: 14px 18px; margin-top: 14px; }
+    .lessons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 9px; }
+    .lessons b { color: var(--indigo); font-size: 0.9rem; }
+    .lessons p { color: var(--muted); font-size: 0.83rem; margin-top: 4px; line-height: 1.55; }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: minmax(0, 1.45fr) minmax(310px, 1fr); }
+      .myth-banner { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .layout { display: flex; flex-direction: column; }
+      aside { width: 100%; }
+      .quiz-grid { grid-template-columns: 1fr; }
+      .lessons { grid-template-columns: 1fr; }
+      #viewport { height: 390px; }
+    }
+    @media (max-width: 520px) {
+      .headsub { display: none; }
+      .metrics-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="headin">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">∿</span>
+        <span>机械振动 · 简谐运动与 x-t 图像</span>
+      </div>
+      <span class="headsub">高中物理 · 选择性必修一 · 纯抽象实验室仿真</span>
+      <button id="full" type="button">⛶ 课堂全屏</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <div class="kicker">纯抽象力学实验室 · 拆解“把图像当轨迹”误区</div>
+        <h1>简谐运动与位移—时间（x-t）图像</h1>
+        <p>左侧弹簧振子的小球永远只在一条水平直线段上来回往复；把每个时刻的位移 x 按时间 t 展开描点，才得到右侧的正弦曲线——<strong>x-t 图像不是小球的运动轨迹</strong>。</p>
+      </div>
+    </div>
+
+    <div class="myth-banner" role="note" aria-label="核心易错点对比">
+      <div class="myth-side">
+        <span class="myth-tag is-traj">真实运动</span>
+        <span><strong>小球的轨迹 = 直线段</strong>（只在 [−A, +A] 之间往复）</span>
+      </div>
+      <div class="myth-vs">⚠ 图像不是轨迹</div>
+      <div class="myth-side">
+        <span class="myth-tag is-graph">函数图像</span>
+        <span><strong>x-t 图像 = 正弦曲线</strong>（纵轴位移 x 随横轴时间 t 展开）</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <section class="card stage" aria-label="水平弹簧振子与 x-t 图像联动画布">
+          <div class="bar">
+            <div class="tools" role="group" aria-label="播放控制">
+              <button type="button" id="playBtn" aria-pressed="true">⏸ 暂停</button>
+              <button type="button" id="stepBtn" title="暂停并前进 0.1 s">⏭ 单步 (+0.1s)</button>
+              <button type="button" id="slowBtn" aria-pressed="false">🐢 0.3× 慢放</button>
+              <button type="button" id="resetBtn">↺ 复位 (t = 0)</button>
+            </div>
+            <div class="tools" role="group" aria-label="辅助显示开关">
+              <button type="button" id="tangentBtn" aria-pressed="true">📐 切线斜率（速度）</button>
+              <button type="button" id="guideBtn" aria-pressed="true">🔗 位置映射参考线</button>
+            </div>
+          </div>
+
+          <div id="viewport">
+            <canvas id="simCanvas" role="img" aria-label="左侧水平弹簧振子直线往复运动，右侧同步绘制 x-t 正弦曲线并用参考线和切线实时对应"></canvas>
+            <div class="hud-top">
+              <span class="hud-badge" id="hudPos">此刻 t = 0.50 s · x = +10.0 cm</span>
+              <span class="hud-badge is-warn" id="hudSlope">端点处：切线水平，斜率 k = 0.0 cm/s（速度为 0）</span>
+            </div>
+          </div>
+
+          <div class="stagefoot">
+            <div class="legend">
+              <span><i class="lg-ball"></i>振子小球（只走直线段）</span>
+              <span><i class="lg-curve"></i>x-t 正弦曲线</span>
+              <span><i class="lg-ref"></i>时刻竖直参考线 & 位置连线</span>
+              <span><i class="lg-tan"></i>切线（斜率 = 瞬时速度 v）</span>
+            </div>
+            <div>公式：x = A·sin(ωt + φ)</div>
+          </div>
+        </section>
+
+        <!-- 精确时间定位卡片 -->
+        <section class="card time-card" aria-label="时刻精调与关键点跳转">
+          <div class="time-head">
+            <span class="kicker">时刻 t 精调（拖动即暂停，逐点验证位移与切线斜率）</span>
+            <strong id="timeReadout" style="color:var(--indigo);font-variant-numeric:tabular-nums;">t = 0.50 s</strong>
+          </div>
+          <input id="timeSlider" type="range" min="0" max="6" step="0.05" value="0.5">
+          <div class="time-presets">
+            <button type="button" data-t="0">t = 0 s（起点）</button>
+            <button type="button" data-t="0.5">t = 0.5 s（+A 端点，v=0）</button>
+            <button type="button" data-t="1">t = 1.0 s（过平衡位置，v 负最大）</button>
+            <button type="button" data-t="1.5">t = 1.5 s（−A 端点，v=0）</button>
+            <button type="button" data-t="2">t = 2.0 s（完整一周期 T）</button>
+          </div>
+        </section>
+
+        <!-- 读图小测卡片 -->
+        <section class="card quiz-section" aria-label="x-t 图像读图小测">
+          <div class="card-head">
+            <span class="kicker">读图小测 · 从随机 x-t 曲线读取 A、T 与某时刻运动方向</span>
+            <span class="pill" id="quizStatusPill">请读图作答</span>
+          </div>
+          <div class="quiz-grid">
+            <div class="quiz-canvas-wrap">
+              <canvas id="quizCanvas" role="img" aria-label="随机简谐运动 x-t 图像题目，标有红点时刻 t0"></canvas>
+            </div>
+            <div class="quiz-form">
+              <div class="q-field">
+                <label for="qAmpInput">1. 振幅 A (cm)</label>
+                <input id="qAmpInput" type="number" step="1" placeholder="如 10">
+              </div>
+              <div class="q-field">
+                <label for="qPeriodInput">2. 周期 T (s)</label>
+                <input id="qPeriodInput" type="number" step="0.5" placeholder="如 2">
+              </div>
+              <div class="q-field">
+                <label for="qDirSelect" id="qDirLabel">3. 红点时刻运动方向</label>
+                <select id="qDirSelect">
+                  <option value="">-- 请选择 --</option>
+                  <option value="pos">沿 +x 方向（切线斜率 &gt; 0）</option>
+                  <option value="neg">沿 −x 方向（切线斜率 &lt; 0）</option>
+                </select>
+              </div>
+              <div class="quiz-actions">
+                <button type="button" id="quizCheckBtn" class="primary">✓ 提交判分</button>
+                <button type="button" id="quizNextBtn">🎲 换一题</button>
+              </div>
+              <div class="quiz-result" id="quizResult" hidden></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <!-- 实时物理量与切线斜率对照 -->
+        <section class="card panel" aria-label="位移与切线速度实时对照">
+          <div class="card-head">
+            <span class="kicker">瞬时位移与切线斜率（速度）</span>
+            <span class="pill" id="dirPill">速度为 0（端点）</span>
+          </div>
+
+          <div class="metrics-2">
+            <div class="metric-box is-pos">
+              <div class="metric-label">此刻位移 x(t)</div>
+              <div class="metric-val" id="dispVal">+10.0 cm</div>
+              <div class="metric-sub" id="dispSub">相对平衡位置</div>
+            </div>
+            <div class="metric-box is-vel">
+              <div class="metric-label">切线斜率 k = 速度 v</div>
+              <div class="metric-val" id="velVal">0.0 cm/s</div>
+              <div class="metric-sub" id="velSub">最大速率 v_max = 31.4 cm/s</div>
+            </div>
+          </div>
+
+          <div class="slope-card">
+            <div class="slope-row">
+              <span>图像切线斜率 dx/dt</span>
+              <strong id="slopeNumVal">0.00 cm/s</strong>
+            </div>
+            <div class="slope-row">
+              <span>小球运动方向</span>
+              <strong id="velDirText">静止换向（到达正向最大端点）</strong>
+            </div>
+            <div class="slope-row">
+              <span>当前速率占比 |v| / v_max</span>
+              <strong id="speedPctText">0%</strong>
+            </div>
+            <div class="state-tag" id="featureNote">端点：位移最大（±A），切线水平，斜率 = 0</div>
+          </div>
+
+          <div class="formula-box">
+            <div class="f-eq" id="eqGeneral">x(t) = 10·sin(π·t + 0) cm</div>
+            <div class="f-eq" id="eqSub">x(0.50) = 10·sin(0.50π) = +10.0 cm</div>
+            <div class="f-eq" id="eqVel">v(0.50) = 10π·cos(0.50π) = 0.0 cm/s</div>
+          </div>
+        </section>
+
+        <!-- 参数滑杆 -->
+        <section class="card panel" aria-label="简谐运动参数控制">
+          <div class="card-head">
+            <span class="kicker">振动参数滑杆（动画与图像同步更新）</span>
+            <button type="button" id="stdPresetBtn" style="min-height:28px;padding:3px 9px;font-size:0.74rem;">恢复基准参数</button>
+          </div>
+
+          <div class="control-group">
+            <div class="ctl-head">
+              <label for="ampSlider">振幅 A（最大偏离距离）</label>
+              <span class="ctl-val" id="ampVal">10 cm</span>
+            </div>
+            <input id="ampSlider" type="range" min="2" max="15" step="1" value="10">
+            <div class="preset-row">
+              <button type="button" data-amp="5">5 cm</button>
+              <button type="button" data-amp="10">基准 10 cm</button>
+              <button type="button" data-amp="14">14 cm</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="ctl-head">
+              <label for="periodSlider">周期 T（完成一次全振动时间）</label>
+              <span class="ctl-val" id="periodVal">2.0 s</span>
+            </div>
+            <input id="periodSlider" type="range" min="0.5" max="4.0" step="0.1" value="2.0">
+            <div class="preset-row">
+              <button type="button" data-period="1.0">1.0 s</button>
+              <button type="button" data-period="2.0">基准 2.0 s</button>
+              <button type="button" data-period="4.0">4.0 s</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="ctl-head">
+              <label for="phaseSlider">初相 φ（t = 0 时的初始状态）</label>
+              <span class="ctl-val" id="phaseVal">0（0°）</span>
+            </div>
+            <input id="phaseSlider" type="range" min="0" max="360" step="15" value="0">
+            <div class="preset-row">
+              <button type="button" data-phase="0">0</button>
+              <button type="button" data-phase="90">π/2</button>
+              <button type="button" data-phase="180">π</button>
+              <button type="button" data-phase="270">3π/2</button>
+            </div>
+          </div>
+
+          <div class="derived-grid">
+            <div>频率 f = 1/T<strong id="freqVal">0.50 Hz</strong></div>
+            <div>角频率 ω = 2π/T<strong id="omegaVal">3.14 rad/s</strong></div>
+            <div>最大速率 Aω<strong id="vmaxVal">31.4 cm/s</strong></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="card lesson" aria-label="简谐运动与 x-t 图像核心要点">
+      <span class="kicker">核心知识点 · 彻底看懂简谐运动 x-t 图像</span>
+      <div class="lessons">
+        <div>
+          <b>① 为什么说“x-t 图像不是运动轨迹”？</b>
+          <p>真实空间里，水平弹簧振子的小球只在一条<strong>长度 2A 的直线段</strong>上来回往复；之所以画出正弦曲线，是因为横轴表示不断流逝的时间 t，把不同时刻的位置依次排开连成了波形。</p>
+        </div>
+        <div>
+          <b>② 如何一眼从图像看出速度大小与方向？</b>
+          <p>x-t 图像某点处<strong>切线的斜率 k = Δx/Δt 就是瞬时速度</strong>：端点处切线水平（斜率为 0，速度为 0）；经过平衡位置 x = 0 时切线最陡（速度最大）；向右上方倾斜速度为正，向右下方倾斜速度为负。</p>
+        </div>
+        <div>
+          <b>③ 读图三步法：A、T 与初相 φ</b>
+          <p>看波峰（或波谷）到时间轴的距离得<strong>振幅 A</strong>；看相邻两波峰（或完整一周期）的横轴跨度得<strong>周期 T</strong>；看 t = 0 处的纵坐标与倾斜趋势，即可定出<strong>初相 φ</strong>。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =====================================================
+      // 1. 简谐运动纯物理计算
+      // =====================================================
+      function calcSHM(A, T, phiRad, t) {
+        const omega = (2 * Math.PI) / T;
+        const f = 1 / T;
+        const phase = omega * t + phiRad;
+        const x = A * Math.sin(phase);
+        const v = A * omega * Math.cos(phase);
+        const vMax = A * omega;
+        return { x, v, vMax, omega, f, phase };
+      }
+
+      function formatPhiLabel(deg) {
+        const map = {
+          0: '0', 30: 'π/6', 45: 'π/4', 60: 'π/3', 90: 'π/2',
+          120: '2π/3', 135: '3π/4', 150: '5π/6', 180: 'π',
+          210: '7π/6', 225: '5π/4', 240: '4π/3', 270: '3π/2',
+          300: '5π/3', 315: '7π/4', 330: '11π/6', 360: '2π'
+        };
+        const radStr = map[deg] ?? `${((deg * Math.PI) / 180).toFixed(2)}`;
+        return { radStr, label: `${radStr}（${deg}°）` };
+      }
+
+      function fmtSigned(n, digits = 1) {
+        const clean = Math.abs(n) < 1e-6 ? 0 : n;
+        const absStr = Math.abs(clean).toFixed(digits);
+        if (clean > 0) return `+${absStr}`;
+        if (clean < 0) return `−${absStr}`;
+        return `0.${'0'.repeat(digits)}`.replace(/\.$/, '');
+      }
+
+      // =====================================================
+      // 2. 状态
+      // =====================================================
+      const state = {
+        A: 10,           // cm
+        T: 2.0,          // s
+        phiDeg: 0,       // deg
+        t: 0.5,          // s（默认停在 0.5s 并运行，便于展示与验证）
+        tWindow: 6.0,    // x-t 图横轴总时长
+        playing: true,
+        slowMo: false,
+        showTangent: true,
+        showGuide: true,
+        quiz: null
+      };
+
+      // =====================================================
+      // 3. DOM 引用
+      // =====================================================
+      const simCanvas = document.getElementById('simCanvas');
+      const simCtx = simCanvas.getContext('2d');
+      const quizCanvas = document.getElementById('quizCanvas');
+      const quizCtx = quizCanvas.getContext('2d');
+
+      const playBtn = document.getElementById('playBtn');
+      const stepBtn = document.getElementById('stepBtn');
+      const slowBtn = document.getElementById('slowBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const tangentBtn = document.getElementById('tangentBtn');
+      const guideBtn = document.getElementById('guideBtn');
+      const stdPresetBtn = document.getElementById('stdPresetBtn');
+      const fullBtn = document.getElementById('full');
+
+      const ampSlider = document.getElementById('ampSlider');
+      const periodSlider = document.getElementById('periodSlider');
+      const phaseSlider = document.getElementById('phaseSlider');
+      const timeSlider = document.getElementById('timeSlider');
+
+      const ampVal = document.getElementById('ampVal');
+      const periodVal = document.getElementById('periodVal');
+      const phaseVal = document.getElementById('phaseVal');
+      const timeReadout = document.getElementById('timeReadout');
+
+      const hudPos = document.getElementById('hudPos');
+      const hudSlope = document.getElementById('hudSlope');
+      const dirPill = document.getElementById('dirPill');
+      const dispVal = document.getElementById('dispVal');
+      const velVal = document.getElementById('velVal');
+      const velSub = document.getElementById('velSub');
+      const slopeNumVal = document.getElementById('slopeNumVal');
+      const velDirText = document.getElementById('velDirText');
+      const speedPctText = document.getElementById('speedPctText');
+      const featureNote = document.getElementById('featureNote');
+
+      const eqGeneral = document.getElementById('eqGeneral');
+      const eqSub = document.getElementById('eqSub');
+      const eqVel = document.getElementById('eqVel');
+      const freqVal = document.getElementById('freqVal');
+      const omegaVal = document.getElementById('omegaVal');
+      const vmaxVal = document.getElementById('vmaxVal');
+
+      // 读图小测 DOM
+      const qAmpInput = document.getElementById('qAmpInput');
+      const qPeriodInput = document.getElementById('qPeriodInput');
+      const qDirSelect = document.getElementById('qDirSelect');
+      const qDirLabel = document.getElementById('qDirLabel');
+      const quizCheckBtn = document.getElementById('quizCheckBtn');
+      const quizNextBtn = document.getElementById('quizNextBtn');
+      const quizResult = document.getElementById('quizResult');
+      const quizStatusPill = document.getElementById('quizStatusPill');
+
+      // =====================================================
+      // 4. UI 数值同步
+      // =====================================================
+      function syncUI() {
+        const phiRad = (state.phiDeg * Math.PI) / 180;
+        const shm = calcSHM(state.A, state.T, phiRad, state.t);
+        const phiInfo = formatPhiLabel(state.phiDeg);
+
+        ampSlider.value = String(state.A);
+        periodSlider.value = state.T.toFixed(1);
+        phaseSlider.value = String(state.phiDeg);
+        timeSlider.value = state.t.toFixed(2);
+
+        ampVal.textContent = `${state.A} cm`;
+        periodVal.textContent = `${state.T.toFixed(1)} s`;
+        phaseVal.textContent = phiInfo.label;
+        timeReadout.textContent = `t = ${state.t.toFixed(2)} s`;
+
+        const xStr = fmtSigned(shm.x, 1);
+        const vClean = Math.abs(shm.v) < 0.05 ? 0 : shm.v;
+        const vStr = fmtSigned(vClean, 1);
+        const pct = Math.round((Math.abs(vClean) / shm.vMax) * 100);
+
+        dispVal.textContent = `${xStr} cm`;
+        velVal.textContent = `${vStr} cm/s`;
+        velSub.textContent = `最大速率 v_max = ${shm.vMax.toFixed(1)} cm/s`;
+        slopeNumVal.textContent = `${fmtSigned(vClean, 2)} cm/s`;
+        speedPctText.textContent = `${pct}%`;
+
+        freqVal.textContent = `${shm.f.toFixed(2)} Hz`;
+        omegaVal.textContent = `${shm.omega.toFixed(2)} rad/s`;
+        vmaxVal.textContent = `${shm.vMax.toFixed(1)} cm/s`;
+
+        const nearEnd = Math.abs(Math.abs(shm.x) - state.A) < state.A * 0.03;
+        const nearZero = Math.abs(shm.x) < state.A * 0.04;
+
+        if (nearEnd) {
+          const side = shm.x > 0 ? '+A 正向端点' : '−A 负向端点';
+          dirPill.textContent = '速度为 0（端点）';
+          velDirText.textContent = `瞬时静止（到达 ${side}）`;
+          featureNote.textContent = `端点（x = ${xStr} cm）：切线水平，斜率 k = 0，速度为 0`;
+          hudSlope.textContent = `端点处：切线水平，斜率 k = 0.0 cm/s（速度为 0）`;
+        } else if (nearZero) {
+          const dirSign = vClean > 0 ? '正方向 (+x)' : '负方向 (−x)';
+          dirPill.textContent = vClean > 0 ? '速度正最大 (+x)' : '速度负最大 (−x)';
+          velDirText.textContent = `沿 ${dirSign}（过平衡位置速率最大）`;
+          featureNote.textContent = `平衡位置（x ≈ 0）：切线最陡，速度达最大（${vStr} cm/s）`;
+          hudSlope.textContent = `平衡位置：切线最陡，斜率最大 v = ${vStr} cm/s`;
+        } else if (vClean > 0) {
+          dirPill.textContent = '沿 +x 方向运动';
+          velDirText.textContent = '沿 +x 方向（切线向右上方倾斜）';
+          featureNote.textContent = `切线斜率 k > 0 → 振子正向 +x 方向运动`;
+          hudSlope.textContent = `切线斜率 k = ${vStr} cm/s（正方向运动）`;
+        } else {
+          dirPill.textContent = '沿 −x 方向运动';
+          velDirText.textContent = '沿 −x 方向（切线向右下方倾斜）';
+          featureNote.textContent = `切线斜率 k < 0 → 振子正向 −x 方向运动`;
+          hudSlope.textContent = `切线斜率 k = ${vStr} cm/s（负方向运动）`;
+        }
+
+        hudPos.textContent = `此刻 t = ${state.t.toFixed(2)} s · 位移 x = ${xStr} cm · 速度 v = ${vStr} cm/s`;
+
+        const omegaPi = 2 / state.T;
+        const omegaExpr = Number.isInteger(omegaPi)
+          ? (omegaPi === 1 ? 'π' : `${omegaPi}π`)
+          : `${omegaPi.toFixed(2)}π`;
+        const phiExpr = state.phiDeg === 0 ? '' : ` + ${phiInfo.radStr}`;
+        eqGeneral.textContent = `x(t) = ${state.A}·sin(${omegaExpr}·t${phiExpr}) cm`;
+        const phasePi = shm.phase / Math.PI;
+        eqSub.textContent = `x(${state.t.toFixed(2)}) = ${state.A}·sin(${phasePi.toFixed(2)}π) = ${xStr} cm`;
+        eqVel.textContent = `v(${state.t.toFixed(2)}) = ${shm.vMax.toFixed(1)}·cos(${phasePi.toFixed(2)}π) = ${vStr} cm/s`;
+
+        playBtn.textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+        playBtn.setAttribute('aria-pressed', String(state.playing));
+        slowBtn.setAttribute('aria-pressed', String(state.slowMo));
+        tangentBtn.setAttribute('aria-pressed', String(state.showTangent));
+        guideBtn.setAttribute('aria-pressed', String(state.showGuide));
+      }
+
+      // =====================================================
+      // 5. 画布尺寸辅助
+      // =====================================================
+      function resizeCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width * dpr));
+        const h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      // =====================================================
+      // 6. 主画布绘制：左侧水平弹簧振子 + 竖直位移投影 + 右侧 x-t 图
+      // =====================================================
+      function drawSpring(ctx, x1, y1, x2, y2, coils = 12, amp = 10) {
+        const len = x2 - x1;
+        const lead = 12;
+        const bodyLen = Math.max(20, len - lead * 2);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + lead, y1);
+        for (let i = 0; i <= coils * 2; i++) {
+          const frac = i / (coils * 2);
+          const px = x1 + lead + frac * bodyLen;
+          const py = y1 + (i === 0 || i === coils * 2 ? 0 : (i % 2 === 1 ? -amp : amp));
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      function renderMainCanvas() {
+        const { w, h, dpr } = resizeCanvas(simCanvas);
+        const ctx = simCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // 深色实验室背景
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#081024');
+        bg.addColorStop(1, '#0e1a36');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const phiRad = (state.phiDeg * Math.PI) / 180;
+        const shm = calcSHM(state.A, state.T, phiRad, state.t);
+
+        // 分区布局：左侧真实运动区 (0 ~ splitX)，右侧 x-t 图像区 (splitX ~ w)
+        const splitX = Math.max(255, w * 0.37);
+        const topPad = 56;
+        const botPad = 38;
+
+        // 分隔线
+        ctx.strokeStyle = 'rgba(148, 179, 232, 0.24)';
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(splitX, 46);
+        ctx.lineTo(splitX, h - 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // =========================================
+        // 区域 A：左侧水平弹簧振子（只走水平直线段）
+        // =========================================
+        const maxRangeCm = 16; // 坐标满量程 ±16 cm
+        const railCenterY = h * 0.34;
+        const wallX = 26;
+        const projX = splitX - 30;
+        const rightClearX = projX - 38;
+        const eqX = wallX + (rightClearX - wallX) * 0.56;
+        const maxHalfPx = Math.min(eqX - wallX - 36, rightClearX - eqX - 18);
+        const pxPerCmH = maxHalfPx / maxRangeCm;
+        const ballX = eqX + shm.x * pxPerCmH;
+
+        // 标题标签
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 12px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('① 水平弹簧振子（真实运动）', 18, topPad + 8);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px "Microsoft YaHei", sans-serif';
+        ctx.fillText('小球的轨迹 = 水平直线段（绝不上下弯曲！）', 18, topPad + 25);
+
+        // 光滑水平导轨
+        ctx.fillStyle = '#1e2f54';
+        ctx.fillRect(wallX, railCenterY + 18, splitX - wallX - 18, 7);
+
+        // 固定墙
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(wallX - 8, railCenterY - 34, 8, 60);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        for (let wy = railCenterY - 30; wy <= railCenterY + 20; wy += 9) {
+          ctx.beginPath();
+          ctx.moveTo(wallX - 8, wy);
+          ctx.lineTo(wallX - 14, wy + 6);
+          ctx.stroke();
+        }
+
+        // 真实轨迹高亮直线段 [-A, +A]
+        const leftEndX = eqX - state.A * pxPerCmH;
+        const rightEndX = eqX + state.A * pxPerCmH;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(leftEndX, railCenterY + 34);
+        ctx.lineTo(rightEndX, railCenterY + 34);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`真实轨迹：直线段 [−${state.A}, +${state.A}] cm`, eqX, railCenterY + 52);
+
+        // 平衡位置 O 与端点刻度
+        ctx.strokeStyle = 'rgba(255, 202, 87, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(eqX, railCenterY - 28);
+        ctx.lineTo(eqX, railCenterY + 38);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px Consolas, sans-serif';
+        ctx.fillText('O (0)', eqX, railCenterY - 32);
+        ctx.fillText(`−A`, leftEndX, railCenterY + 29);
+        ctx.fillText(`+A`, rightEndX, railCenterY + 29);
+
+        // 螺旋弹簧
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.2;
+        drawSpring(ctx, wallX, railCenterY, ballX - 14, railCenterY, 11, 9);
+
+        // 振子小球
+        const ballGrad = ctx.createRadialGradient(ballX - 4, railCenterY - 4, 2, ballX, railCenterY, 15);
+        ballGrad.addColorStop(0, '#e0f2fe');
+        ballGrad.addColorStop(0.45, '#38bdf8');
+        ballGrad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = ballGrad;
+        ctx.beginPath();
+        ctx.arc(ballX, railCenterY, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 小球瞬时速度小箭头（在水平直线上）
+        if (Math.abs(shm.v) > 0.3) {
+          const vLen = (shm.v / shm.vMax) * 38;
+          ctx.strokeStyle = '#fb7185';
+          ctx.fillStyle = '#fb7185';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(ballX, railCenterY - 22);
+          ctx.lineTo(ballX + vLen, railCenterY - 22);
+          ctx.stroke();
+          const sgn = vLen > 0 ? 1 : -1;
+          ctx.beginPath();
+          ctx.moveTo(ballX + vLen, railCenterY - 22);
+          ctx.lineTo(ballX + vLen - sgn * 7, railCenterY - 26);
+          ctx.lineTo(ballX + vLen - sgn * 7, railCenterY - 18);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // =========================================
+        // 区域 B：右侧 x-t 图像（横轴 t，纵轴 x）
+        // =========================================
+        const gLeft = splitX + 54;
+        const gRight = w - 24;
+        const gTop = topPad + 28;
+        const gBot = h - botPad;
+        const gW = gRight - gLeft;
+        const gH = gBot - gTop;
+        const gMidY = (gTop + gBot) * 0.5;
+        const pxPerCmV = (gH * 0.44) / maxRangeCm;
+
+        const tToX = (tt) => gLeft + (tt / state.tWindow) * gW;
+        const xToY = (xx) => gMidY - xx * pxPerCmV;
+
+        // 左侧下部放一条与右侧纵轴 x 等高对齐的“同步位移标尺”，把水平位移直接映到 x 轴
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(projX, xToY(state.A));
+        ctx.lineTo(projX, xToY(-state.A));
+        ctx.stroke();
+
+        // 投影标尺文字（放在底端下方，完全不与顶部文字重叠）
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '10px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('位移x映射轴', projX, Math.min(h - 14, xToY(-state.A) + 22));
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`+${state.A}`, projX - 9, xToY(state.A) + 4);
+        ctx.fillText(`0`, projX - 9, gMidY + 4);
+        ctx.fillText(`−${state.A}`, projX - 9, xToY(-state.A) + 4);
+
+        // 投影轴上的同步发光点
+        const curY = xToY(shm.x);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(projX, curY, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 连接水平振子小球到投影点（用清爽的折引导线，清晰说明是同一个位移 x）
+        if (state.showGuide) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(ballX, railCenterY + 14);
+          ctx.lineTo(ballX, h * 0.68);
+          ctx.lineTo(projX, curY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 左侧底部文字框强调区别
+        ctx.fillStyle = 'rgba(20, 38, 78, 0.72)';
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(16, h - 102, splitX - 72, 82, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffe08a';
+        ctx.font = '700 11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('看懂对应关系：', 26, h - 81);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px "Microsoft YaHei", sans-serif';
+        ctx.fillText('• 左侧小球只沿直线往复', 26, h - 61);
+        ctx.fillText('• 右侧把 x 随时间 t 展开', 26, h - 43);
+        ctx.fillText('• 绿线把此刻位置直连到图点', 26, h - 25);
+
+        // 右侧图标题
+        ctx.fillStyle = '#ffca57';
+        ctx.font = '700 12px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('② x-t 图像（位移随时间展开的正弦曲线）', gLeft, topPad + 8);
+
+        // 网格线
+        ctx.strokeStyle = 'rgba(130, 168, 235, 0.13)';
+        ctx.lineWidth = 1;
+        for (let tt = 0; tt <= state.tWindow + 0.001; tt += 0.5) {
+          const gx = tToX(tt);
+          ctx.beginPath();
+          ctx.moveTo(gx, gTop);
+          ctx.lineTo(gx, gBot);
+          ctx.stroke();
+          if (Math.abs(tt - Math.round(tt)) < 0.01 || tt === 0.5) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px Consolas, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${tt.toFixed(tt % 1 === 0 ? 0 : 1)}s`, gx, gBot + 15);
+          }
+        }
+        for (const cm of [-15, -10, -5, 0, 5, 10, 15]) {
+          const gy = xToY(cm);
+          if (gy < gTop - 2 || gy > gBot + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(gLeft, gy);
+          ctx.lineTo(gRight, gy);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px Consolas, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${cm > 0 ? '+' : ''}${cm}`, gLeft - 7, gy + 3.5);
+        }
+
+        // ±A 虚线包络边界
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 202, 87, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(gLeft, xToY(state.A)); ctx.lineTo(gRight, xToY(state.A));
+        ctx.moveTo(gLeft, xToY(-state.A)); ctx.lineTo(gRight, xToY(-state.A));
+        ctx.stroke();
+        ctx.restore();
+
+        // 坐标轴（x 轴与 t 轴）
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(gLeft, gBot); ctx.lineTo(gLeft, gTop - 6);
+        ctx.moveTo(gLeft, gMidY); ctx.lineTo(gRight + 6, gMidY);
+        ctx.stroke();
+        ctx.fillStyle = '#e2ecff';
+        ctx.font = '700 11px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('x / cm', gLeft + 6, gTop - 4);
+        ctx.textAlign = 'right';
+        ctx.fillText('t / s', gRight, gMidY - 8);
+
+        // 完整背景正弦参考线（暗淡）
+        ctx.strokeStyle = 'rgba(255, 202, 87, 0.25)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        const steps = 240;
+        for (let i = 0; i <= steps; i++) {
+          const tt = (i / steps) * state.tWindow;
+          const xx = calcSHM(state.A, state.T, phiRad, tt).x;
+          const px = tToX(tt);
+          const py = xToY(xx);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // 已走过时间的亮金色 x-t 实线
+        ctx.strokeStyle = '#ffca57';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const curSteps = Math.max(2, Math.round((state.t / state.tWindow) * steps));
+        for (let i = 0; i <= curSteps; i++) {
+          const tt = (i / curSteps) * state.t;
+          const xx = calcSHM(state.A, state.T, phiRad, tt).x;
+          const px = tToX(tt);
+          const py = xToY(xx);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        const curGX = tToX(state.t);
+
+        // 实时参考线：竖直时间线 + 水平连线（把此刻位置与图上此刻的点实时连起来）
+        if (state.showGuide) {
+          ctx.save();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 4]);
+          // 竖直参考线
+          ctx.beginPath();
+          ctx.moveTo(curGX, gTop);
+          ctx.lineTo(curGX, gBot);
+          ctx.stroke();
+          // 水平等高连线（投影点 -> 图上当前点）
+          ctx.beginPath();
+          ctx.moveTo(projX, curY);
+          ctx.lineTo(curGX, curY);
+          ctx.stroke();
+          ctx.restore();
+
+          // 底部当前时间标注
+          ctx.fillStyle = '#34d399';
+          ctx.font = '700 11px Consolas, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`t=${state.t.toFixed(2)}s`, curGX, gBot + 29);
+        }
+
+        // 切线与斜率可视化
+        if (state.showTangent) {
+          // 图像坐标系下切线斜率 dy/dx_px
+          const dtSpan = 0.42;
+          const dxPx = (dtSpan / state.tWindow) * gW;
+          const dyPx = -(shm.v * dtSpan) * pxPerCmV;
+          const norm = Math.hypot(dxPx, dyPx) || 1;
+          const halfLen = 54;
+          const ux = (dxPx / norm) * halfLen;
+          const uy = (dyPx / norm) * halfLen;
+
+          ctx.save();
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(curGX - ux, curY - uy);
+          ctx.lineTo(curGX + ux, curY + uy);
+          ctx.stroke();
+
+          // 切线标签
+          const vDisplay = Math.abs(shm.v) < 0.05 ? 0 : shm.v;
+          const tagText = `切线斜率 k = ${fmtSigned(vDisplay, 1)} cm/s`;
+          const tagX = Math.min(gRight - 150, Math.max(gLeft + 10, curGX + 12));
+          const tagY = curY > gMidY ? curY - 26 : curY + 26;
+          ctx.fillStyle = 'rgba(24, 12, 26, 0.85)';
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.75)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(tagX - 6, tagY - 14, 152, 21, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fda4af';
+          ctx.font = '700 11px Consolas, "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(tagText, tagX, tagY);
+          ctx.restore();
+        }
+
+        // 当前点高亮圆点
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(curGX, curY, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffca57';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // =====================================================
+      // 7. 读图小测生成、渲染与判分
+      // =====================================================
+      function generateQuiz() {
+        const ampPool = [4, 6, 8, 10, 12];
+        const periodPool = [1, 2, 4];
+        const phiPool = [0, Math.PI / 2, Math.PI];
+
+        const A = ampPool[Math.floor(Math.random() * ampPool.length)];
+        const T = periodPool[Math.floor(Math.random() * periodPool.length)];
+        const phi = phiPool[Math.floor(Math.random() * phiPool.length)];
+
+        // 选取一个不在端点、斜率清晰明显的时刻 t0
+        const candidates = [0.15, 0.35, 0.65, 0.85, 1.15, 1.35].map(f => Number((f * T).toFixed(2)));
+        let t0 = candidates[Math.floor(Math.random() * candidates.length)];
+        let shm0 = calcSHM(A, T, phi, t0);
+        if (Math.abs(shm0.v) < shm0.vMax * 0.3) {
+          t0 = Number((0.2 * T).toFixed(2));
+          shm0 = calcSHM(A, T, phi, t0);
+        }
+
+        state.quiz = {
+          A,
+          T,
+          phi,
+          t0,
+          x0: shm0.x,
+          v0: shm0.v,
+          dir: shm0.v > 0 ? 'pos' : 'neg',
+          tMax: Math.max(4, T * 2)
+        };
+
+        qAmpInput.value = '';
+        qPeriodInput.value = '';
+        qDirSelect.value = '';
+        qDirLabel.textContent = `3. t = ${t0} s 时刻运动方向`;
+        quizResult.hidden = true;
+        quizStatusPill.textContent = '请读图作答';
+        quizStatusPill.className = 'pill';
+        renderQuizCanvas();
+      }
+
+      function renderQuizCanvas() {
+        if (!state.quiz) return;
+        const { w, h, dpr } = resizeCanvas(quizCanvas);
+        const ctx = quizCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#091228';
+        ctx.fillRect(0, 0, w, h);
+
+        const q = state.quiz;
+        const padL = 44, padR = 18, padT = 22, padB = 30;
+        const gw = w - padL - padR;
+        const gh = h - padT - padB;
+        const midY = padT + gh * 0.5;
+        const maxA = 14;
+
+        const tx = (tt) => padL + (tt / q.tMax) * gw;
+        const xy = (xx) => midY - (xx / maxA) * (gh * 0.44);
+
+        // 网格
+        ctx.strokeStyle = 'rgba(130, 168, 235, 0.16)';
+        ctx.lineWidth = 1;
+        const stepT = q.tMax <= 4 ? 0.5 : 1;
+        for (let tt = 0; tt <= q.tMax + 0.001; tt += stepT) {
+          const px = tx(tt);
+          ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + gh); ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px Consolas, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${tt}`, px, padT + gh + 14);
+        }
+        for (const val of [-q.A, 0, q.A]) {
+          const py = xy(val);
+          ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gw, py); ctx.stroke();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '10px Consolas, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${val > 0 ? '+' : ''}${val}`, padL - 6, py + 3.5);
+        }
+
+        // 坐标轴
+        ctx.strokeStyle = '#e2ecff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + gh);
+        ctx.moveTo(padL, midY); ctx.lineTo(padL + gw, midY);
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('x/cm', padL + 4, padT + 8);
+        ctx.textAlign = 'right';
+        ctx.fillText('t/s', padL + gw, midY - 6);
+
+        // 曲线
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 180; i++) {
+          const tt = (i / 180) * q.tMax;
+          const xx = calcSHM(q.A, q.T, q.phi, tt).x;
+          const px = tx(tt), py = xy(xx);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // 红点待测时刻 t0
+        const px0 = tx(q.t0);
+        const py0 = xy(q.x0);
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.7)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(px0, padT); ctx.lineTo(px0, padT + gh); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(px0, py0, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fda4af';
+        ctx.font = '700 11px Consolas, "Microsoft YaHei", sans-serif';
+        ctx.textAlign = px0 > padL + gw * 0.72 ? 'right' : 'left';
+        ctx.fillText(`t₀ = ${q.t0} s`, px0 + (px0 > padL + gw * 0.72 ? -10 : 10), Math.max(padT + 14, py0 - 10));
+
+        ctx.restore();
+      }
+
+      quizCheckBtn.addEventListener('click', () => {
+        const q = state.quiz;
+        const aIn = Number(qAmpInput.value);
+        const tIn = Number(qPeriodInput.value);
+        const dIn = qDirSelect.value;
+
+        const okA = Math.abs(aIn - q.A) < 0.05;
+        const okT = Math.abs(tIn - q.T) < 0.05;
+        const okD = dIn === q.dir;
+        const dirWord = q.dir === 'pos' ? '沿 +x 方向（切线向右上方倾斜，斜率 > 0）' : '沿 −x 方向（切线向右下方倾斜，斜率 < 0）';
+
+        quizResult.hidden = false;
+        if (okA && okT && okD) {
+          quizStatusPill.textContent = '全部答对 ✓';
+          quizStatusPill.className = 'pill is-ok';
+          quizResult.className = 'quiz-result ok';
+          quizResult.textContent = `✅ 全部正确！振幅 A = ${q.A} cm，周期 T = ${q.T} s，t₀ = ${q.t0} s 处小球${dirWord}。`;
+        } else {
+          quizStatusPill.textContent = '有误，请核对';
+          quizStatusPill.className = 'pill';
+          quizResult.className = 'quiz-result err';
+          const parts = [];
+          parts.push(`振幅 A：${okA ? '✓ 正确' : `✗ 应为 ${q.A} cm（看最高点纵坐标）`}`);
+          parts.push(`周期 T：${okT ? '✓ 正确' : `✗ 应为 ${q.T} s（看一次完整循环的时间跨度）`}`);
+          parts.push(`运动方向：${okD ? '✓ 正确' : `✗ 应为${dirWord}`}`);
+          quizResult.textContent = parts.join('；') + '。';
+        }
+      });
+
+      quizNextBtn.addEventListener('click', generateQuiz);
+
+      // =====================================================
+      // 8. 控件事件绑定
+      // =====================================================
+      playBtn.addEventListener('click', () => {
+        state.playing = !state.playing;
+        syncUI();
+      });
+
+      stepBtn.addEventListener('click', () => {
+        state.playing = false;
+        state.t = Number(((state.t + 0.1) % state.tWindow).toFixed(2));
+        syncUI();
+      });
+
+      slowBtn.addEventListener('click', () => {
+        state.slowMo = !state.slowMo;
+        syncUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.t = 0;
+        syncUI();
+      });
+
+      tangentBtn.addEventListener('click', () => {
+        state.showTangent = !state.showTangent;
+        syncUI();
+      });
+
+      guideBtn.addEventListener('click', () => {
+        state.showGuide = !state.showGuide;
+        syncUI();
+      });
+
+      stdPresetBtn.addEventListener('click', () => {
+        state.A = 10;
+        state.T = 2.0;
+        state.phiDeg = 0;
+        state.t = 0.5;
+        state.playing = false;
+        syncUI();
+      });
+
+      ampSlider.addEventListener('input', () => {
+        state.A = Number(ampSlider.value);
+        syncUI();
+      });
+      periodSlider.addEventListener('input', () => {
+        state.T = Number(periodSlider.value);
+        syncUI();
+      });
+      phaseSlider.addEventListener('input', () => {
+        state.phiDeg = Number(phaseSlider.value);
+        syncUI();
+      });
+      timeSlider.addEventListener('input', () => {
+        state.playing = false;
+        state.t = Number(timeSlider.value);
+        syncUI();
+      });
+
+      document.querySelectorAll('[data-amp]').forEach(b => b.addEventListener('click', () => {
+        state.A = Number(b.dataset.amp); syncUI();
+      }));
+      document.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => {
+        state.T = Number(b.dataset.period); syncUI();
+      }));
+      document.querySelectorAll('[data-phase]').forEach(b => b.addEventListener('click', () => {
+        state.phiDeg = Number(b.dataset.phase); syncUI();
+      }));
+      document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+        state.playing = false;
+        state.t = Number(b.dataset.t);
+        syncUI();
+      }));
+
+      fullBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      window.__SHM_DEBUG__ = {
+        getState: () => ({
+          ...state,
+          shm: calcSHM(state.A, state.T, (state.phiDeg * Math.PI) / 180, state.t)
+        }),
+        setTime: (tt) => { state.playing = false; state.t = tt; syncUI(); }
+      };
+
+      // =====================================================
+      // 9. 动画循环
+      // =====================================================
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (state.playing) {
+          state.t += dt * (state.slowMo ? 0.3 : 1);
+          if (state.t > state.tWindow) state.t -= state.tWindow;
+          syncUI();
+        }
+        renderMainCanvas();
+        renderQuizCanvas();
+        requestAnimationFrame(tick);
+      }
+
+      generateQuiz();
+      syncUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">探究影响通电导线受力的因素</h1>
+      <span class="lab-book-badge">选择性必修第二册 · 第 1 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 实验台</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 定量分析</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-front">正视偏摆角</button>
+          <button type="button" class="stage-3d-chip" id="cam-gap">磁极气隙特写</button>
+          <button type="button" class="stage-3d-chip" id="cam-circuit">电源与电表</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">控制变量法线性拟合（F = B·I·L·sinθ）</h2>
+            <div class="ampere-var-bar">
+              <div class="segmented ampere-var-switch" role="group" aria-label="探究自变量">
+                <button type="button" id="var-I" aria-pressed="true">F - I 关系</button>
+                <button type="button" id="var-L" aria-pressed="false">F - L 关系</button>
+                <button type="button" id="var-sin" aria-pressed="false">F - sinθ 关系</button>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-record-point">记录当前点</button>
+              <button type="button" class="btn btn-sm" id="btn-clear-points">重置样本</button>
+            </div>
+          </div>
+          <div class="sci-svg-wrap" id="plot-control-var"></div>
+          <div class="fit-summary-strip">
+            <div><span class="av-label">线性拟合方程</span><strong class="tabular-nums" id="fit-eq">F = 0.0400 I + 0.0000</strong></div>
+            <div><span class="av-label">决定系数 R²</span><strong class="tabular-nums" id="fit-r2">1.0000</strong></div>
+            <div><span class="av-label">斜率物理意义</span><strong class="tabular-nums" id="fit-meaning">—</strong></div>
+          </div>
+        </div>
+
+        <div class="ampere-2d-grid">
+          <div class="pane-2d-card">
+            <div class="pane-card-head">
+              <h2 class="pane-card-title">导体棒平衡受力分析（FBD）</h2>
+              <span class="status-chip" id="badge-dir-2d">向右偏摆（+x）</span>
+            </div>
+            <div class="sci-svg-wrap fbd-svg-wrap" id="fbd-diagram"></div>
+          </div>
+
+          <div class="pane-2d-card">
+            <div class="pane-card-head">
+              <h2 class="pane-card-title">平衡偏摆角 α-F 曲线（tanα = F/mg）</h2>
+              <span class="status-chip is-amber tabular-nums" id="badge-tan-2d">tanα = 0.5102</span>
+            </div>
+            <div class="sci-svg-wrap" id="plot-alpha"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时测量读数</span>
+          <span class="status-chip" id="readout-dir">右手侧偏摆</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">安培力 F（带方向）</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-force">+0.100 N</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">静态偏摆角 α</span>
+            <span class="readout-value tabular-nums" id="val-alpha">+27.03°</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">偏摆正切 tanα = F/mg</span>
+            <span class="readout-value is-warn tabular-nums" id="val-tan">0.5102</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">悬线拉力 T</span>
+            <span class="readout-value tabular-nums" id="val-tension">0.220 N</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">电源开关、左手定则与磁铁组</h2>
+        <div class="sub-control-label">电路状态与电流方向（沿导线轴向）</div>
+        <div class="btn-row" style="margin-bottom: 8px;">
+          <div class="segmented" style="flex: 1;" role="group" aria-label="电流方向与通断">
+            <button type="button" id="dir-forward" aria-pressed="true">正向 (+z)</button>
+            <button type="button" id="dir-off" aria-pressed="false">断电 (I=0)</button>
+            <button type="button" id="dir-reverse" aria-pressed="false">反向 (-z)</button>
+          </div>
+        </div>
+
+        <div class="sub-control-label">蹄形磁铁极性（翻转磁场方向）</div>
+        <div class="segmented" style="margin-bottom: 8px;" role="group" aria-label="磁铁极性">
+          <button type="button" id="pol-ns" aria-pressed="true">上 N 下 S（B 向下）</button>
+          <button type="button" id="pol-sn" aria-pressed="false">上 S 下 N（B 向上）</button>
+        </div>
+
+        <div class="sub-control-label">接入蹄形磁铁数量（改变有效长度 L）</div>
+        <div class="segmented" style="margin-bottom: 10px;" role="group" aria-label="蹄形磁铁数量">
+          <button type="button" id="mag-1" aria-pressed="false">1 块 (0.05 m)</button>
+          <button type="button" id="mag-2" aria-pressed="true">2 块 (0.10 m)</button>
+          <button type="button" id="mag-3" aria-pressed="false">3 块 (0.15 m)</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停</button>
+          <button type="button" class="btn" id="btn-preset-typical">典型值</button>
+          <button type="button" class="btn" id="btn-preset-parallel">临界 θ=0°</button>
+          <button type="button" class="btn" id="btn-reset">复位</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">控制变量参数调节</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-b">
+            <span>磁感应强度 B</span>
+            <span class="control-val tabular-nums" id="label-b">0.40 T</span>
+          </label>
+          <input type="range" id="slider-b" min="0" max="0.8" step="0.05" value="0.4" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-i">
+            <span>导线电流大小 I</span>
+            <span class="control-val tabular-nums" id="label-i">2.50 A</span>
+          </label>
+          <input type="range" id="slider-i" min="0" max="5.0" step="0.1" value="2.5" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-l">
+            <span>磁场中有效长度 L</span>
+            <span class="control-val tabular-nums" id="label-l">0.10 m</span>
+          </label>
+          <input type="range" id="slider-l" min="0.05" max="0.25" step="0.01" value="0.10" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-theta">
+            <span>电流与磁场夹角 θ</span>
+            <span class="control-val tabular-nums" id="label-theta">90° (sinθ = 1.000)</span>
+          </label>
+          <input type="range" id="slider-theta" min="0" max="90" step="5" value="90" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-m">
+            <span>导体棒质量 m</span>
+            <span class="control-val tabular-nums" id="label-m">0.020 kg</span>
+          </label>
+          <input type="range" id="slider-m" min="0.01" max="0.06" step="0.005" value="0.02" />
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          假设蹄形磁铁组之间为匀强磁场且忽略边缘漏磁，悬线轻质不可伸长，重力加速度取 g = 9.8 m/s²，导体棒稳定后处于静态平衡位置（tanα = F/mg）。3D 视图仅呈现纯净实验现象，定量拟合与质点受力分解图位于“2D 定量分析”视图。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

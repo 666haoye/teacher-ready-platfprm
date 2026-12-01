@@ -1,0 +1,98 @@
+/* exp-38 热力学第一定律与气体 P-V 循环 — 专属微调 */
+.stage-3d-badge-bar {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.stage-3d-badge-bar .status-chip {
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid rgba(26, 43, 76, 0.14);
+  box-shadow: var(--shadow-sm);
+}
+
+.stage-3d-badge-bar .status-chip.is-adiabatic {
+  background: rgba(254, 243, 199, 0.95);
+  color: var(--accent-amber);
+  border-color: var(--accent-amber-border);
+}
+
+.stage-3d-badge-bar .status-chip.is-cooling {
+  background: rgba(219, 234, 254, 0.95);
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+.readout-span-2 {
+  grid-column: span 2;
+}
+
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.proc-btn {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-paper);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.proc-btn:hover {
+  background: var(--bg-muted);
+  color: var(--accent-indigo);
+}
+
+.proc-btn[aria-pressed="true"] {
+  background: var(--accent-green);
+  border-color: var(--accent-green);
+  color: #ffffff;
+}
+
+.energy-verify-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.energy-verify-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ev-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.energy-verify-strip strong {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--accent-indigo);
+}
+
+@media (max-width: 640px) {
+  .energy-verify-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

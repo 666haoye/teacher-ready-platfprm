@@ -52,8 +52,17 @@
           },
           "then": {},
           "else": {
-            "required": [
-              "module"
+            "anyOf": [
+              {
+                "required": [
+                  "module"
+                ]
+              },
+              {
+                "required": [
+                  "htmlPath"
+                ]
+              }
             ]
           }
         }
@@ -114,6 +123,31 @@
         "module": {
           "type": "string",
           "pattern": "^[a-z0-9/-]+$"
+        },
+        "htmlPath": {
+          "type": "string",
+          "pattern": "^/experiments/[a-zA-Z0-9._-]+\\.html$"
+        },
+        "domain": {
+          "enum": [
+            "mechanics",
+            "thermodynamics",
+            "optics",
+            "electromagnetism"
+          ]
+        },
+        "collection": {
+          "enum": [
+            "textbook",
+            "guizhou"
+          ]
+        },
+        "region": {
+          "enum": [
+            "guizhou",
+            "china",
+            "world"
+          ]
         },
         "summary": {
           "type": "string"

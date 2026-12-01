@@ -1,3 +1,5 @@
+import { apiPath } from './apiPath.js';
+
 // 手机上传客户端：只封装现有 /api/mobile-upload/* 协议。
 // 会话与图片令牌只在内存和 Authorization 请求头中传递，不写入 URL、日志或存储。
 
@@ -26,7 +28,7 @@ async function readPayload(response) {
 }
 
 export async function createMobileUploadSession(kind = 'image') {
-  const response = await fetch(kind === 'html' ? '/api/mobile-upload/sessions?kind=html' : '/api/mobile-upload/sessions', {
+  const response = await fetch(apiPath(kind === 'html' ? '/api/mobile-upload/sessions?kind=html' : '/api/mobile-upload/sessions'), {
     method: 'POST',
     cache: 'no-store',
   });
@@ -42,7 +44,7 @@ export async function createMobileUploadSession(kind = 'image') {
 }
 
 export async function getMobileUploadSession(pcToken) {
-  const response = await fetch('/api/mobile-upload/session', {
+  const response = await fetch(apiPath('/api/mobile-upload/session'), {
     headers: auth(pcToken),
     cache: 'no-store',
   });
@@ -58,7 +60,7 @@ export async function getMobileUploadSession(pcToken) {
 
 export function deleteMobileUploadSession(pcToken) {
   if (!pcToken) return Promise.resolve();
-  return fetch('/api/mobile-upload/session', {
+  return fetch(apiPath('/api/mobile-upload/session'), {
     method: 'DELETE',
     headers: auth(pcToken),
     keepalive: true,
@@ -66,7 +68,7 @@ export function deleteMobileUploadSession(pcToken) {
 }
 
 export async function getMobileUploadImage(pcToken, imageId) {
-  const response = await fetch(`/api/mobile-upload/image?id=${encodeURIComponent(imageId)}`, {
+  const response = await fetch(apiPath(`/api/mobile-upload/image?id=${encodeURIComponent(imageId)}`), {
     headers: auth(pcToken),
     cache: 'no-store',
   });
@@ -83,7 +85,7 @@ export async function getMobileUploadImage(pcToken, imageId) {
 
 export function deleteMobileUploadImage(pcToken, imageId) {
   if (!pcToken) return Promise.resolve();
-  return fetch(`/api/mobile-upload/image?id=${encodeURIComponent(imageId)}`, {
+  return fetch(apiPath(`/api/mobile-upload/image?id=${encodeURIComponent(imageId)}`), {
     method: 'DELETE',
     headers: auth(pcToken),
     keepalive: true,
@@ -91,7 +93,7 @@ export function deleteMobileUploadImage(pcToken, imageId) {
 }
 
 export async function finishMobileUpload(mobileToken) {
-  const response = await fetch('/api/mobile-upload/finish', {
+  const response = await fetch(apiPath('/api/mobile-upload/finish'), {
     method: 'POST',
     headers: auth(mobileToken),
     cache: 'no-store',

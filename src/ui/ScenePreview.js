@@ -1,5 +1,5 @@
 // 生成场景的唯一预览容器：sandbox iframe + srcdoc + prepareGeneratedHtml 注入，
-// 负责首帧等待、相机模式、速度与取消。AiDemo 与备课页共用，测试页只做 re-export。
+// 负责首帧等待、相机模式、速度与取消，供教师备课页使用。
 
 import { prepareGeneratedHtml } from './generatedScene.js';
 
@@ -103,6 +103,7 @@ export class ScenePreview {
   /** 只挂载，不等待首帧；用于已生成内容的重新显示。 */
   mount(sceneCode) {
     this.stop();
+    this.frame.removeAttribute('src');
     const token = newToken();
     this.token = token;
     const html = prepareGeneratedHtml(sceneCode, token);
@@ -113,6 +114,7 @@ export class ScenePreview {
 
   run(sceneCode, { timeoutMs = 45000 } = {}) {
     this.stop();
+    this.frame.removeAttribute('src');
     const token = newToken();
     this.token = token;
     let html;
@@ -135,8 +137,55 @@ export class ScenePreview {
     });
   }
 
+  mountUrl(url) {
+    this.stop();
+    this.frame.removeAttribute('srcdoc');
+    this.frame.hidden = false;
+    this.onStatus('loading');
+    this.frame.src = url;
+  }
+
+  waitForUrl(url, { timeoutMs = 30000 } = {}) {
+    this.stop();
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(wait.timer);
+        this.frame.removeEventListener('load', onLoad);
+        this.frame.removeEventListener('error', onError);
+        if (this.urlWait === wait) this.urlWait = null;
+      };
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(error);
+        else resolve({ loaded: true, elapsedMs: Math.round(performance.now() - wait.startedAt) });
+      };
+      const onLoad = () => finish();
+      const onError = () => finish(Object.assign(new Error('本地模型加载失败'), { code: 'SCENE_LOCAL_ASSET' }));
+      const wait = {
+        startedAt: performance.now(),
+        timer: setTimeout(() => finish(Object.assign(new Error('本地模型加载超时'), { code: 'SCENE_TIMEOUT' })), timeoutMs),
+        reject: (error) => finish(error),
+      };
+      this.urlWait = wait;
+      this.frame.addEventListener('load', onLoad);
+      this.frame.addEventListener('error', onError);
+      this.frame.removeAttribute('srcdoc');
+      this.frame.hidden = false;
+      this.onStatus('loading');
+      this.frame.src = url;
+    });
+  }
+
   stop() {
     this.token = '';
+    if (this.urlWait) {
+      const reject = this.urlWait.reject;
+      this.urlWait = null;
+      reject(Object.assign(new Error('演示加载已取消'), { code: 'SCENE_CANCELED' }));
+    }
     if (this.wait) {
       const wait = this.wait;
       this.wait = null;
@@ -144,6 +193,7 @@ export class ScenePreview {
       wait.reject(Object.assign(new Error('场景预览已取消'), { code: 'SCENE_CANCELED' }));
     }
     this.frame.removeAttribute('srcdoc');
+    this.frame.removeAttribute('src');
     this.frame.hidden = true;
   }
 

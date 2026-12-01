@@ -1,0 +1,1185 @@
+{
+  "schemaVersion": "1.0",
+  "routingOrder": [
+    "guizhou",
+    "textbook"
+  ],
+  "expectedCounts": {
+    "textbook": 45,
+    "guizhou": 20
+  },
+  "models": [
+    {
+      "id": "exp-01-ticker-vt",
+      "type": "textbook",
+      "name": "探究小车速度随时间变化的规律",
+      "htmlPath": "/experiments/exp_01_ticker_vt.html",
+      "keywords": [
+        "打点计时器",
+        "纸带测速",
+        "速度随时间变化",
+        "匀变速直线运动",
+        "逐差法",
+        "v-t图像",
+        "vt图像",
+        "加速度是图线斜率"
+      ]
+    },
+    {
+      "id": "exp-02-avg-inst-speed",
+      "type": "textbook",
+      "name": "用纸带求平均速度与瞬时速度",
+      "htmlPath": "/experiments/exp_02_avg_inst_speed.html",
+      "keywords": [
+        "平均速度",
+        "瞬时速度",
+        "极短时间",
+        "极限思想",
+        "割线逼近切线",
+        "纸带求速度"
+      ]
+    },
+    {
+      "id": "exp-03-free-fall",
+      "type": "textbook",
+      "name": "探究自由落体运动规律",
+      "htmlPath": "/experiments/exp_03_free_fall.html",
+      "keywords": [
+        "自由落体",
+        "下落规律",
+        "自由落体加速度",
+        "真空管",
+        "不同质量小球",
+        "初速度为零下落"
+      ],
+      "excludeKeywords": [
+        "单摆",
+        "摆长",
+        "等效重力加速度",
+        "斜面",
+        "平抛",
+        "斜抛",
+        "上抛",
+        "圆周",
+        "卫星",
+        "拱桥",
+        "拱形桥"
+      ]
+    },
+    {
+      "id": "exp-04-hooke-law",
+      "type": "textbook",
+      "name": "探究弹簧弹力与形变量关系",
+      "htmlPath": "/experiments/exp_04_hooke_law.html",
+      "keywords": [
+        "胡克定律",
+        "弹簧弹力",
+        "劲度系数",
+        "弹性限度",
+        "弹力与形变量",
+        "f=kx"
+      ]
+    },
+    {
+      "id": "exp-05-force-composition",
+      "type": "textbook",
+      "name": "探究互成角度的力的合成",
+      "htmlPath": "/experiments/exp_05_force_composition.html",
+      "keywords": [
+        "力的合成",
+        "平行四边形定则",
+        "合力与分力",
+        "互成角度",
+        "等效替代",
+        "矢量合成"
+      ]
+    },
+    {
+      "id": "exp-06-newton-second",
+      "type": "textbook",
+      "name": "探究加速度与力、质量关系",
+      "htmlPath": "/experiments/exp_06_newton_second.html",
+      "keywords": [
+        "牛顿第二定律",
+        "加速度与力",
+        "加速度与质量",
+        "控制变量法",
+        "平衡摩擦力",
+        "a=f/m",
+        "a-f图像"
+      ]
+    },
+    {
+      "id": "exp-07-newton-third",
+      "type": "textbook",
+      "name": "探究作用力与反作用力",
+      "htmlPath": "/experiments/exp_07_newton_third.html",
+      "keywords": [
+        "牛顿第三定律",
+        "作用力与反作用力",
+        "等大反向",
+        "同时产生同时消失",
+        "弹簧测力计互拉"
+      ]
+    },
+    {
+      "id": "exp-08-projectile-motion",
+      "type": "textbook",
+      "name": "探究平抛运动特点",
+      "htmlPath": "/experiments/exp_08_projectile_motion.html",
+      "keywords": [
+        "平抛运动",
+        "平抛实验",
+        "水平匀速",
+        "竖直自由落体",
+        "平抛竖落仪",
+        "两分运动独立",
+        "运动的合成与分解"
+      ]
+    },
+    {
+      "id": "exp-09-centripetal-force",
+      "type": "textbook",
+      "name": "探究向心力大小表达式",
+      "htmlPath": "/experiments/exp_09_centripetal_force.html",
+      "keywords": [
+        "向心力",
+        "向心力公式",
+        "向心加速度",
+        "mv²/r",
+        "mω²r",
+        "手摇向心力演示器"
+      ],
+      "excludeKeywords": [
+        "带电粒子",
+        "磁场",
+        "洛伦兹力",
+        "拱桥",
+        "拱形桥",
+        "凸形桥",
+        "卫星",
+        "天体",
+        "双星"
+      ]
+    },
+    {
+      "id": "exp-10-work-velocity",
+      "type": "textbook",
+      "name": "探究功与速度变化关系",
+      "htmlPath": "/experiments/exp_10_work_velocity.html",
+      "keywords": [
+        "功与速度",
+        "功和速度",
+        "倍增法",
+        "橡皮筋小车",
+        "w-v图像",
+        "w-v²",
+        "合外力做功"
+      ]
+    },
+    {
+      "id": "exp-11-mechanical-energy",
+      "type": "textbook",
+      "name": "验证机械能守恒定律",
+      "htmlPath": "/experiments/exp_11_mechanical_energy.html",
+      "keywords": [
+        "机械能守恒",
+        "验证机械能",
+        "重锤纸带",
+        "mgh=½mv²",
+        "势能减少量",
+        "动能增加量"
+      ]
+    },
+    {
+      "id": "exp-12-momentum-conservation",
+      "type": "textbook",
+      "name": "验证动量守恒定律",
+      "htmlPath": "/experiments/exp_12_momentum_conservation.html",
+      "keywords": [
+        "动量守恒",
+        "碰撞实验",
+        "斜槽轨道",
+        "等高平抛",
+        "动量矢量",
+        "验证动量"
+      ]
+    },
+    {
+      "id": "exp-13-pendulum-g",
+      "type": "textbook",
+      "name": "用单摆测重力加速度",
+      "htmlPath": "/experiments/exp_13_pendulum_g.html",
+      "keywords": [
+        "单摆测重力加速度",
+        "单摆测g",
+        "累积法测周期",
+        "t²-l图像",
+        "光电门测周期",
+        "用单摆测重力加速度"
+      ],
+      "excludeKeywords": [
+        "斜面",
+        "等效重力加速度",
+        "磁场",
+        "电场",
+        "摆车"
+      ]
+    },
+    {
+      "id": "exp-14-pendulum-period",
+      "type": "textbook",
+      "name": "探究单摆周期与摆长关系",
+      "htmlPath": "/experiments/exp_14_pendulum_period.html",
+      "keywords": [
+        "单摆周期与摆长",
+        "单摆等时性",
+        "周期与振幅",
+        "周期与质量",
+        "双单摆",
+        "t²∝l"
+      ],
+      "excludeKeywords": [
+        "斜面",
+        "等效重力加速度",
+        "磁场",
+        "电场"
+      ]
+    },
+    {
+      "id": "exp-15-wave-interference",
+      "type": "textbook",
+      "name": "观察波的干涉与衍射",
+      "htmlPath": "/experiments/exp_15_wave_interference.html",
+      "keywords": [
+        "波的干涉与衍射",
+        "稳定干涉",
+        "明显衍射",
+        "波程差",
+        "加强减弱条件",
+        "发波水槽"
+      ]
+    },
+    {
+      "id": "exp-16-refraction-pins",
+      "type": "textbook",
+      "name": "测定玻璃折射率",
+      "htmlPath": "/experiments/exp_16_refraction_pins.html",
+      "keywords": [
+        "玻璃折射率",
+        "插针法",
+        "折射定律",
+        "斯涅耳定律",
+        "平行玻璃砖",
+        "入射角折射角"
+      ]
+    },
+    {
+      "id": "exp-17-total-reflection",
+      "type": "textbook",
+      "name": "探究全反射临界角",
+      "htmlPath": "/experiments/exp_17_total_reflection.html",
+      "keywords": [
+        "全反射",
+        "临界角",
+        "半圆形玻璃砖",
+        "光疏与光密",
+        "sinc=1/n",
+        "斯涅耳窗"
+      ]
+    },
+    {
+      "id": "exp-18-double-slit",
+      "type": "textbook",
+      "name": "用双缝干涉测波长",
+      "htmlPath": "/experiments/exp_18_double_slit.html",
+      "keywords": [
+        "双缝干涉测波长",
+        "双缝测波长",
+        "条纹间距",
+        "滤光片双缝",
+        "螺旋测微",
+        "δx=lλ/d",
+        "测量头目镜"
+      ]
+    },
+    {
+      "id": "exp-19-light-polarization",
+      "type": "textbook",
+      "name": "观察光的偏振",
+      "htmlPath": "/experiments/exp_19_light_polarization.html",
+      "keywords": [
+        "光的偏振",
+        "偏振现象",
+        "偏振片",
+        "自然光",
+        "线偏振光",
+        "光是横波"
+      ]
+    },
+    {
+      "id": "exp-20-lenz-law",
+      "type": "textbook",
+      "name": "探究感应电流方向（楞次定律）",
+      "htmlPath": "/experiments/exp_20_lenz_law.html",
+      "keywords": [
+        "楞次定律",
+        "感应电流方向",
+        "来拒去留",
+        "增反减同",
+        "磁铁插入螺线管",
+        "阻碍磁通量变化"
+      ]
+    },
+    {
+      "id": "exp-21-em-induction",
+      "type": "textbook",
+      "name": "探究电磁感应产生条件",
+      "htmlPath": "/experiments/exp_21_em_induction.html",
+      "keywords": [
+        "电磁感应产生条件",
+        "磁通量变化",
+        "切割磁感线",
+        "闭合回路",
+        "感应电流产生条件",
+        "e=blv"
+      ]
+    },
+    {
+      "id": "exp-22-ac-generator",
+      "type": "textbook",
+      "name": "观察交变电流的产生",
+      "htmlPath": "/experiments/exp_22_ac_generator.html",
+      "keywords": [
+        "交变电流产生",
+        "交流发电机",
+        "中性面",
+        "峰值与有效值",
+        "正弦交变电流",
+        "e=nbsω"
+      ]
+    },
+    {
+      "id": "exp-23-metal-resistivity",
+      "type": "textbook",
+      "name": "测量金属电阻率",
+      "htmlPath": "/experiments/exp_23_metal_resistivity.html",
+      "keywords": [
+        "金属电阻率",
+        "伏安法测电阻",
+        "螺旋测微器",
+        "电阻定律",
+        "ρ=rs/l",
+        "测量电阻率"
+      ]
+    },
+    {
+      "id": "exp-24-multimeter",
+      "type": "textbook",
+      "name": "练习使用多用电表",
+      "htmlPath": "/experiments/exp_24_multimeter.html",
+      "keywords": [
+        "多用电表",
+        "万用表",
+        "欧姆表",
+        "中值电阻",
+        "欧姆调零",
+        "换挡调零"
+      ]
+    },
+    {
+      "id": "exp-25-transformer",
+      "type": "textbook",
+      "name": "探究变压器电压与匝数关系",
+      "htmlPath": "/experiments/exp_25_transformer.html",
+      "keywords": [
+        "变压器",
+        "匝数比",
+        "理想变压器",
+        "互感",
+        "交流变压",
+        "u1/u2=n1/n2"
+      ]
+    },
+    {
+      "id": "exp-26-oil-film",
+      "type": "textbook",
+      "name": "用油膜法估测分子大小",
+      "htmlPath": "/experiments/exp_26_oil_film.html",
+      "keywords": [
+        "油膜法",
+        "分子大小",
+        "油酸酒精",
+        "单分子油膜",
+        "数格子",
+        "d=v/s"
+      ]
+    },
+    {
+      "id": "exp-27-boyle-law",
+      "type": "textbook",
+      "name": "探究气体等温变化规律",
+      "htmlPath": "/experiments/exp_27_boyle_law.html",
+      "keywords": [
+        "玻意耳定律",
+        "等温变化",
+        "pv=c",
+        "p-1/v图像",
+        "注射器气体",
+        "气体等温"
+      ]
+    },
+    {
+      "id": "exp-28-brownian-motion",
+      "type": "textbook",
+      "name": "观察布朗运动",
+      "htmlPath": "/experiments/exp_28_brownian_motion.html",
+      "keywords": [
+        "布朗运动",
+        "花粉微粒",
+        "无规则热运动",
+        "显微镜微粒",
+        "微粒运动",
+        "不是分子运动"
+      ]
+    },
+    {
+      "id": "exp-29-photoelectric-effect",
+      "type": "textbook",
+      "name": "观察光电效应",
+      "htmlPath": "/experiments/exp_29_photoelectric_effect.html",
+      "keywords": [
+        "光电效应",
+        "截止频率",
+        "遏止电压",
+        "爱因斯坦方程",
+        "光电子",
+        "最大初动能"
+      ]
+    },
+    {
+      "id": "exp-33-capacitor-rc",
+      "type": "textbook",
+      "name": "观察电容器的充、放电现象",
+      "htmlPath": "/experiments/exp_33_capacitor_rc.html",
+      "keywords": [
+        "电容器充放电",
+        "观察电容器",
+        "充电电流",
+        "放电电流",
+        "时间常数",
+        "rc电路",
+        "i-t图像面积"
+      ],
+      "excludeKeywords": [
+        "lc振荡",
+        "电磁振荡",
+        "交流电",
+        "容抗"
+      ]
+    },
+    {
+      "id": "exp-30-satellite-orbit",
+      "type": "textbook",
+      "name": "卫星变轨与开普勒定律",
+      "htmlPath": "/experiments/exp_30_satellite_orbit.html",
+      "keywords": [
+        "卫星变轨",
+        "霍曼转移",
+        "开普勒定律",
+        "人造卫星",
+        "近地点远地点",
+        "万有引力与宇宙航行",
+        "第一宇宙速度"
+      ],
+      "excludeKeywords": [
+        "双星",
+        "拉格朗日",
+        "黑洞",
+        "同步卫星赤道平面外"
+      ]
+    },
+    {
+      "id": "exp-31-coulomb-field",
+      "type": "textbook",
+      "name": "点电荷电场线与等势面",
+      "htmlPath": "/experiments/exp_31_coulomb_field.html",
+      "keywords": [
+        "点电荷电场",
+        "电场线",
+        "等势面",
+        "库仑定律",
+        "等量异种电荷",
+        "等量同种电荷",
+        "电场叠加"
+      ],
+      "excludeKeywords": [
+        "平行板",
+        "匀强电场",
+        "示波管",
+        "三点电荷平衡"
+      ]
+    },
+    {
+      "id": "exp-32-charged-particle-e",
+      "type": "textbook",
+      "name": "带电粒子在匀强电场中的偏转",
+      "htmlPath": "/experiments/exp_32_charged_particle_e.html",
+      "keywords": [
+        "带电粒子在匀强电场",
+        "电场偏转",
+        "示波管",
+        "偏转电极",
+        "平行板偏转",
+        "类平抛偏转"
+      ],
+      "excludeKeywords": [
+        "交变电场",
+        "等效重力场",
+        "磁场",
+        "复合场"
+      ]
+    },
+    {
+      "id": "exp-34-emf-internal-r",
+      "type": "textbook",
+      "name": "测量电源的电动势和内阻",
+      "htmlPath": "/experiments/exp_34_emf_internal_r.html",
+      "keywords": [
+        "测量电源的电动势和内阻",
+        "测电动势和内阻",
+        "闭合电路欧姆定律",
+        "路端电压",
+        "电源内阻",
+        "u-i图像求电动势"
+      ],
+      "excludeKeywords": [
+        "多用电表",
+        "金属电阻率",
+        "电容器"
+      ]
+    },
+    {
+      "id": "exp-35-ampere-force",
+      "type": "textbook",
+      "name": "探究影响通电导线受力的因素",
+      "htmlPath": "/experiments/exp_35_ampere_force.html",
+      "keywords": [
+        "安培力",
+        "通电导线受力",
+        "通电导体棒",
+        "蹄形磁铁",
+        "左手定则",
+        "bil"
+      ],
+      "excludeKeywords": [
+        "切割磁感线",
+        "双杆",
+        "斜面导轨",
+        "感应电流"
+      ]
+    },
+    {
+      "id": "exp-36-lorentz-motion",
+      "type": "textbook",
+      "name": "带电粒子在匀强磁场中的圆周运动",
+      "htmlPath": "/experiments/exp_36_lorentz_motion.html",
+      "keywords": [
+        "洛伦兹力",
+        "匀强磁场圆周运动",
+        "带电粒子在匀强磁场",
+        "质谱仪",
+        "回旋半径",
+        "比荷"
+      ],
+      "excludeKeywords": [
+        "非均匀磁场",
+        "复杂漂移",
+        "复合场",
+        "电磁场",
+        "斜抛",
+        "导轨"
+      ]
+    },
+    {
+      "id": "exp-37-sensor-control",
+      "type": "textbook",
+      "name": "利用传感器制作自动控制装置",
+      "htmlPath": "/experiments/exp_37_sensor_control.html",
+      "keywords": [
+        "传感器",
+        "光敏电阻",
+        "热敏电阻",
+        "光控路灯",
+        "温控开关",
+        "自动控制装置",
+        "电磁继电器"
+      ],
+      "excludeKeywords": [
+        "力传感器",
+        "霍尔传感器",
+        "超声波"
+      ]
+    },
+    {
+      "id": "exp-38-thermodynamics-first-law",
+      "type": "textbook",
+      "name": "热力学第一定律与气体 P-V 循环",
+      "htmlPath": "/experiments/exp_38_thermodynamics_first_law.html",
+      "keywords": [
+        "热力学第一定律",
+        "p-v图",
+        "pv图循环",
+        "气体做功",
+        "内能变化",
+        "等压膨胀",
+        "等容升温"
+      ],
+      "excludeKeywords": [
+        "绝热气缸中活塞缓慢压缩",
+        "求压强与内能变化",
+        "油膜法",
+        "布朗运动",
+        "玻意耳"
+      ]
+    },
+    {
+      "id": "exp-39-nuclear-decay",
+      "type": "textbook",
+      "name": "放射性衰变与半衰期",
+      "htmlPath": "/experiments/exp_39_nuclear_decay.html",
+      "keywords": [
+        "放射性衰变",
+        "半衰期",
+        "α射线",
+        "β射线",
+        "γ射线",
+        "原子核衰变",
+        "核素衰变"
+      ],
+      "excludeKeywords": [
+        "核裂变",
+        "核聚变",
+        "质量亏损",
+        "光电效应",
+        "氢原子能级"
+      ]
+    },
+    {
+      "id": "gz-01-bridge-chase",
+      "type": "guizhou",
+      "name": "花江大桥上的追及相遇",
+      "htmlPath": "/experiments/gz_01_bridge_chase.html",
+      "sceneKeywords": [
+        "花江大桥",
+        "花江峡谷",
+        "桥上追及",
+        "两车追及",
+        "长直桥面"
+      ],
+      "keywords": [
+        "追及相遇",
+        "相对运动",
+        "恰好不相撞",
+        "v-t图像",
+        "同速时刻"
+      ]
+    },
+    {
+      "id": "gz-02-diaojiaolou-balance",
+      "type": "guizhou",
+      "name": "吊脚楼斜撑上的动态平衡",
+      "htmlPath": "/experiments/gz_02_diaojiaolou_balance.html",
+      "sceneKeywords": [
+        "吊脚楼",
+        "木楼斜撑",
+        "檐下斜撑",
+        "动态平衡"
+      ],
+      "keywords": [
+        "共点力平衡",
+        "三力平衡",
+        "矢量三角形",
+        "正交分解"
+      ]
+    },
+    {
+      "id": "gz-03-terrace-slider",
+      "type": "guizhou",
+      "name": "梯田斜坡上的滑块",
+      "htmlPath": "/experiments/gz_03_terrace_slider.html",
+      "sceneKeywords": [
+        "梯田",
+        "田埂",
+        "山坡滑块",
+        "斜坡滑块"
+      ],
+      "keywords": [
+        "斜面受力",
+        "静摩擦",
+        "滑动摩擦",
+        "临界角",
+        "tanθ=μ"
+      ]
+    },
+    {
+      "id": "gz-04-mushroom-block",
+      "type": "guizhou",
+      "name": "梵净山蘑菇石上的板块模型",
+      "htmlPath": "/experiments/gz_04_mushroom_block.html",
+      "sceneKeywords": [
+        "梵净山",
+        "蘑菇石",
+        "叠石板块"
+      ],
+      "keywords": [
+        "板块模型",
+        "滑块木板",
+        "摩擦力突变",
+        "相对滑动",
+        "共速临界"
+      ]
+    },
+    {
+      "id": "gz-05-incline-belt",
+      "type": "guizhou",
+      "name": "筑城广场上的倾斜传送带",
+      "htmlPath": "/experiments/gz_05_incline_belt.html",
+      "sceneKeywords": [
+        "筑城广场",
+        "贵阳筑城广场",
+        "倾斜传送带"
+      ],
+      "keywords": [
+        "传送带模型",
+        "滑动摩擦力方向",
+        "共速临界",
+        "物块相对带面"
+      ]
+    },
+    {
+      "id": "gz-06-huangguoshu-projectile",
+      "type": "guizhou",
+      "name": "黄果树瀑布上的平抛与斜抛",
+      "htmlPath": "/experiments/gz_06_huangguoshu_projectile.html",
+      "sceneKeywords": [
+        "黄果树",
+        "黄果树瀑布",
+        "瀑布",
+        "崖口水流",
+        "瀑布边缘"
+      ],
+      "keywords": [
+        "平抛运动",
+        "斜抛运动",
+        "射程",
+        "初速度与高度",
+        "运动的合成与分解",
+        "水滴轨迹"
+      ]
+    },
+    {
+      "id": "gz-07-wuyang-boat",
+      "type": "guizhou",
+      "name": "镇远舞阳河上的小船渡河",
+      "htmlPath": "/experiments/gz_07_wuyang_boat.html",
+      "sceneKeywords": [
+        "舞阳河",
+        "镇远",
+        "小船渡河",
+        "渡河问题"
+      ],
+      "keywords": [
+        "最短时间渡河",
+        "最短位移渡河",
+        "船头方向",
+        "水速船速",
+        "分运动独立"
+      ]
+    },
+    {
+      "id": "gz-08-dong-waterwheel",
+      "type": "guizhou",
+      "name": "侗寨水车上的圆周运动",
+      "htmlPath": "/experiments/gz_08_dong_waterwheel.html",
+      "sceneKeywords": [
+        "侗寨",
+        "水车",
+        "风雨桥",
+        "溪流水车"
+      ],
+      "keywords": [
+        "圆周运动",
+        "线速度",
+        "角速度",
+        "向心加速度",
+        "周期与转速"
+      ]
+    },
+    {
+      "id": "gz-09-fuyu-bridge",
+      "type": "guizhou",
+      "name": "浮玉桥上的失重实验",
+      "htmlPath": "/experiments/gz_09_fuyu_bridge.html",
+      "sceneKeywords": [
+        "甲秀楼",
+        "浮玉桥",
+        "拱桥",
+        "拱形桥",
+        "过拱桥",
+        "凸形桥",
+        "凸桥",
+        "桥顶"
+      ],
+      "keywords": [
+        "小车过桥",
+        "汽车过桥",
+        "桥顶失重",
+        "对桥面的压力",
+        "超重与失重",
+        "支持力",
+        "临界飞离速度",
+        "n=mg−mv²/r"
+      ]
+    },
+    {
+      "id": "gz-10-chishui-energy",
+      "type": "guizhou",
+      "name": "赤水丹霞瀑布的机械能守恒",
+      "htmlPath": "/experiments/gz_10_chishui_energy.html",
+      "sceneKeywords": [
+        "赤水",
+        "丹霞",
+        "丹霞瀑布",
+        "瀑布",
+        "十丈洞"
+      ],
+      "keywords": [
+        "机械能守恒",
+        "动能与重力势能",
+        "参考平面",
+        "守恒条件",
+        "瀑布落差"
+      ],
+      "styleProfile": {
+        "batikColors": [
+          {
+            "name": "靛蓝",
+            "hex": "#264B8C"
+          },
+          {
+            "name": "丹霞赭",
+            "hex": "#A84F39"
+          },
+          {
+            "name": "蜡白",
+            "hex": "#F2ECE7"
+          }
+        ],
+        "pattern": "靛蓝冰纹与丹霞赭色点缀"
+      }
+    },
+    {
+      "id": "gz-11-rocket-recoil",
+      "type": "guizhou",
+      "name": "文昌长征火箭的反冲与动量守恒",
+      "htmlPath": "/experiments/gz_11_rocket_recoil.html",
+      "sceneKeywords": [
+        "长征火箭",
+        "火箭发射",
+        "文昌发射",
+        "喷气反冲"
+      ],
+      "keywords": [
+        "反冲运动",
+        "火箭原理",
+        "动量守恒",
+        "燃气下喷",
+        "系统总动量"
+      ]
+    },
+    {
+      "id": "gz-12-cunchao-momentum",
+      "type": "guizhou",
+      "name": "村超绿茵场上的动量与抛体",
+      "htmlPath": "/experiments/gz_12_cunchao_momentum.html",
+      "sceneKeywords": [
+        "村超",
+        "贵州村超",
+        "绿茵场",
+        "足球场"
+      ],
+      "keywords": [
+        "足球碰撞",
+        "动量传递",
+        "抛体运动",
+        "能量转化",
+        "踢球瞬间"
+      ]
+    },
+    {
+      "id": "gz-13-boat-person",
+      "type": "guizhou",
+      "name": "黔地湖畔的人船模型",
+      "htmlPath": "/experiments/gz_13_boat_person.html",
+      "sceneKeywords": [
+        "人船模型",
+        "湖边游客",
+        "人与船",
+        "船上迈步"
+      ],
+      "keywords": [
+        "平均动量守恒",
+        "位移与质量成反比",
+        "水平方向动量",
+        "船向后退"
+      ]
+    },
+    {
+      "id": "gz-14-silver-pendulum",
+      "type": "guizhou",
+      "name": "苗寨银饰上的单摆周期",
+      "htmlPath": "/experiments/gz_14_silver_pendulum.html",
+      "sceneKeywords": [
+        "苗寨",
+        "银饰",
+        "银球",
+        "花丝银",
+        "银摆"
+      ],
+      "keywords": [
+        "单摆周期",
+        "等效摆长",
+        "周期与质量无关",
+        "t²-l图像",
+        "测重力加速度"
+      ],
+      "styleProfile": {
+        "silverMaterial": {
+          "name": "苗银花丝",
+          "baseColor": "#DCE0DF",
+          "highlightColor": "#F8F4EA",
+          "shadowColor": "#556579",
+          "metalness": 0.92,
+          "roughness": 0.22,
+          "accentColor": "#BC853E"
+        }
+      }
+    },
+    {
+      "id": "gz-15-shm-xt",
+      "type": "textbook",
+      "name": "简谐运动与 x-t 图像",
+      "htmlPath": "/experiments/gz_15_shm_xt.html",
+      "keywords": [
+        "简谐运动",
+        "弹簧振子",
+        "x-t图像",
+        "xt图像",
+        "位移时间图像",
+        "振幅周期频率",
+        "回复力"
+      ]
+    },
+    {
+      "id": "gz-16-resonance",
+      "type": "textbook",
+      "name": "受迫振动与共振曲线",
+      "htmlPath": "/experiments/gz_16_resonance.html",
+      "keywords": [
+        "受迫振动",
+        "共振曲线",
+        "共振条件",
+        "驱动摆",
+        "固有频率",
+        "f驱=f固",
+        "振幅频率曲线",
+        "从动摆"
+      ]
+    },
+    {
+      "id": "gz-17-wanfenglin-wave",
+      "type": "guizhou",
+      "name": "兴义万峰林里的机械波",
+      "htmlPath": "/experiments/gz_17_wanfenglin_wave.html",
+      "sceneKeywords": [
+        "万峰林",
+        "兴义",
+        "山脊波动"
+      ],
+      "keywords": [
+        "机械波",
+        "横波与纵波",
+        "波速波长频率",
+        "质点不随波迁移"
+      ]
+    },
+    {
+      "id": "gz-18-water-interference",
+      "type": "textbook",
+      "name": "水波的干涉与衍射",
+      "htmlPath": "/experiments/gz_18_water_interference.html",
+      "keywords": [
+        "水波槽",
+        "水波干涉",
+        "水波衍射",
+        "相干水波",
+        "水波的干涉与衍射"
+      ]
+    },
+    {
+      "id": "gz-19-lusheng-standing",
+      "type": "guizhou",
+      "name": "芦笙管里的空气柱驻波",
+      "htmlPath": "/experiments/gz_19_lusheng_standing.html",
+      "sceneKeywords": [
+        "芦笙",
+        "侗族芦笙",
+        "空气柱驻波",
+        "笙管"
+      ],
+      "keywords": [
+        "驻波",
+        "波节波腹",
+        "空气柱共振",
+        "音调与管长"
+      ]
+    },
+    {
+      "id": "gz-20-doppler-train",
+      "type": "guizhou",
+      "name": "复兴号高铁鸣笛的多普勒效应",
+      "htmlPath": "/experiments/gz_20_doppler_train.html",
+      "sceneKeywords": [
+        "复兴号",
+        "高铁鸣笛",
+        "贵阳北站",
+        "站台多普勒"
+      ],
+      "keywords": [
+        "多普勒效应",
+        "接收频率",
+        "相对运动",
+        "波源频率不变",
+        "音调变化"
+      ]
+    },
+    {
+      "id": "gz-21-xiaoqikong-reflection",
+      "type": "guizhou",
+      "name": "小七孔碧潭的光全反射",
+      "htmlPath": "/experiments/gz_21_xiaoqikong_reflection.html",
+      "sceneKeywords": [
+        "小七孔",
+        "荔波",
+        "碧潭",
+        "水下光源"
+      ],
+      "keywords": [
+        "全反射",
+        "临界角",
+        "光疏光密",
+        "水到空气",
+        "折射定律"
+      ],
+      "styleProfile": {
+        "batikColors": [
+          {
+            "name": "潭青",
+            "hex": "#185D52"
+          },
+          {
+            "name": "靛蓝",
+            "hex": "#264B8C"
+          },
+          {
+            "name": "蜡白",
+            "hex": "#FCFEFD"
+          }
+        ],
+        "pattern": "潭青与靛蓝双色冰纹"
+      }
+    },
+    {
+      "id": "gz-22-double-slit-3d",
+      "type": "textbook",
+      "name": "光的双缝干涉（3D 光程差探测）",
+      "htmlPath": "/experiments/gz_22_double_slit_3d.html",
+      "keywords": [
+        "3d光程差",
+        "光程差探测",
+        "金色探测线",
+        "三维双缝",
+        "3d双缝干涉"
+      ]
+    },
+    {
+      "id": "gz-23-double-slit-2d",
+      "type": "textbook",
+      "name": "光的双缝干涉（2D 光程差探测）",
+      "htmlPath": "/experiments/gz_23_double_slit_2d.html",
+      "keywords": [
+        "2d光程差",
+        "纸面双缝",
+        "二维双缝",
+        "平面探测线",
+        "2d双缝干涉"
+      ]
+    },
+    {
+      "id": "gz-24-polarization",
+      "type": "textbook",
+      "name": "光的偏振与马吕斯定律",
+      "htmlPath": "/experiments/gz_24_polarization.html",
+      "keywords": [
+        "马吕斯定律",
+        "正交消光",
+        "45°中间偏振片",
+        "插入中间偏振片",
+        "偏振片变亮",
+        "起偏器检偏器",
+        "光强平方衰减"
+      ]
+    },
+    {
+      "id": "gz-25-wujiang-ac",
+      "type": "guizhou",
+      "name": "乌江电站里的交变电流",
+      "htmlPath": "/experiments/gz_25_wujiang_ac.html",
+      "sceneKeywords": [
+        "乌江",
+        "乌江电站",
+        "西电东送",
+        "梯级水电站"
+      ],
+      "keywords": [
+        "正弦交变电流",
+        "峰值有效值",
+        "中性面",
+        "交流发电机",
+        "e=nbsω"
+      ]
+    },
+    {
+      "id": "gz-26-fast-focus",
+      "type": "guizhou",
+      "name": "FAST 天眼上的波的会聚",
+      "htmlPath": "/experiments/gz_26_fast_focus.html",
+      "sceneKeywords": [
+        "fast",
+        "天眼",
+        "大窝凼",
+        "平塘",
+        "射电望远镜",
+        "抛物面反射"
+      ],
+      "keywords": [
+        "波的反射",
+        "波会聚",
+        "焦点",
+        "口径增益",
+        "电磁波应用"
+      ]
+    }
+  ]
+}

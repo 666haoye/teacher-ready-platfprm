@@ -1,0 +1,98 @@
+/* exp-32 带电粒子在匀强电场中的偏转 — 专属微调 */
+.geom-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.geom-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.geom-check input[type="checkbox"] {
+  accent-color: var(--accent-green);
+  cursor: pointer;
+  margin: 0;
+}
+
+.segmented-mini {
+  padding: 2px;
+}
+
+.segmented-mini button {
+  font-size: 11.5px;
+  padding: 3px 9px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset-btn {
+  padding: 6px 6px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.preset-btn small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.verify-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.verify-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vs-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.verify-strip strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent-indigo);
+}
+
+.status-chip.is-danger {
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+}
+
+.readout-value.is-danger {
+  color: var(--accent-crimson);
+}
+
+@media (max-width: 640px) {
+  .verify-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

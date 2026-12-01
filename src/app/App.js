@@ -3,6 +3,7 @@ import { createRegistry } from '../core/ModelRegistry.js';
 import { ChartPanel } from '../ui/ChartPanel.js';
 import { HomeView } from '../ui/HomeView.js';
 import { PrepView } from '../prep/PrepView.js';
+import { QuizView } from '../quiz/QuizView.js';
 import { defaultsFor, validateParameters } from '../utils/validation.js';
 import { formatValue } from '../utils/format.js';
 import { composeSceneImage, downloadBlob } from '../utils/capture.js';
@@ -10,6 +11,7 @@ import {
   BOOK_ORDER, chapterLabel,
 } from '../data/curriculum.js';
 import { renderCatalogTree } from '../ui/catalogTree.js';
+import { isGuizhouModel, regionOf } from '../data/domains.js';
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -22,6 +24,7 @@ const ICON_RESET = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" 
 const ICON_FOCUS = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>';
 const ICON_EXPORT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11.2"/><path d="m7.6 10.4 4.4 4.4 4.4-4.4"/><path d="M4.5 16.4v2.4a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.4"/></svg>';
 const ICON_FULLSCREEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5V9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>';
+const ICON_CATALOG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
 
 export class App {
   constructor(root) {
@@ -49,12 +52,16 @@ export class App {
       definitions: this.registry.definitions,
       onOpen: (id) => this.openModel(id),
       onEnter: (id) => this.openModel(id),
-      onOpenPrep: () => this.showPrep(),
+      onOpenPrep: (prefill) => this.showPrep({ prefill }),
+      onOpenQuiz: () => this.showQuiz(),
     });
     this.prepView = new PrepView(this.prepEl, {
       onHome: () => this.showHome(),
       definitions: this.registry.definitions,
       onOpenModel: (id, settings, confirmed, taskId) => this.openModel(id, { prep: { settings, confirmed, taskId } }),
+    });
+    this.quizView = new QuizView(this.quizEl, {
+      onHome: () => this.showHome(),
     });
     this.chartPanel = new ChartPanel(this.root.querySelector('#chart-body'));
 
@@ -66,6 +73,10 @@ export class App {
     const params = new URLSearchParams(location.search);
     if (params.get('prep') === '1') {
       this.showPrep({ push: false, immediate: true });
+      return;
+    }
+    if (params.get('quiz') === '1') {
+      this.showQuiz({ push: false, immediate: true });
       return;
     }
     const initialId = params.get('model');
@@ -85,7 +96,8 @@ export class App {
 
       <section id="sandbox-view" class="view" aria-label="物理沙盒">
         <div class="shell">
-          <aside class="sidebar">
+          <button class="catalog-scrim" data-action="catalog-close" aria-label="关闭模型目录" tabindex="-1"></button>
+          <aside id="model-catalog-sidebar" class="sidebar" aria-label="模型目录">
             <button class="brand" data-action="home" aria-label="返回模型广场">
               <span class="brand-mark">P</span>
               <span class="brand-copy"><strong>物理沙盒</strong><small>高中力学演示</small></span>
@@ -102,9 +114,10 @@ export class App {
           <main class="main-area">
             <header class="topbar">
               <div class="breadcrumb">
-                <button class="crumb-link" data-action="home">模型广场</button>
-                <span class="crumb-separator">/</span>
-                <strong id="page-model-name">准备中</strong>
+                <button class="crumb-link" data-action="home">返回主页</button>
+                <button class="crumb-link crumb-gz" type="button" data-action="guizhou-return" hidden>返回山隅通象</button>
+                <button id="catalog-toggle" class="catalog-toggle" type="button" data-action="catalog-toggle" aria-expanded="false" aria-controls="model-catalog-sidebar">${ICON_CATALOG}<span>模型目录</span></button>
+                <strong id="page-model-name" class="visually-hidden">准备中</strong>
               </div>
               <div class="topbar-right">
                 <button class="crumb-link" type="button" data-action="prep-save" hidden>返回备课保存</button>
@@ -118,6 +131,7 @@ export class App {
               <div class="stage-wrap">
                 <div id="stage" class="stage">
                   <div id="canvas" class="canvas"></div>
+                  <iframe id="html-experiment-frame" class="html-experiment-frame hidden" title="物理交互实验"></iframe>
                   <div id="split-view-indicators" class="split-view-indicators hidden" aria-hidden="true"><span></span><span></span></div>
                   <div class="scene-label">
                     <span class="scene-label-icon">✦</span>
@@ -184,18 +198,25 @@ export class App {
 
       <section id="prep-view" class="view prep-view" aria-label="教师备课工作台"></section>
 
+      <section id="quiz-view" class="view quiz-view" aria-label="AI 出题工作台"></section>
+
       <div id="toast" class="toast" role="status" aria-live="polite"></div>`;
 
     this.homeEl = this.root.querySelector('#home-view');
     this.sandboxEl = this.root.querySelector('#sandbox-view');
     this.prepEl = this.root.querySelector('#prep-view');
+    this.quizEl = this.root.querySelector('#quiz-view');
+    this.sidebar = this.root.querySelector('#model-catalog-sidebar');
+    this.catalogToggle = this.root.querySelector('#catalog-toggle');
     this.canvas = this.root.querySelector('#canvas');
+    this.htmlFrame = this.root.querySelector('#html-experiment-frame');
     this.catalog = this.root.querySelector('#model-catalog');
     this.parameterList = this.root.querySelector('#parameter-list');
     this.viewOptionList = this.root.querySelector('#view-option-list');
     this.observationList = this.root.querySelector('#observation-list');
     this.notice = this.root.querySelector('#stage-notice');
     this.focusButton = this.root.querySelector('#focus-button');
+    this.sidebar.inert = true;
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -205,7 +226,13 @@ export class App {
     const { signal } = this.listeners;
 
     this.root.addEventListener('click', (event) => {
-      if (event.target.closest('[data-action="home"]') && !this.prepEl.contains(event.target)) this.showHome();
+      if (event.target.closest('[data-action="catalog-toggle"]')) this.setCatalogOpen(!this.sandboxEl.classList.contains('catalog-open'));
+      if (event.target.closest('[data-action="catalog-close"]')) this.setCatalogOpen(false);
+      if (event.target.closest('[data-action="home"]') && !this.prepEl.contains(event.target) && !this.quizEl.contains(event.target)) this.showHome();
+      if (event.target.closest('[data-action="guizhou-return"]')) {
+        if (this.activeDefinition) this.homeView.gzRegion = regionOf(this.activeDefinition);
+        this.showHome({ pane: 'guizhou' });
+      }
       if (event.target.closest('[data-action="prep-return"]')) this.showPrep();
       if (event.target.closest('[data-action="prep-save"]')) this.showPrep({ openSave: true });
     });
@@ -246,7 +273,10 @@ export class App {
         return;
       }
       const button = event.target.closest('[data-model-id]');
-      if (button) this.openModel(button.dataset.modelId);
+      if (button) {
+        this.setCatalogOpen(false);
+        this.openModel(button.dataset.modelId);
+      }
     });
 
     // 滑块只做视觉跟随，落点（change）才真正应用，避免拖动时不断 reset 模型
@@ -293,6 +323,10 @@ export class App {
         this.showPrep({ push: false });
         return;
       }
+      if (params.get('quiz') === '1') {
+        this.showQuiz({ push: false });
+        return;
+      }
       const id = params.get('model');
       if (id) this.openModel(id, { push: false });
       else this.showHome({ push: false });
@@ -304,6 +338,11 @@ export class App {
     }, { signal });
 
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.sandboxEl.classList.contains('catalog-open')) {
+        event.preventDefault();
+        this.setCatalogOpen(false);
+        return;
+      }
       if (event.target.closest('input, select, textarea')) return;
       if (event.code === 'Space' && this.view === 'sandbox') {
         event.preventDefault();
@@ -327,13 +366,15 @@ export class App {
       return;
     }
     const navigation = ++this.modelNavigation;
+    this.setCatalogOpen(false);
     this.capturePrepModel();
     this.prepModel = null;
     const saveButton = this.root.querySelector('[data-action="prep-save"]');
     saveButton.hidden = true;
     await this.showSandbox({ immediate });
     if (navigation !== this.modelNavigation) return;
-    this.ensureEngine();
+    this.root.querySelector('[data-action="guizhou-return"]').hidden = !isGuizhouModel(definition);
+    if (!definition.htmlPath) this.ensureEngine();
     const loaded = await this.selectModel(id);
     if (navigation !== this.modelNavigation) return;
     if (prep) {
@@ -343,13 +384,15 @@ export class App {
           return;
         }
         if (!loaded) throw new Error(this.error || '模型未完成加载。');
-        if (prep.settings) {
-          const parameters = this.applyParameters(prep.settings.parameters);
-          if (!parameters.valid) throw new Error(parameters.errors.join('；'));
-        }
-        this.setSpeed(prep.settings?.speed ?? 1);
-        if (!this.applyViewOptions(prep.settings?.viewOptions || this.viewOptions)) {
-          throw new Error('保存的显示设置与当前模型不兼容。');
+        if (!definition.htmlPath) {
+          if (prep.settings) {
+            const parameters = this.applyParameters(prep.settings.parameters);
+            if (!parameters.valid) throw new Error(parameters.errors.join('；'));
+          }
+          this.setSpeed(prep.settings?.speed ?? 1);
+          if (!this.applyViewOptions(prep.settings?.viewOptions || this.viewOptions)) {
+            throw new Error('保存的显示设置与当前模型不兼容。');
+          }
         }
         this.prepModel = { id, confirmed: prep.confirmed, taskId: prep.taskId };
         this.capturePrepModel();
@@ -362,31 +405,39 @@ export class App {
     if (push || replace) {
       const url = new URL(location.href);
       url.searchParams.delete('prep');
+      url.searchParams.delete('quiz');
       url.searchParams.set('model', id);
       history[replace ? 'replaceState' : 'pushState']({ model: id }, '', url);
     }
   }
 
-  async showHome({ push = true, immediate = false } = {}) {
+  async showHome({ push = true, immediate = false, pane = null } = {}) {
     this.modelNavigation++;
     this.capturePrepModel();
     this.prepModel = null;
     if (this.view !== 'home') {
       this.engine?.clock.pause();
-      // 先同步回到教材总览，再切视图：否则 await 恢复后会把用户在过渡期点开的页面覆盖掉
-      this.homeView?.reset();
+      this.unloadHtmlExperiment();
+      // 先同步回到目标首页面板，再切视图：否则 await 恢复后会把用户在过渡期点开的页面覆盖掉
+      if (pane === 'guizhou') {
+        this.homeView.pane = 'guizhou';
+        this.homeView.render();
+      } else {
+        this.homeView?.reset();
+      }
       await this.swapView('home', { immediate });
       this.engine?.setActive(false);
     }
     if (push) history.pushState({}, '', location.pathname);
   }
 
-  async showPrep({ push = true, immediate = false, openSave = false } = {}) {
+  async showPrep({ push = true, immediate = false, openSave = false, prefill = '' } = {}) {
     this.modelNavigation++;
     this.capturePrepModel();
     this.prepModel = null;
     if (this.view !== 'prep') {
       this.engine?.clock.pause();
+      this.unloadHtmlExperiment();
       await this.swapView('prep', { immediate });
       this.engine?.setActive(false);
     }
@@ -397,6 +448,25 @@ export class App {
       history.pushState({ prep: true }, '', url);
     }
     if (openSave && this.view === 'prep') this.prepView.showSavePanel();
+    if (prefill && this.view === 'prep') void this.prepView.prefillFromSearch(prefill);
+  }
+
+  async showQuiz({ push = true, immediate = false } = {}) {
+    this.modelNavigation++;
+    this.capturePrepModel();
+    this.prepModel = null;
+    if (this.view !== 'quiz') {
+      this.engine?.clock.pause();
+      this.unloadHtmlExperiment();
+      await this.swapView('quiz', { immediate });
+      this.engine?.setActive(false);
+    }
+    if (push) {
+      const url = new URL(location.href);
+      url.search = '';
+      url.searchParams.set('quiz', '1');
+      history.pushState({ quiz: true }, '', url);
+    }
   }
 
   capturePrepModel() {
@@ -404,8 +474,92 @@ export class App {
     if (!bound || this.view !== 'sandbox' || this.activeDefinition?.id !== bound.id || !this.activeModel) return;
     this.prepView.useModel({
       kind: 'model', dimension: '3D', modelId: bound.id, modelName: this.activeDefinition.name,
+      htmlPath: this.activeDefinition.htmlPath || null,
       parameters: { ...this.parameters }, viewOptions: { ...this.viewOptions }, speed: this.speed,
     }, bound.confirmed, bound.taskId);
+  }
+
+  unloadHtmlExperiment() {
+    if (!this.htmlFrame) return;
+    this.htmlFrame.onload = null;
+    this.htmlFrame.onerror = null;
+    this.htmlFrame.src = 'about:blank';
+    this.htmlFrame.classList.add('hidden');
+  }
+
+  setCatalogOpen(open) {
+    const wasOpen = this.sandboxEl.classList.contains('catalog-open');
+    this.sandboxEl.classList.toggle('catalog-open', open);
+    this.catalogToggle.setAttribute('aria-expanded', String(open));
+    this.sidebar.inert = !open;
+    if (open) this.root.querySelector('#model-search').focus();
+    else if (wasOpen && this.view === 'sandbox') this.catalogToggle.focus();
+  }
+
+  fitHtmlExperiment() {
+    const win = this.htmlFrame.contentWindow;
+    const doc = this.htmlFrame.contentDocument;
+    if (!win || !doc) return;
+    // 两类课件：实验台用 .lab-shell 满屏布局；贵州整页课件自带版式，保留其自然滚动。
+    const isLab = Boolean(doc.querySelector('.lab-shell'));
+    const styleId = isLab ? 'embedded-lab-layout' : 'embedded-page-layout';
+    if (!doc.querySelector(`#${styleId}`)) {
+      const style = doc.createElement('style');
+      style.id = styleId;
+      style.textContent = isLab ? `
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+        html { scrollbar-width: thin; scrollbar-color: #205749 #ece9de; }
+        .lab-shell { height: 100%; min-height: 0; overflow: hidden; }
+        .lab-header { flex: 0 0 auto; min-height: 48px; padding: 7px 14px; }
+        .lab-workspace {
+          flex: 1 1 auto; min-height: 0; overflow: hidden;
+          grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 360px);
+          grid-template-rows: minmax(0, 1fr);
+          gap: 12px; padding: 12px;
+        }
+        .stage-viewport { height: 100%; min-height: 0; max-height: none; }
+        .view-pane { min-height: 0; }
+        .control-panel {
+          height: 100%; min-height: 0; max-height: none; overflow-y: auto;
+          scrollbar-width: thin; scrollbar-color: #205749 #ece9de;
+        }
+        .control-panel::-webkit-scrollbar { width: 7px; }
+        .control-panel::-webkit-scrollbar-track { background: #ece9de; border-radius: 99px; }
+        .control-panel::-webkit-scrollbar-thumb { background: #205749; border-radius: 99px; }
+        @media (max-width: 900px) {
+          .lab-workspace { grid-template-columns: minmax(0, 1fr) 280px; gap: 10px; padding: 10px; }
+        }
+        @media (max-width: 640px) {
+          html, body { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; }
+          .lab-shell { height: auto; min-height: 100%; overflow: visible; }
+          .lab-workspace { display: flex; flex-direction: column; overflow: visible; padding: 10px; }
+          .stage-viewport { flex: 0 0 auto; height: max(360px, 62svh); min-height: 360px; }
+          .control-panel { height: auto; max-height: none; overflow: visible; }
+        }
+      ` : `
+        html { scrollbar-width: thin; scrollbar-color: #205749 #ece9de; }
+        body { scrollbar-width: thin; scrollbar-color: #205749 #ece9de; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar { width: 10px; height: 10px; }
+        html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: #ece9de; }
+        html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb {
+          background: #205749; border-radius: 99px; border: 2px solid #ece9de;
+        }
+        html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background: #184439; }
+      `;
+      doc.head.append(style);
+    }
+    if (isLab) {
+      const backLink = doc.querySelector('.lab-back-link');
+      if (backLink && !backLink.dataset.catalogBound) {
+        backLink.dataset.catalogBound = 'true';
+        backLink.textContent = '模型目录';
+        backLink.addEventListener('click', (event) => {
+          event.preventDefault();
+          this.setCatalogOpen(true);
+        });
+      }
+    }
+    requestAnimationFrame(() => win.dispatchEvent(new Event('resize')));
   }
 
   async showSandbox({ immediate = false } = {}) {
@@ -421,8 +575,9 @@ export class App {
 
   async swapView(next, { immediate = false } = {}) {
     if (this.view === next) return;
+    this.setCatalogOpen(false);
     const token = ++this.viewToken;
-    const views = { home: this.homeEl, sandbox: this.sandboxEl, prep: this.prepEl };
+    const views = { home: this.homeEl, sandbox: this.sandboxEl, prep: this.prepEl, quiz: this.quizEl };
     const previous = this.view;
     const fromEl = views[previous] ?? null;
     const toEl = views[next];
@@ -492,10 +647,55 @@ export class App {
     // ModelManager 会让旧请求返回 undefined，这里再用 token 拦一次，避免把 activeModel 覆盖成 null。
     const token = ++this.selectToken;
     try {
-      const model = await this.engine.models.select(id);
-      if (token !== this.selectToken || !model) return;
       const definition = this.registry.definitions.find((item) => item.id === id);
       if (!definition) return;
+
+      if (definition.htmlPath) {
+        this.engine?.clock.pause();
+        this.engine?.setActive(false);
+        this.chartPanel?.unmount();
+        this.sandboxEl.classList.add('is-html-experiment');
+
+        this.activeDefinition = definition;
+        this.activeModel = { kind: 'html', htmlPath: definition.htmlPath };
+        this.parameters = {};
+        this.viewOptions = {};
+
+        const ref = definition.curriculumRefs[0];
+        if (ref) this.openBooks.add(ref.bookId);
+
+        this.root.querySelector('#page-model-name').textContent = definition.name;
+        this.root.querySelector('#focus-button span').textContent = '专注模式';
+        const emptyEl = this.root.querySelector('#stage-empty');
+        emptyEl.querySelector('strong').textContent = `正在加载：${definition.name}`;
+        emptyEl.querySelector('small').textContent = '交互式 3D / 2D 物理实验页面';
+        emptyEl.classList.remove('hidden');
+
+        this.renderCatalog();
+
+        await new Promise((resolve, reject) => {
+          this.htmlFrame.onload = () => {
+            if (token !== this.selectToken) return resolve();
+            emptyEl.classList.add('hidden');
+            this.htmlFrame.classList.remove('hidden');
+            this.fitHtmlExperiment();
+            resolve();
+          };
+          this.htmlFrame.onerror = () => {
+            reject(new Error(`实验页面加载失败：${definition.htmlPath}`));
+          };
+          this.htmlFrame.classList.add('hidden');
+          this.htmlFrame.src = definition.htmlPath;
+        });
+        if (token !== this.selectToken) return;
+        return true;
+      }
+
+      this.sandboxEl.classList.remove('is-html-experiment');
+      this.unloadHtmlExperiment();
+
+      const model = await this.engine.models.select(id);
+      if (token !== this.selectToken || !model) return;
       this.activeDefinition = definition;
       this.activeModel = model;
       this.parameters = defaultsFor(definition);
@@ -761,6 +961,7 @@ export class App {
 
   async setFocus(on) {
     if (on === document.body.classList.contains('focus-mode')) return;
+    if (on) this.setCatalogOpen(false);
     document.body.classList.toggle('focus-mode', on);
     this.focusButton.setAttribute('aria-pressed', String(on));
     const label = this.focusButton.querySelector('span');
@@ -783,6 +984,7 @@ export class App {
     requestAnimationFrame(() => {
       this.engine?.resize();
       this.chartPanel.resize();
+      if (this.activeModel?.kind === 'html') this.fitHtmlExperiment();
     });
   }
 
@@ -865,6 +1067,7 @@ export class App {
   dispose() {
     this.listeners.abort();
     this.prepView?.dispose();
+    this.quizView?.dispose();
     window.clearTimeout(this.errorTimer);
     window.clearTimeout(this.toastTimer);
     this.chartPanel?.destroy();

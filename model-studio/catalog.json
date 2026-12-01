@@ -1,0 +1,469 @@
+{
+  "schemaVersion": "1.0",
+  "models": [
+    {
+      "id": "exp-33-capacitor-rc",
+      "slug": "exp_33_capacitor_rc",
+      "batch": 0,
+      "status": "done",
+      "name": "观察电容器的充、放电现象",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "compulsory-3",
+          "chapter": 10,
+          "sections": [
+            4
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "电容器充放电",
+        "RC 指数衰减",
+        "时间常数 τ=RC",
+        "i-t 图像面积求电荷量 Q"
+      ],
+      "summary": "直流电源、单刀双掷开关、平行板/电解电容器、限流电阻与数字电流电压表的三维实验台，动态呈现极板电荷累积与消散；2D 面板同步绘制 i-t 与 uC-t 指数曲线，并用积分阴影面积估算电荷量 Q 与电容 C。",
+      "assumptions": [
+        "忽略电源内阻、导线电阻及电流传感器内阻，假设电容器为理想无漏电平行板/线性电容器，充电与放电过程电路总电阻恒为 R。"
+      ],
+      "keywords": [
+        "电容器充放电",
+        "观察电容器",
+        "充电电流",
+        "放电电流",
+        "时间常数",
+        "rc电路",
+        "i-t图像面积"
+      ],
+      "excludeKeywords": [
+        "lc振荡",
+        "电磁振荡",
+        "交流电",
+        "容抗"
+      ],
+      "typicalCase": "U0=6V, R=2kΩ, C=1000μF -> τ=2s, I0=3mA, t=τ 时充电电流 1.1036mA、电容电压 3.7927V，总电荷 Q=6mC",
+      "limitCase": "t=0 时充电电流达峰值 I0=U0/R、uC=0；t→∞（如 t=10τ）时充电电流趋近 0、uC→U0"
+    },
+    {
+      "id": "exp-30-satellite-orbit",
+      "slug": "exp_30_satellite_orbit",
+      "batch": 1,
+      "status": "done",
+      "name": "卫星变轨与开普勒定律",
+      "domain": "mechanics",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "compulsory-2",
+          "chapter": 7,
+          "sections": [
+            1,
+            4
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": true,
+      "tags": [
+        "万有引力定律",
+        "开普勒三定律",
+        "霍曼转移变轨",
+        "第一宇宙速度"
+      ],
+      "summary": "地球与近地圆轨、霍曼转移椭圆轨、高轨卫星的纯净三维定性演示；2D 定量分析视图展示轨道半长轴、近/远地点线速度、周期平方比与机械能变化。",
+      "assumptions": [
+        "将地球视为质量分布均匀的球体，忽略大气阻力、地球自转及太阳月球摄动，变轨点火视为瞬时冲量。"
+      ],
+      "keywords": [
+        "卫星变轨",
+        "霍曼转移",
+        "开普勒定律",
+        "人造卫星",
+        "近地点远地点",
+        "万有引力与宇宙航行",
+        "第一宇宙速度"
+      ],
+      "excludeKeywords": [
+        "双星",
+        "拉格朗日",
+        "黑洞",
+        "同步卫星赤道平面外"
+      ],
+      "typicalCase": "近地轨道 r1=6800km 转移至高轨 r2=20400km，转移轨道半长轴 a=13600km，验证 T²/a³=4π²/(GM) 与活力公式",
+      "limitCase": "r2=r1 时偏心率 e=0，转移轨道退化为圆轨道，所需变轨速度增量 Δv1=Δv2=0"
+    },
+    {
+      "id": "exp-31-coulomb-field",
+      "slug": "exp_31_coulomb_field",
+      "batch": 1,
+      "status": "done",
+      "name": "点电荷电场线与等势面",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "compulsory-3",
+          "chapter": 9,
+          "sections": [
+            2,
+            3
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "库仑定律",
+        "电场强度叠加",
+        "电场线与等势面",
+        "等量异种/同种电荷"
+      ],
+      "summary": "单个点电荷、等量异种与等量同种点电荷的三维空间电场分布模型；2D 截面视图绘制电场线与等势线，并支持拖动检验探针实时读取合场强 E 与电势 φ。",
+      "assumptions": [
+        "真空中静止点电荷模型，取无穷远处电势为零，忽略检验电荷对原静电场分布的反作用。"
+      ],
+      "keywords": [
+        "点电荷电场",
+        "电场线",
+        "等势面",
+        "库仑定律",
+        "等量异种电荷",
+        "等量同种电荷",
+        "电场叠加"
+      ],
+      "excludeKeywords": [
+        "平行板",
+        "匀强电场",
+        "示波管",
+        "三点电荷平衡"
+      ],
+      "typicalCase": "q1=+2μC 与 q2=-2μC 相距 2m，中点合场强 E=2kq/r²=3.595×10⁴ N/C，中垂线上电势 φ=0",
+      "limitCase": "等量同种电荷连线中点处合场强严格为 0，电势不为 0"
+    },
+    {
+      "id": "exp-32-charged-particle-e",
+      "slug": "exp_32_charged_particle_e",
+      "batch": 1,
+      "status": "done",
+      "name": "带电粒子在匀强电场中的偏转",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "compulsory-3",
+          "chapter": 10,
+          "sections": [
+            5
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "类平抛运动",
+        "偏转位移 y",
+        "偏转角 tanθ",
+        "示波管原理"
+      ],
+      "summary": "电子枪加速区、平行板偏转电极与荧光屏打点的三维示波管场景；2D 定量视图展示类平抛轨迹、偏转位移、速度反向延长线过板中点规律与打板临界判定。",
+      "assumptions": [
+        "极板间为理想匀强电场且忽略边缘效应，真空中忽略带电粒子重力与相对论效应。"
+      ],
+      "keywords": [
+        "带电粒子在匀强电场",
+        "电场偏转",
+        "示波管",
+        "偏转电极",
+        "平行板偏转",
+        "类平抛偏转"
+      ],
+      "excludeKeywords": [
+        "交变电场",
+        "等效重力场",
+        "磁场",
+        "复合场"
+      ],
+      "typicalCase": "加速电压 U1=1000V，偏转电压 U2=200V，板长 L=0.1m，板距 d=0.02m -> y=U2L²/(4U1d)=0.025m（碰板判定）或 U2=60V -> y=0.0075m",
+      "limitCase": "偏转电压 U2=0 时粒子匀速直线穿出，偏转位移 y=0、偏转角 θ=0；y>=d/2 时判定击中极板"
+    },
+    {
+      "id": "exp-34-emf-internal-r",
+      "slug": "exp_34_emf_internal_r",
+      "batch": 2,
+      "status": "done",
+      "name": "测量电源的电动势和内阻",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "compulsory-3",
+          "chapter": 12,
+          "sections": [
+            2,
+            3
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "闭合电路欧姆定律",
+        "U-I 图像",
+        "电源电动势 E 与内阻 r",
+        "输出功率最大值"
+      ],
+      "summary": "干电池、滑动变阻器、开关与电压电流表组成的三维伏安法实验台；2D 定量视图实时采集多组 (I, U) 散点，最小二乘拟合直线并由纵截距求 E、斜率绝对值求 r。",
+      "assumptions": [
+        "电池电动势 E 与内阻 r 在短时测量内保持恒定，默认采用理想电表或可选计入电压表分流系统误差模式。"
+      ],
+      "keywords": [
+        "测量电源的电动势和内阻",
+        "测电动势和内阻",
+        "闭合电路欧姆定律",
+        "路端电压",
+        "电源内阻",
+        "u-i图像求电动势"
+      ],
+      "excludeKeywords": [
+        "多用电表",
+        "金属电阻率",
+        "电容器"
+      ],
+      "typicalCase": "E=1.50V, r=0.80Ω，外电阻 R=2.20Ω -> I=0.50A, U=1.10V, 输出功率 P=0.55W",
+      "limitCase": "断路 R→∞ 时 I=0, U=E；外电阻 R=r 时电源输出功率达最大值 Pmax=E²/(4r)"
+    },
+    {
+      "id": "exp-35-ampere-force",
+      "slug": "exp_35_ampere_force",
+      "batch": 2,
+      "status": "done",
+      "name": "探究影响通电导线受力的因素",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "selective-2",
+          "chapter": 1,
+          "sections": [
+            2
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "安培力 F=BILsinθ",
+        "左手定则",
+        "磁感应强度定义",
+        "控制变量法"
+      ],
+      "summary": "蹄形磁铁组、轻质悬线与通电导体棒偏摆的三维演示装置，直观观察电流方向/大小与磁铁数量对偏摆角的影响；2D 定量视图给出 F-I、F-L 与 F-sinθ 拟合关系及平衡角计算。",
+      "assumptions": [
+        "磁铁间为匀强磁场且忽略边缘漏磁，悬线轻质不可伸长，导体棒处于静态平衡位置。"
+      ],
+      "keywords": [
+        "安培力",
+        "通电导线受力",
+        "通电导体棒",
+        "蹄形磁铁",
+        "左手定则",
+        "bil"
+      ],
+      "excludeKeywords": [
+        "切割磁感线",
+        "双杆",
+        "斜面导轨",
+        "感应电流"
+      ],
+      "typicalCase": "B=0.4T, I=2.5A, L=0.1m, θ=90° -> F=0.10N；若棒质量 m=0.02kg, g=9.8m/s² -> tanα=F/mg=0.5102",
+      "limitCase": "θ=0°（电流平行于磁场）或 I=0 时安培力 F=0，导体棒竖直静止 α=0°"
+    },
+    {
+      "id": "exp-36-lorentz-motion",
+      "slug": "exp_36_lorentz_motion",
+      "batch": 2,
+      "status": "done",
+      "name": "带电粒子在匀强磁场中的圆周运动",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "selective-2",
+          "chapter": 1,
+          "sections": [
+            3,
+            4
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "洛伦兹力",
+        "轨道半径 R=mv/qB",
+        "运动周期 T=2πm/qB",
+        "质谱仪原理"
+      ],
+      "summary": "匀强磁场区域内不同比荷粒子做匀速圆周运动的立体展示（含质谱仪照相底片落点分布）；2D 定量视图绘制轨迹圆、圆心与半径 R、周期 T 及有界磁场偏转角计算。",
+      "assumptions": [
+        "真空中匀强磁场，粒子初速度垂直于磁场方向，忽略粒子重力、空气阻力及电磁辐射能量损失。"
+      ],
+      "keywords": [
+        "洛伦兹力",
+        "匀强磁场圆周运动",
+        "带电粒子在匀强磁场",
+        "质谱仪",
+        "回旋半径",
+        "比荷"
+      ],
+      "excludeKeywords": [
+        "非均匀磁场",
+        "复杂漂移",
+        "复合场",
+        "电磁场",
+        "斜抛",
+        "导轨"
+      ],
+      "typicalCase": "质子 q/m=9.58×10⁷ C/kg, v=2×10⁶ m/s, B=0.2T -> R=mv/(qB)=0.1044m, T=2πm/(qB)=3.279×10⁻⁷ s",
+      "limitCase": "速度 v 增大 2 倍时轨道半径 R 增大 2 倍，但周期 T 与速度 v 无关保持恒定"
+    },
+    {
+      "id": "exp-37-sensor-control",
+      "slug": "exp_37_sensor_control",
+      "batch": 3,
+      "status": "done",
+      "name": "利用传感器制作自动控制装置",
+      "domain": "electromagnetism",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "selective-2",
+          "chapter": 5,
+          "sections": [
+            2,
+            3
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "光敏电阻",
+        "NTC 热敏电阻",
+        "电磁继电器",
+        "分压阈值与滞回控制"
+      ],
+      "summary": "光控路灯与温控散热风扇双模式三维实验台，调节光照度或环境温度实时观察电磁继电器吸合与负载通断；2D 定量视图展示阻值特性曲线、分压输出与吸合/释放阈值区间。",
+      "assumptions": [
+        "光敏电阻遵循幂律 R=R0·(E/E0)^(-γ)，热敏电阻遵循 Steinhart-Hart B 参数简化模型，忽略继电器机械延迟。"
+      ],
+      "keywords": [
+        "传感器",
+        "光敏电阻",
+        "热敏电阻",
+        "光控路灯",
+        "温控开关",
+        "自动控制装置",
+        "电磁继电器"
+      ],
+      "excludeKeywords": [
+        "力传感器",
+        "霍尔传感器",
+        "超声波"
+      ],
+      "typicalCase": "光控模式分压电阻 Rref=10kΩ，光照降至 10lx 时光敏阻值升高使控制电压越过阈值，路灯自动点亮",
+      "limitCase": "强光（如 1000lx）下光敏阻值极小，控制端低于释放阈值路灯熄灭；暗环境（1lx）下可靠吸合点亮"
+    },
+    {
+      "id": "exp-38-thermodynamics-first-law",
+      "slug": "exp_38_thermodynamics_first_law",
+      "batch": 3,
+      "status": "done",
+      "name": "热力学第一定律与气体 P-V 循环",
+      "domain": "thermodynamics",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "selective-3",
+          "chapter": 3,
+          "sections": [
+            2,
+            3
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "热力学第一定律 ΔU=Q+W",
+        "P-V 图面积算功",
+        "等温/等压/等容/绝热过程",
+        "内能与热量"
+      ],
+      "summary": "可切换导热与绝热壁的气缸活塞三维实验台，动态呈现气体膨胀/压缩与热源吸放热过程；2D 定量视图实时绘制 P-V 状态曲线、填充做功面积并核对 ΔU=Q+W 能量账本。",
+      "assumptions": [
+        "理想单原子分子气体（CV=1.5nR, γ=5/3），过程为准静态平衡过程，忽略活塞摩擦与气缸壁热容。"
+      ],
+      "keywords": [
+        "热力学第一定律",
+        "p-v图",
+        "pv图循环",
+        "气体做功",
+        "内能变化",
+        "等压膨胀",
+        "等容升温"
+      ],
+      "excludeKeywords": [
+        "绝热气缸中活塞缓慢压缩",
+        "求压强与内能变化",
+        "油膜法",
+        "布朗运动",
+        "玻意耳"
+      ],
+      "typicalCase": "1mol 单原子理想气体从 300K 等压膨胀至体积加倍（600K）：W=-nRΔT=-2494.3J, ΔU=1.5nRΔT=+3741.5J, Q=ΔU-W=+6235.8J",
+      "limitCase": "等容过程 ΔV=0 时做功 W=0、ΔU=Q；绝热过程 Q=0 时 ΔU=W；完整循环结束后 ΔU=0"
+    },
+    {
+      "id": "exp-39-nuclear-decay",
+      "slug": "exp_39_nuclear_decay",
+      "batch": 3,
+      "status": "done",
+      "name": "放射性衰变与半衰期",
+      "domain": "optics",
+      "type": "textbook",
+      "curriculumRefs": [
+        {
+          "bookId": "selective-3",
+          "chapter": 5,
+          "sections": [
+            2
+          ]
+        }
+      ],
+      "isMechanicsNoArrows": false,
+      "tags": [
+        "α/β/γ 射线偏转",
+        "半衰期 T",
+        "指数衰变规律 N=N0(1/2)^(t/T)",
+        "统计规律"
+      ],
+      "summary": "铅盒放射源在匀强磁场中分离出 α、β、γ 三种射线的三维演示场景（含不同厚度铝板/铅板穿透对比）；2D 定量视图呈现核素阵列随机衰变统计与 N-t 指数拟合曲线。",
+      "assumptions": [
+        "衰变半衰期仅由原子核内部决定，与温度、压强及化学状态无关；大样本统计趋近连续指数衰变规律。"
+      ],
+      "keywords": [
+        "放射性衰变",
+        "半衰期",
+        "α射线",
+        "β射线",
+        "γ射线",
+        "原子核衰变",
+        "核素衰变"
+      ],
+      "excludeKeywords": [
+        "核裂变",
+        "核聚变",
+        "质量亏损",
+        "光电效应",
+        "氢原子能级"
+      ],
+      "typicalCase": "初始核数 N0=1000，半衰期 T=4s，经过 t=8s（2 个半衰期）理论剩余 N=250，经过 t=12s 理论剩余 N=125",
+      "limitCase": "t=0 时 N=N0 剩余比例 100%；经过 1 个半衰期剩余 50%；γ 射线不带电在磁场中偏转角严格为 0"
+    }
+  ]
+}

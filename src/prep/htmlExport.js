@@ -40,9 +40,15 @@ export async function exportPrepHtml(record) {
   const image = record.image ? await dataUrl(record.image.blob) : null;
   const info = escape(JSON.stringify(record.confirmed.structured, null, 2));
   let scene;
-  if (record.demo.kind === 'ai') {
+  if (record.demo.kind === 'ai' && !record.demo.htmlPath) {
     const html = await inlineSceneDependencies(record.demo.sceneCode);
     scene = `<iframe title="演示场景" sandbox="allow-scripts" srcdoc="${escape(html)}"></iframe>`;
+  } else if (record.demo.htmlPath || /^(?:exp|gz)-\d+-/.test(String(record.demo.modelId ?? ''))) {
+    const htmlPath = record.demo.htmlPath || `/experiments/${String(record.demo.modelId).replace(/-/g, '_')}.html`;
+    const response = await fetch(htmlPath);
+    if (!response.ok) throw new Error(`实验 HTML 资源不可用（${htmlPath}），无法导出。`);
+    const expHtml = await response.text();
+    scene = `<iframe title="物理交互实验" sandbox="allow-scripts" srcdoc="${escape(expHtml)}"></iframe>`;
   } else {
     const response = await fetch('./vendor/prep-model-runtime.js');
     if (!response.ok) throw new Error('独立模型运行库不可用，请联系维护人员重新生成。');

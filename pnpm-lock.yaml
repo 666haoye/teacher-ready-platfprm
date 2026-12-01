@@ -27,6 +27,9 @@ importers:
         specifier: ^0.180.0
         version: 0.180.0
     devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       vite:
         specifier: ^7.1.12
         version: 7.3.7

@@ -1,7 +1,10 @@
 import { defineConfig, loadEnv } from 'vite';
 import { handleMobileUpload } from './server/mobileUpload.js';
 import { handleAiProxy } from './server/aiProxy.js';
+import { handleRagRoute } from './server/ragRoute.js';
+import { handleQuizRoute } from './server/quizRoute.js';
 import { loadProjectEnv } from './server/env.js';
+import { normalizeFunctionRequestPath } from './server/functionPath.js';
 
 // 项目根目录：显式传给 loadEnv/loadProjectEnv，避免换成其它工作目录启动时读不到 .env.local
 const PROJECT_ROOT = process.cwd();
@@ -14,6 +17,13 @@ export default defineConfig(({ mode }) => {
   plugins: [{
     name: 'mobile-upload-api',
     configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        normalizeFunctionRequestPath(req);
+        handleRagRoute(req, res, { env }).then((handled) => { if (!handled) next(); }).catch(next);
+      });
+      server.middlewares.use((req, res, next) => {
+        handleQuizRoute(req, res, { env }).then((handled) => { if (!handled) next(); }).catch(next);
+      });
       server.middlewares.use((req, res, next) => {
         handleAiProxy(req, res, env).then((handled) => { if (!handled) next(); }).catch(next);
       });

@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "pnpm build:functions && vite build",
+    "build:functions": "node scripts/build-functions.mjs",
     "start": "node server/index.js",
     "preview": "vite preview",
     "schema": "node scripts/export-agent-schema.mjs",
     "verify": "node scripts/verify-models.mjs",
+    "verify:functions": "node dev/test-function.mjs",
+    "verify:rag": "node scripts/verify-rag-routes.mjs",
     "audit:models": "node scripts/audit-models.mjs",
     "audit:browser": "node scripts/audit-browser.mjs",
     "verify:api": "node scripts/verify-api.mjs",
@@ -25,6 +28,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "vite": "^7.1.12"
   }
 }

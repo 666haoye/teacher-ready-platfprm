@@ -1,0 +1,16 @@
+{
+  "id": "exp-30-satellite-orbit",
+  "slug": "exp_30_satellite_orbit",
+  "name": "卫星变轨与开普勒定律",
+  "title": "卫星变轨与开普勒定律",
+  "book": "必修第二册 · 第 7 章",
+  "mode": "hybrid",
+  "isMechanicsNoArrows": true,
+  "tags": [
+    "万有引力定律",
+    "开普勒三定律",
+    "霍曼转移变轨",
+    "第一宇宙速度"
+  ],
+  "summary": "地球与近地圆轨、霍曼转移椭圆轨、高轨卫星的纯净三维定性演示；2D 定量分析视图展示轨道半长轴、近/远地点线速度、周期平方比与机械能变化。"
+}

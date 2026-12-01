@@ -1,8 +1,9 @@
 import { ScenePreview } from '../ui/ScenePreview.js';
-import { generateScene } from '../services/sceneGeneration.js';
-import { checkDimensionConsistency, parseSceneResponse } from '../ui/sceneContract.js';
+import { resolveLocalAsset } from '../services/localAssets.js';
+import { orchestrateSceneStream, repairSceneOnServer } from '../services/sceneOrchestrator.js';
+import { checkDimensionConsistency } from '../ui/sceneContract.js';
+import { compactSceneCodeForAi } from './PrepHtmlImport.js';
 import { deletePrepTask, listPrepTasks, newPrepId, prepStorageError, writePrepTask } from './prepRecords.js';
-import { buildMessages } from './sceneMessages.js';
 import { validateStandaloneScene } from './modelReferences.js';
 
 const MAX_CONCURRENT = 3;
@@ -46,6 +47,24 @@ export function taskPhase(task) {
   if (busy(attempt) || (!task.model && attempt && attempt.confirmationId === task.confirmationId &&
     attempt.dimension === task.dimension)) return GENERATION_LABELS[attempt.status];
   return task.model ? '已选演示模型' : '待选择方案';
+}
+
+async function verifySceneInOffscreenFrame(sceneCode, signal) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts');
+  // 保持在视口内极低透明度，确保浏览器触发 requestAnimationFrame 完成首帧 WebGL 检测
+  frame.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:480px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
+  document.body.append(frame);
+  const preview = new ScenePreview(frame);
+  const abort = () => preview.stop();
+  signal?.addEventListener('abort', abort, { once: true });
+  try {
+    return await preview.run(sceneCode, { timeoutMs: 30000 });
+  } finally {
+    signal?.removeEventListener('abort', abort);
+    preview.dispose();
+    frame.remove();
+  }
 }
 
 export class PrepTasks {
@@ -152,16 +171,33 @@ export class PrepTasks {
     }
   }
 
-  enqueue(task, previous, modification = null) {
+  enqueue(task, previous, modification = null, options = {}) {
     if (!task.confirmationValid || !task.dimension || busy(latestAttempt(task)) ||
         this.running.has(task.taskId) || this.deleting.has(task.taskId)) return;
+    const qualityTier = ['basic', 'enhanced', 'premium'].includes(options.qualityTier)
+      ? options.qualityTier
+      : (previous?.qualityTier || 'basic');
+    const enrichQuantitative = Boolean(options.enrichQuantitative || previous?.enrichQuantitative);
+    const bypassCache = Boolean(options.bypassCache || qualityTier !== 'basic' || enrichQuantitative);
+    const initialLabel = enrichQuantitative
+      ? '正在基于当前定性演示增量构建「定量分析」独立画布…'
+      : qualityTier === 'premium'
+        ? '正在启用高参数模型 qwen4-max 深度思考，可能会耗费更多时间，请稍等…'
+        : qualityTier === 'enhanced'
+          ? '正在启用高思考强度精修当前场景，请稍等…'
+          : '已进入备课生成队列…';
     const attempt = {
       requestId: newPrepId(), taskId: task.taskId, status: 'queued',
       confirmed: structuredClone(previous?.confirmed ?? task.confirmed),
       confirmationId: previous?.confirmationId ?? task.confirmationId,
       dimension: previous?.dimension ?? task.dimension,
+      qualityTier,
+      enrichQuantitative,
+      bypassCache,
       queuedAt: timestamp(), response: null, scene: null, error: null,
+      progress: { stage: 'queued', qualityTier, enrichQuantitative, label: initialLabel },
     };
+    if (options.feedback) attempt.feedback = structuredClone(options.feedback);
     if (modification) attempt.modification = structuredClone(modification);
     else if (previous?.modification) attempt.modification = structuredClone(previous.modification);
     task.model = null;
@@ -210,14 +246,31 @@ export class PrepTasks {
   async run(task, attempt, controller) {
     const current = () => this.tasks.get(task.taskId) === task &&
       latestAttempt(task)?.requestId === attempt.requestId && attempt.status === 'running';
-    const saveResponse = result => {
-      if (!result) return;
-      const { rawText, content, requestedModel, model, httpStatus, elapsedMs, usage, requestId, retryAfter } = result;
-      attempt.response = { rawText, content, requestedModel, model, httpStatus, elapsedMs, usage, upstreamRequestId: requestId, retryAfter };
+    const updateProgress = (patch) => {
+      if (!current()) return;
+      attempt.progress = { ...(attempt.progress || {}), ...patch };
+      this.onChange(task);
     };
+
+    const qualityTier = attempt.qualityTier || 'basic';
+    const enrichQuantitative = Boolean(attempt.enrichQuantitative);
+    const isUpgrade = qualityTier !== 'basic';
     attempt.status = 'running';
     attempt.startedAt = timestamp();
+    attempt.progress = {
+      stage: (isUpgrade || enrichQuantitative) ? 'planning' : 'local_route',
+      qualityTier,
+      enrichQuantitative,
+      label: enrichQuantitative
+        ? '保留原定性 3D 情景，正在增量构建独立「定量分析」画布（质点受力图 + 运动曲线 + 切换按钮）…'
+        : qualityTier === 'premium'
+          ? '正在使用高参数模型 qwen4-max 深度思考，可能会耗费更多时间，请稍等…'
+          : qualityTier === 'enhanced'
+            ? '正在使用高思考强度模型精修场景，请稍候…'
+            : '正在检索本地精品物理模型库…',
+    };
     this.change(task, { defer: true });
+
     try {
       await this.flush(task);
       if (!current() || controller.signal.aborted) return;
@@ -234,56 +287,205 @@ export class PrepTasks {
         this.change(task);
         return;
       }
-      const messages = buildMessages({
-        ...attempt.confirmed,
+
+      const questionText = (attempt.confirmed?.questionText || '').trim();
+      const description = (attempt.confirmed?.description || '').trim();
+      const primaryText = questionText || description;
+      const isModification = Boolean(attempt.modification);
+
+      // 第一步：显式调用 /api/rag/resolve —— 命中 55 本地成品时浏览器 Network 面板零大模型请求！
+      if (!isModification && !isUpgrade && !enrichQuantitative) {
+        const localRoute = await resolveLocalAsset(primaryText, { signal: controller.signal });
+        if (!current()) return;
+        if (localRoute.is_local_asset) {
+          const asset = localRoute.asset;
+          const sceneMetadata = {
+            title: String(asset.name || asset.id || '本地物理模型').slice(0, 20),
+            objects: [asset.name || asset.id],
+            parameters: [],
+            description: localRoute.route === 'guizhou' ? '山隅通象本地模型' : '人教版教材本地模型',
+            presentationBounds: { min: [0, 0, 0], max: [10, 5, 10] },
+          };
+          attempt.scene = { sceneCode: '', sceneMetadata };
+          attempt.localAsset = {
+            id: asset.id ?? null,
+            branch: localRoute.route ?? null,
+            name: asset.name || asset.id || '本地模型',
+            htmlUrl: asset.html_url,
+          };
+          attempt.response = {
+            requestedModel: 'local-rag-1',
+            model: `local-${localRoute.route}-${asset.id}`,
+            httpStatus: 200,
+            elapsedMs: localRoute.elapsedMs,
+            usage: null,
+            pipeline: { route: localRoute.route, modelId: asset.id, matchedTerms: localRoute.matched_terms },
+            rawText: `本地资产命中：${asset.html_url}（零大模型请求，${Math.round(localRoute.elapsedMs)} ms，命中词：${(localRoute.matched_terms || []).join('、')}）`,
+            content: null,
+          };
+          attempt.progress = { stage: 'done', label: '命中本地成品模型，正在直载…' };
+          attempt.status = 'success';
+          task.activeSceneId = attempt.requestId;
+          return;
+        }
+      }
+
+      // 第二步：长尾题 / 本地成品二次定制 / AI 场景增量修改 -> SSE 编排流水线
+      // 若是对本地成品点「修改场景」，不传本地 5000 行 HTML，而是带着原题 + 修改要求走三模型定制
+      const fromLocalAsset = Boolean(attempt.modification?.fromLocalAsset);
+      const rawPrevCode = (fromLocalAsset || qualityTier === 'premium') ? null : (attempt.modification?.sceneCode || null);
+      const compactedPrevCode = rawPrevCode ? compactSceneCodeForAi(rawPrevCode) : null;
+      const orchestratePayload = {
+        questionText,
+        description,
+        structured: attempt.confirmed?.structured ?? null,
         dimension: attempt.dimension,
-        confirmed: true,
+        qualityTier,
+        enrichQuantitative,
+        bypassCache: Boolean(attempt.bypassCache || isUpgrade || enrichQuantitative),
+        isModification: isModification || enrichQuantitative,
+        skipLocalAsset: isModification || isUpgrade || enrichQuantitative,
+        instruction: attempt.modification?.instruction || '',
+        previousSceneCode: compactedPrevCode,
+        previousHistory: qualityTier === 'premium' ? [] : (attempt.modification?.history || []),
+      };
+
+      const result = await orchestrateSceneStream(orchestratePayload, {
+        signal: controller.signal,
+        onStage: (data) => updateProgress({
+          stage: data.stage,
+          label: data.label,
+          qualityTier: data.qualityTier ?? attempt.progress?.qualityTier ?? qualityTier,
+          enrichQuantitative: data.enrichQuantitative ?? attempt.progress?.enrichQuantitative ?? enrichQuantitative,
+          domainLabel: data.domainLabel ?? attempt.progress?.domainLabel,
+          themeId: data.themeId ?? attempt.progress?.themeId,
+          themeName: data.themeName ?? attempt.progress?.themeName,
+          allowGuizhouStyle: data.allowGuizhouStyle ?? attempt.progress?.allowGuizhouStyle,
+          plannerDegraded: data.stage === 'planning_degraded' ? true : attempt.progress?.plannerDegraded,
+          fallbackUsed: data.stage === 'coder_fallback' ? true : attempt.progress?.fallbackUsed,
+          fallbackModel: data.toModel ?? attempt.progress?.fallbackModel,
+          planSummary: data.planSummary ?? attempt.progress?.planSummary,
+        }),
+        onProgress: (data) => updateProgress({
+          stage: data.stage,
+          label: data.label,
+          qualityTier: data.qualityTier ?? attempt.progress?.qualityTier ?? qualityTier,
+          thinkingChars: data.thinkingChars ?? attempt.progress?.thinkingChars,
+          chars: data.chars ?? attempt.progress?.chars,
+          lines: data.lines ?? attempt.progress?.lines,
+        }),
       });
-      if (attempt.modification) {
-        messages.push({ role: 'user', content: `请基于以下当前场景完整代码进行增量修改，优先保留未要求修改的物理计算、运动逻辑、交互和动画。仍按系统要求输出完整场景 JSON。
-【当前场景代码】
-${attempt.modification.sceneCode}
-【当前场景信息】
-${JSON.stringify(attempt.modification.sceneMetadata && (({ referenceAdaptation, ...metadata }) => metadata)(attempt.modification.sceneMetadata))}
-【此前修改历史】
-${JSON.stringify(attempt.modification.history)}
-【本次教师意见】
-${attempt.modification.instruction}` });
-      }
-      const result = await generateScene({ messages, signal: controller.signal });
       if (!current()) return;
-      saveResponse(result);
-      let parsed;
-      try { parsed = parseSceneResponse(result.content); }
-      catch (error) { throw Object.assign(new Error(`场景代码解析失败：${error.message}`), { code: 'SCENE_PARSE' }); }
-      const { sceneCode, sceneMetadata } = parsed;
-      attempt.scene = { sceneCode, sceneMetadata };
-      const consistency = checkDimensionConsistency(sceneCode, attempt.dimension);
-      if (consistency.status !== 'ok') throw new Error(`演示类型无法确认：${consistency.message}`);
-      validateStandaloneScene(sceneCode);
-      if (attempt.modification) {
-        const frame = document.createElement('iframe');
-        frame.setAttribute('sandbox', 'allow-scripts');
-        // Keep the validation frame in the viewport so browsers can run its animation frames.
-        frame.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:480px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
-        document.body.append(frame);
-        const preview = new ScenePreview(frame);
-        const abort = () => preview.stop();
-        controller.signal.addEventListener('abort', abort, { once: true });
-        try { await preview.run(sceneCode); }
-        finally { controller.signal.removeEventListener('abort', abort); preview.dispose(); frame.remove(); }
+
+      if (result.is_local_asset && result.asset?.html_url) {
+        attempt.scene = {
+          sceneCode: '',
+          sceneMetadata: {
+            title: String(result.asset.name || '本地模型').slice(0, 20),
+            objects: [result.asset.name || '本地模型'],
+            parameters: [],
+            description: result.route === 'guizhou' ? '山隅通象本地模型' : '人教版教材本地模型',
+            presentationBounds: { min: [0, 0, 0], max: [10, 5, 10] },
+          },
+        };
+        attempt.localAsset = {
+          id: result.asset.id ?? null,
+          branch: result.route ?? null,
+          name: result.asset.name || result.asset.id || '本地模型',
+          htmlUrl: result.asset.html_url,
+        };
+        attempt.response = {
+          requestedModel: 'local-rag-1',
+          model: `local-${result.route}-${result.asset.id}`,
+          httpStatus: 200,
+          elapsedMs: result.elapsedMs,
+          pipeline: result.pipeline,
+          rawText: `本地资产命中：${result.asset.html_url}（未调用大模型）`,
+          content: null,
+        };
+      } else {
+        let sceneCode = result.sceneCode;
+        let sceneMetadata = result.sceneMetadata;
+        const pipeline = { ...(result.pipeline || {}), cached: Boolean(result.cached) };
+
+        const consistency = checkDimensionConsistency(sceneCode, attempt.dimension);
+        if (consistency.status !== 'ok') throw new Error(`演示类型无法确认：${consistency.message}`);
+        validateStandaloneScene(sceneCode);
+
+        // 首帧沙盒健康校验 + 运行报错按需静默自愈（最多 1 次）
+        if (!result.cached) {
+          updateProgress({ stage: 'verifying_frame', label: '正在沙盒中验证首帧渲染与脚本健康…' });
+          try {
+            await verifySceneInOffscreenFrame(sceneCode, controller.signal);
+          } catch (runtimeErr) {
+            if (!current() || controller.signal.aborted || runtimeErr?.code === 'SCENE_CANCELED') return;
+            if (runtimeErr?.code !== 'SCENE_WEBGL') {
+              updateProgress({
+                stage: 'self_healing',
+                label: '检测到首帧脚本异常，正在自动定点自愈（最多 1 次）…',
+              });
+              const repaired = await repairSceneOnServer({
+                questionText,
+                description,
+                dimension: attempt.dimension,
+                sceneCode,
+                sceneMetadata,
+                runtimeError: runtimeErr.message || String(runtimeErr),
+              }, { signal: controller.signal });
+              if (!current() || controller.signal.aborted) return;
+              const recheck = checkDimensionConsistency(repaired.sceneCode, attempt.dimension);
+              if (recheck.status !== 'ok') throw new Error(`自愈后维度不匹配：${recheck.message}`);
+              validateStandaloneScene(repaired.sceneCode);
+              await verifySceneInOffscreenFrame(repaired.sceneCode, controller.signal);
+              sceneCode = repaired.sceneCode;
+              sceneMetadata = repaired.sceneMetadata || sceneMetadata;
+              pipeline.runtimeRepaired = true;
+              pipeline.repairMeta = repaired.repairMeta;
+            } else {
+              throw runtimeErr;
+            }
+          }
+        }
+
         if (!current() || controller.signal.aborted) return;
+        attempt.hasQuantitative = Boolean(enrichQuantitative || pipeline.hasQuantitative);
+        attempt.scene = { sceneCode, sceneMetadata };
+        attempt.response = {
+          requestedModel: pipeline.plannerModel ? `${pipeline.plannerModel} + ${pipeline.coderModel || 'qwen3.8-flash'}` : (pipeline.coderModel || 'qwen3.8-flash'),
+          model: pipeline.cached
+            ? `cache (${pipeline.coderModel || 'qwen3.8-flash'})`
+            : [pipeline.plannerDegraded ? '规划降级' : pipeline.plannerModel, pipeline.coderModel].filter(Boolean).join(' → '),
+          httpStatus: result.httpStatus ?? 200,
+          elapsedMs: result.elapsedMs,
+          usage: pipeline.usage ?? null,
+          pipeline,
+          rawText: JSON.stringify(pipeline, null, 2),
+          content: null,
+        };
       }
+
+      attempt.progress = { stage: 'done', label: '场景已就绪' };
       attempt.status = 'success';
       task.activeSceneId = attempt.requestId;
     } catch (error) {
       if (!current()) return;
-      saveResponse(error.result);
+      if (error?.result) {
+        attempt.response = {
+          requestedModel: 'orchestrator',
+          model: null,
+          jobId: error.result.jobId ?? null,
+          errorCode: error.code ?? null,
+          httpStatus: error.result.httpStatus ?? null,
+          elapsedMs: error.result.elapsedMs ?? null,
+          rawText: error.result.rawText || error.message || null,
+          retryAfter: error.result.retryAfter ?? null,
+        };
+      }
       attempt.status = 'failed';
-      let message = error.kind === 'DEEPSEEK' ? `模型生成失败：${error.message}` : error.message;
-      if (error.result?.httpStatus === 429) {
+      let message = error.kind === 'ORCHESTRATE' ? `协同生成失败：${error.message}` : error.message;
+      if (error.result?.upstreamStatus === 429 || error.result?.httpStatus === 429) {
         this.pauseUntil = Math.max(this.pauseUntil, Date.now() + rateLimitDelay(error.result.retryAfter));
-        message = 'DeepSeek 请求受限（HTTP 429）。请稍后手动重试，等待中的题目会在冷却后继续。';
+        message = '上游模型请求受限（HTTP 429）。请稍后手动重试，等待中的题目会在冷却后继续。';
       }
       attempt.error = { message, code: error.code ?? null };
     } finally {

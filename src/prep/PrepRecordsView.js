@@ -35,8 +35,8 @@ export class PrepRecordsView {
     this.status = q('[data-status]');
     this.file = q('[data-file]');
     this.importButton = q('[data-import]');
-    toggle.addEventListener('click', () => host.hidden ? this.show() : this.hide());
-    q('[data-close]').addEventListener('click', () => { this.hide(); toggle.focus(); });
+    toggle?.addEventListener('click', () => host.hidden ? this.show() : this.hide());
+    q('[data-close]').addEventListener('click', () => { this.hide(); toggle?.focus(); });
     this.search.addEventListener('input', () => this.renderList());
     this.importButton.addEventListener('click', () => this.file.click());
     this.file.addEventListener('change', () => {
@@ -48,14 +48,14 @@ export class PrepRecordsView {
 
   show() {
     this.host.hidden = false;
-    this.toggle.setAttribute('aria-expanded', 'true');
+    this.toggle?.setAttribute('aria-expanded', 'true');
     this.host.scrollIntoView({ block: 'start' });
     if (!this.busy) this.refresh();
   }
 
   hide() {
     this.host.hidden = true;
-    this.toggle.setAttribute('aria-expanded', 'false');
+    this.toggle?.setAttribute('aria-expanded', 'false');
   }
 
   setStatus(message, error = false) {
@@ -70,7 +70,7 @@ export class PrepRecordsView {
       if (request !== this.refreshRequest) return;
       this.records = records;
       this.count.textContent = `共 ${records.length} 条 · 按最近修改排序`;
-      this.toggle.textContent = `备课记录（${records.length}）`;
+      if (this.toggle) this.toggle.textContent = `备课记录（${records.length}）`;
       this.renderList();
       if (this.readError) this.setStatus('');
       this.readError = false;

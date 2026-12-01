@@ -7,7 +7,7 @@ const ajv = new Ajv({ allErrors: true, strict: false });
 const validateCatalog = ajv.compile(schema);
 
 function validateSemantics(model, moduleKeys, errors) {
-  if (model.status !== 'planned' && !moduleKeys.has(model.module)) {
+  if (model.status !== 'planned' && !model.htmlPath && !moduleKeys.has(model.module)) {
     errors.push(`${model.name}：未找到模块 ${model.module}`);
   }
 
@@ -50,7 +50,10 @@ export function createRegistry() {
     validateSemantics(model, moduleKeys, errors);
   }
 
-  const definitions = catalog.models.map((model) => ({ ...model, available: model.status !== 'planned' && moduleKeys.has(model.module) }));
+  const definitions = catalog.models.map((model) => ({
+    ...model,
+    available: model.status !== 'planned' && (Boolean(model.htmlPath) || moduleKeys.has(model.module)),
+  }));
   return { definitions, errors, load: (key) => {
     const loader = modules[`../models/${key}/index.js`];
     if (!loader) throw new Error(`模型模块不存在：${key}`);

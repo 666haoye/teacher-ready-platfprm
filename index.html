@@ -7,6 +7,30 @@
     <meta name="color-scheme" content="light" />
     <meta name="description" content="面向高中物理课堂的交互式 3D 力学沙盒：参数可调、矢量实时更新、曲线同步生长，支持专注投屏与一键导出。" />
     <title>物理沙盒 · 高中力学 3D 演示</title>
+    <style>
+      html.gewu-arrival::before {
+        content: ''; position: fixed; inset: 0; z-index: 2147483646;
+        background: radial-gradient(ellipse at center, #17312b, #071410 72%);
+        pointer-events: none;
+      }
+    </style>
+    <script>
+      // Decide before first paint, including on refresh and direct classroom links.
+      (() => {
+        const query = new URLSearchParams(location.search);
+        if (location.protocol === 'file:' || query.get('prep') === '1' ||
+            query.get('quiz') === '1' || query.get('model')) return;
+        try { if (sessionStorage.getItem('gewu.intro.seen')) return; } catch { /* optional */ }
+        document.documentElement.classList.add('gewu-arrival');
+        const cover = document.createElement('link');
+        cover.rel = 'preload';
+        cover.as = 'image';
+        cover.href = './intro/gewu-doors.webp';
+        document.head.append(cover);
+        // Fail open if the app bundle cannot initialize.
+        window.setTimeout(() => document.documentElement.classList.remove('gewu-arrival'), 5000);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

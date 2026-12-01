@@ -1,0 +1,15 @@
+{
+  "id": "exp-39-nuclear-decay",
+  "slug": "exp_39_nuclear_decay",
+  "name": "放射性衰变与半衰期",
+  "title": "放射性衰变与半衰期",
+  "book": "选择性必修第三册 · 第 5 章",
+  "mode": "hybrid",
+  "isMechanicsNoArrows": false,
+  "tags": [
+    "α/β/γ 射线偏转",
+    "半衰期 T",
+    "指数衰变规律 N=N0(1/2)^(t/T)",
+    "统计规律"
+  ]
+}

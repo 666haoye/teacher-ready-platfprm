@@ -1,0 +1,135 @@
+.gewu-playing { overflow: hidden; scrollbar-gutter: stable; }
+.gewu-intro[open] {
+  --duration: 5.2s;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #f0d99f;
+  background: radial-gradient(ellipse at 50% 48%, #23483b 0%, #102c24 43%, #071410 78%, #050e0b);
+}
+.gewu-intro::backdrop { background: transparent; }
+.gewu-scene { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.gewu-frame {
+  position: relative;
+  width: min(83vw, var(--cover-width-by-height, 126vh), 1420px);
+  aspect-ratio: var(--cover-ratio, 1.78);
+  perspective: 1650px;
+  perspective-origin: 50% 47%;
+  visibility: hidden;
+}
+.is-running .gewu-frame { visibility: visible; }
+.gewu-floor {
+  position: absolute;
+  width: 76%;
+  height: 12%;
+  bottom: 6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #b8984833, #6f84511c 40%, transparent 70%);
+}
+.gewu-interior, .gewu-panel, .gewu-seam { position: absolute; top: 0; bottom: 0; }
+.gewu-interior {
+  inset: 0;
+  border-radius: 5px;
+  background: radial-gradient(ellipse at 50% 50%, #ffedb4 0%, #e7ad53 16%, #ae772e 38%, #63431f 70%, #342d1c);
+  box-shadow: 0 22px 45px -16px #000e, 0 0 38px #dfb86b23;
+}
+.gewu-panel {
+  width: 50%;
+  transform-style: preserve-3d;
+  background-color: #10362a;
+  background-image: var(--cover);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 1px 1px #dbbf7638;
+}
+.gewu-left { left: 0; --swing: 89deg; transform-origin: left center; background-position: left center; border-radius: 5px 0 0 5px; }
+.gewu-right { right: 0; --swing: -89deg; transform-origin: right center; background-position: right center; border-radius: 0 5px 5px 0; }
+.gewu-panel::after {
+  content: ''; position: absolute; inset: 0; opacity: 0;
+  background: linear-gradient(var(--light-angle, 90deg), #001e16a6, transparent 56%, #f6cc745e);
+}
+.gewu-right::after { --light-angle: 270deg; }
+/* Thin gilded return at the meeting edge becomes visible as the cover swings. */
+.gewu-panel i { position: absolute; top: 0; bottom: 0; width: 7px; background: linear-gradient(90deg, #493317, #dbb26a 40%, #71552e); }
+.gewu-left i { left: 100%; transform-origin: left; transform: rotateY(90deg); }
+.gewu-right i { right: 100%; transform-origin: right; transform: rotateY(-90deg); }
+.gewu-seam {
+  width: 2px; left: calc(50% - 1px); pointer-events: none; opacity: .13;
+  background: linear-gradient(transparent, #fff9d4 13%, #fffbe9 83%, transparent);
+  box-shadow: 0 0 5px 1px #ffe7ac, 0 0 17px 3px #e9aa4c, 0 0 40px 6px #ffca694a;
+}
+.gewu-bloom, .gewu-rays { position: absolute; inset: -35%; pointer-events: none; opacity: 0; }
+.gewu-bloom {
+  background: radial-gradient(ellipse at center, #fff6d8 3%, #ffe8a8 21%, #f5cf81f5 37%, #e0b77196 55%, transparent 72%);
+}
+.gewu-rays {
+  background: conic-gradient(from 12deg, transparent, #ffda8122 14deg, transparent 22deg 61deg, #fff0ab36 66deg, transparent 72deg 145deg, #ffdc9336 153deg, transparent 162deg 232deg, #fff0ab29 242deg, transparent 252deg 320deg, #ffdc932b 330deg, transparent);
+}
+.gewu-dust { position: absolute; inset: 0; pointer-events: none; }
+.gewu-dust i {
+  position: absolute; left: 50%; top: 50%; width: 2px; height: 2px;
+  border-radius: 50%; background: #fff0ba; opacity: 0;
+  box-shadow: 0 0 5px 1px #f3c26e;
+}
+.gewu-skip, .gewu-replay { cursor: pointer; font: inherit; }
+.gewu-skip {
+  position: absolute; right: clamp(20px, 3.4vw, 64px); bottom: clamp(18px, 4vh, 44px);
+  border: 1px solid #dcc48d66; border-radius: 99px;
+  color: #f0dfbb; background: #0b1c17d9; padding: 7px 15px;
+  font-size: 12px; letter-spacing: .12em;
+}
+.gewu-skip:hover { border-color: #e3c58e; color: #fff7e5; }
+.gewu-skip:focus-visible, .gewu-replay:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.gewu-replay { border: 0; background: transparent; color: var(--brand-ink); font-size: 12px; padding: 6px 8px; }
+.gewu-replay:hover { text-decoration: underline; }
+
+.gewu-intro.is-running { animation: gewu-reveal var(--duration) linear both; }
+.is-running .gewu-panel { animation: gewu-open var(--duration) both; }
+.is-running .gewu-panel::after { animation: gewu-relief var(--duration) both; }
+.is-running .gewu-seam { animation: gewu-gather var(--duration) both; }
+.is-running .gewu-bloom { animation: gewu-radiance var(--duration) both; }
+.is-running .gewu-rays { animation: gewu-rays var(--duration) both; }
+.is-running .gewu-dust i { animation: gewu-mote 2.6s calc(1.25s + var(--delay)) ease-out both; }
+
+@keyframes gewu-open {
+  0%, 31% { transform: rotateY(0); animation-timing-function: cubic-bezier(.46,.01,.19,1); }
+  79%, 100% { transform: rotateY(var(--swing)); }
+}
+@keyframes gewu-relief { 0%, 31% { opacity: 0; } 73%, 100% { opacity: .95; } }
+@keyframes gewu-gather {
+  0%, 13% { opacity: .12; transform: scale(.6,.88); }
+  34% { opacity: 1; transform: scale(1.6,1); }
+  54%, 100% { opacity: 0; transform: scale(7,.96); }
+}
+@keyframes gewu-radiance {
+  0%, 29% { opacity: 0; transform: scale(.01,.37); }
+  49% { opacity: .27; transform: scale(.22,.66); }
+  64% { opacity: .72; transform: scale(.65,.88); }
+  78%, 100% { opacity: 1; transform: scale(2.05); }
+}
+@keyframes gewu-rays {
+  0%, 32% { opacity: 0; transform: scale(.45); }
+  59% { opacity: .8; }
+  79%, 100% { opacity: 0; transform: scale(1.22); }
+}
+@keyframes gewu-mote {
+  0% { opacity: 0; transform: translate(0,var(--y)); }
+  28% { opacity: .74; }
+  100% { opacity: 0; transform: translate(var(--x),calc(var(--y) - 6vh)); }
+}
+@keyframes gewu-reveal {
+  0%, 77% { opacity: 1; animation-timing-function: ease-in-out; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gewu-intro.is-running { animation: gewu-quiet .95s ease-out both; }
+  .is-running .gewu-scene *, .is-running .gewu-dust i, .is-running .gewu-panel::after { animation: none; }
+  @keyframes gewu-quiet { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
+}

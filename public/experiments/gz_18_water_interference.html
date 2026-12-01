@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1e3a73">
+  <title>水波的干涉与衍射 · 高中物理纯抽象互动仿真</title>
+  <style>
+    [hidden] { display: none !important; }
+
+    :root {
+      --ink: #162647;
+      --indigo: #234380;
+      --indigo-deep: #152b57;
+      --indigo-soft: #e8eefb;
+      --muted: #56688a;
+      --line: #d2dcef;
+      --paper: #f1f5fc;
+      --card: #ffffff;
+      --gold: #c9861f;
+      --gold-bright: #ffca57;
+      --crimson: #c8322b;
+      --crimson-soft: #fdeeee;
+      --cyan: #0e7ea8;
+      --cyan-soft: #e7f6fc;
+      --emerald: #178055;
+      --emerald-soft: #e6f7ef;
+      --stage-bg: #071226;
+      font: 15px/1.5 "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+
+    button {
+      cursor: pointer;
+      background: #f6f9ff;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      min-height: 36px;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) { background: #e6eefc; border-color: #b4c5e8; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    button[aria-pressed="true"], button.primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+    button[aria-pressed="true"]:hover, button.primary:hover { background: var(--indigo-deep); }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #eaf0fc, #e3ebfa);
+    }
+    .headin, main { width: min(1480px, 95.5%); margin: auto; }
+    .headin { display: flex; gap: 15px; align-items: center; min-height: 54px; }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; letter-spacing: 0.02em; color: var(--indigo-deep);
+    }
+    .mark {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--indigo); color: #ffe3a8;
+      font: 700 18px/1 Georgia, serif;
+    }
+    .headsub {
+      border-left: 1px solid #bac7e3; padding-left: 15px;
+      font-size: 0.84rem; color: var(--muted);
+    }
+    #full { margin-left: auto; background: rgba(255, 255, 255, 0.72); }
+
+    main { padding-bottom: 28px; }
+
+    .intro {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; margin: 18px 0 14px; flex-wrap: wrap;
+    }
+    .kicker {
+      font-size: 0.74rem; color: #4d6394; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    h1, h2, p { margin: 0; }
+    h1 {
+      font-size: clamp(26px, 3vw, 39px);
+      letter-spacing: -0.02em;
+      font-family: "STSong", "SimSun", Georgia, serif;
+      line-height: 1.18;
+      margin: 4px 0 5px;
+      color: var(--indigo-deep);
+    }
+    .intro p { color: var(--muted); font-size: 0.92rem; max-width: 74ch; }
+
+    nav {
+      display: flex; gap: 4px;
+      background: #e0e8f8; border: 1px solid var(--line);
+      padding: 4px; border-radius: 12px; flex-shrink: 0;
+    }
+    nav button { background: transparent; border: 0; white-space: nowrap; padding: 7px 14px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.78fr) minmax(350px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 3px 14px rgba(20, 42, 85, 0.07);
+    }
+
+    .stage { padding: 12px; }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; padding: 0 2px 10px;
+    }
+    .tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tools button { min-height: 34px; padding: 5px 11px; font-size: 0.82rem; }
+
+    #viewport {
+      position: relative;
+      background: var(--stage-bg);
+      border-radius: 11px;
+      overflow: hidden;
+      height: clamp(430px, 56vh, 560px);
+      border: 1px solid #1b2d59;
+      user-select: none;
+    }
+    #waveCanvas {
+      width: 100%; height: 100%; display: block;
+      cursor: crosshair;
+    }
+
+    .hud-top {
+      position: absolute; top: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 8px; pointer-events: none; flex-wrap: wrap;
+    }
+    .hud-badge {
+      background: rgba(7, 18, 38, 0.85);
+      color: #dce8ff;
+      border: 1px solid rgba(140, 174, 240, 0.34);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-badge.is-max { border-color: rgba(255, 202, 87, 0.75); color: #ffe79a; }
+    .hud-badge.is-min { border-color: rgba(244, 63, 94, 0.75); color: #fecdd3; }
+
+    .stagefoot {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; padding: 10px 2px 0;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .legend { display: flex; gap: 13px; flex-wrap: wrap; align-items: center; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .lg-max { background: #fbbf24; }
+    .lg-min { background: #f43f5e; }
+    .lg-crest { background: #38bdf8; }
+    .lg-probe { background: #ffffff; border: 2px solid #22c55e; border-radius: 50% !important; }
+
+    /* 下方叠加特写示波卡片 */
+    .scope-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .pill {
+      font-size: 0.75rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--indigo-soft); color: var(--indigo-deep);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.is-max { background: #fff4d6; color: #9c620a; border: 1px solid #f2ce7e; }
+    .pill.is-min { background: var(--crimson-soft); color: var(--crimson); border: 1px solid #f4b7b5; }
+    .pill.is-ok { background: var(--emerald-soft); color: var(--emerald); }
+
+    .scope-wrap {
+      background: #081226;
+      border: 1px solid #1b2d59;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 190px;
+    }
+    #scopeCanvas { width: 100%; height: 100%; display: block; }
+    .scope-legend {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .scope-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .scope-legend i { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    /* 右侧数据与控制面板 */
+    aside { display: flex; flex-direction: column; gap: 14px; }
+    .panel { padding: 14px 16px; }
+
+    .probe-hero {
+      border-radius: 11px; padding: 11px 13px; margin-bottom: 10px;
+      border: 1px solid var(--line); background: #f7faff;
+      font-variant-numeric: tabular-nums;
+    }
+    .probe-hero.is-max { background: #fff9eb; border-color: #ebc26d; }
+    .probe-hero.is-min { background: #fff1f3; border-color: #f4b7c0; }
+    .probe-type { font-size: 1.25rem; font-weight: 800; color: var(--indigo-deep); line-height: 1.2; }
+    .probe-hero.is-max .probe-type { color: #a66406; }
+    .probe-hero.is-min .probe-type { color: var(--crimson); }
+    .probe-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .kv-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-bottom: 10px; font-variant-numeric: tabular-nums;
+    }
+    .kv-box {
+      background: #f5f8ff; border: 1px solid #dde6f7;
+      border-radius: 9px; padding: 7px 10px;
+    }
+    .kv-box span { display: block; font-size: 0.73rem; color: var(--muted); }
+    .kv-box strong { display: block; font-size: 1.05rem; color: var(--indigo-deep); margin-top: 1px; }
+
+    .formula-box {
+      background: #f8faff; border: 1px solid #d9e3f5;
+      border-radius: 10px; padding: 9px 11px;
+      font-size: 0.79rem; line-height: 1.65;
+    }
+    .formula-box .f-eq {
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 700; color: var(--indigo-deep); font-variant-numeric: tabular-nums;
+    }
+
+    .control-group { margin-bottom: 13px; }
+    .control-group:last-of-type { margin-bottom: 4px; }
+    .ctl-head {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;
+    }
+    .ctl-head label { font-size: 0.85rem; font-weight: 700; color: var(--indigo-deep); }
+    .ctl-val { font-size: 0.94rem; font-weight: 800; color: var(--indigo); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--indigo); cursor: pointer; }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-row button { flex: 1; min-height: 30px; padding: 4px 6px; font-size: 0.74rem; white-space: nowrap; }
+
+    .diff-meter {
+      margin-top: 10px; background: #f5f8ff; border: 1px solid #dbe5f7;
+      border-radius: 10px; padding: 9px 11px; font-size: 0.8rem;
+    }
+    .diff-bar-bg {
+      height: 10px; border-radius: 5px; background: #dfe8f7; overflow: hidden; margin: 6px 0;
+    }
+    .diff-bar-fill {
+      height: 100%; border-radius: 5px;
+      background: linear-gradient(90deg, #0e7ea8, #38bdf8, #fbbf24);
+      transition: width 0.15s ease;
+    }
+
+    /* 底部纯抽象知识点区 */
+    .lesson { padding: 14px 18px; margin-top: 14px; }
+    .lessons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 9px; }
+    .lessons b { color: var(--indigo); font-size: 0.9rem; }
+    .lessons p { color: var(--muted); font-size: 0.83rem; margin-top: 4px; line-height: 1.55; }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: minmax(0, 1.45fr) minmax(310px, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .layout { display: flex; flex-direction: column; }
+      aside { width: 100%; }
+      .lessons { grid-template-columns: 1fr; }
+      #viewport { height: 370px; }
+      nav { width: 100%; }
+      nav button { flex: 1; }
+    }
+    @media (max-width: 520px) {
+      .headsub { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="headin">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">≈</span>
+        <span>机械波 · 水波的干涉与衍射</span>
+      </div>
+      <span class="headsub">高中物理 · 选择性必修一 · 纯抽象水波槽俯视仿真</span>
+      <button id="full" type="button">⛶ 课堂全屏</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <div class="kicker">纯抽象水波槽实验室 · 波的叠加 · 干涉条件 · 明显衍射条件</div>
+        <h1>水波的干涉与衍射</h1>
+        <p>在俯视水波槽中实时观察两列相干水波叠加形成的稳定加强带与减弱带（点击任意点测路程差并看三线叠加特写），并切换单缝衍射区对比缝宽 ≈ λ 与缝宽 ≈ 5λ 的传播图样。</p>
+      </div>
+      <nav aria-label="演示区切换">
+        <button type="button" data-mode="interference" aria-pressed="true">1. 双波源水波干涉</button>
+        <button type="button" data-mode="diffraction" aria-pressed="false">2. 水波单缝衍射</button>
+      </nav>
+    </div>
+
+    <div class="layout">
+      <div>
+        <section class="card stage" aria-label="水波槽俯视仿真画布">
+          <div class="bar">
+            <div class="tools" role="group" aria-label="动画控制">
+              <button type="button" id="playBtn" aria-pressed="true">⏸ 暂停</button>
+              <button type="button" id="stepBtn">⏭ 单步</button>
+              <button type="button" id="resetBtn">↺ 复位默认</button>
+            </div>
+            <div class="tools" id="intTools">
+              <button type="button" id="bandsBtn" aria-pressed="true">🎨 加强/减弱带标色</button>
+              <button type="button" id="snapMaxBtn">📍 定位加强点 (Δr = 1λ)</button>
+              <button type="button" id="snapMinBtn">📍 定位减弱点 (Δr = 1.5λ)</button>
+            </div>
+            <div class="tools" id="diffTools" hidden>
+              <button type="button" id="shadowLineBtn" aria-pressed="true">📐 几何阴影边界线</button>
+              <button type="button" id="slit1Btn">缝宽 a = 1λ（明显衍射）</button>
+              <button type="button" id="slit5Btn">缝宽 a = 5λ（近似直线）</button>
+            </div>
+          </div>
+
+          <div id="viewport">
+            <canvas id="waveCanvas" role="img" aria-label="纯抽象水波槽俯视动画画布：支持双波源干涉点选路程差与单缝衍射缝宽对比"></canvas>
+            <div class="hud-top">
+              <span class="hud-badge is-max" id="hudStatus">干涉演示 · 点击水波槽任意一点查看路程差 Δr 与加强/减弱判定</span>
+              <span class="hud-badge" id="hudParams">λ = 2.5 cm · 双源间距 d = 6.0 cm</span>
+            </div>
+          </div>
+
+          <div class="stagefoot">
+            <div class="legend" id="intLegend">
+              <span><i class="lg-crest"></i>水波波峰/波谷叠加</span>
+              <span><i class="lg-max"></i>加强带（Δr = kλ）</span>
+              <span><i class="lg-min"></i>减弱带（Δr = (2k+1)λ/2）</span>
+              <span><i class="lg-probe"></i>探测点 P（点击任意处移动）</span>
+            </div>
+            <div class="legend" id="diffLegend" hidden>
+              <span><i class="lg-crest"></i>向右传播的平面水波与缝后衍射波</span>
+              <span><i class="lg-max"></i>几何阴影分界线（虚线外为绕射区）</span>
+            </div>
+            <div id="footNote">点击画布任意处即可移动探针 P</div>
+          </div>
+        </section>
+
+        <!-- 叠加特写三线同步图（干涉模式下展示） -->
+        <section class="card scope-card" id="scopeCard" aria-label="选定点两列波与合位移三线同步特写">
+          <div class="card-head">
+            <span class="kicker">叠加特写 · 探针点 P 处两列波位移与合位移三线同步显示</span>
+            <span class="pill is-max" id="scopePill">同相叠加 · 合振幅 = 2.00 A</span>
+          </div>
+          <div class="scope-wrap">
+            <canvas id="scopeCanvas" role="img" aria-label="两列波位移 y1、y2 与合位移 y合 = y1 + y2 三线同步波形图"></canvas>
+          </div>
+          <div class="scope-legend">
+            <span><i style="background:#38bdf8;"></i>波源 S₁ 引起的位移 y₁(t)</span>
+            <span><i style="background:#fb923c;"></i>波源 S₂ 引起的位移 y₂(t)</span>
+            <span><i style="background:#ffca57;height:4px;"></i>合位移 y_合(t) = y₁ + y₂（实时叠加结果）</span>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <!-- 干涉模式右侧面板 -->
+        <div id="intPanel">
+          <section class="card panel" aria-label="探针点路程差与加强减弱判定">
+            <div class="card-head">
+              <span class="kicker">探针点 P 路程差实测</span>
+              <span class="pill is-max" id="probeBadge">振动加强点</span>
+            </div>
+
+            <div class="probe-hero is-max" id="probeHero">
+              <div class="probe-type" id="probeTypeText">振动加强点（Δr ≈ 1.00 λ）</div>
+              <div class="probe-sub" id="probeReason">路程差为波长的整数倍（k = 1），两列波同相叠加，振幅翻倍！</div>
+            </div>
+
+            <div class="kv-grid">
+              <div class="kv-box">
+                <span>到波源 S₁ 距离 r₁</span>
+                <strong id="r1Val">10.00 cm</strong>
+              </div>
+              <div class="kv-box">
+                <span>到波源 S₂ 距离 r₂</span>
+                <strong id="r2Val">12.50 cm</strong>
+              </div>
+              <div class="kv-box">
+                <span>路程差 Δr = |r₁ − r₂|</span>
+                <strong id="drVal">2.50 cm</strong>
+              </div>
+              <div class="kv-box">
+                <span>差值是 λ 的几倍</span>
+                <strong id="drRatioVal">1.00 λ</strong>
+              </div>
+            </div>
+
+            <div class="formula-box">
+              <div class="f-eq" id="intFormula1">Δr / λ = 2.50 / 2.50 = 1.00（整数倍 k = 1）</div>
+              <div class="f-eq" id="intFormula2">半波长倍数：Δr / (λ/2) = 2.00（偶数倍）</div>
+              <div class="f-eq" id="intFormula3">合振幅 A_合 = 2A·|cos(π·Δr/λ)| = 2.00 A</div>
+            </div>
+          </section>
+
+          <section class="card panel" style="margin-top:14px;" aria-label="干涉参数滑杆">
+            <div class="card-head">
+              <span class="kicker">干涉波源参数</span>
+              <span class="pill">同频同相相干波源</span>
+            </div>
+
+            <div class="control-group">
+              <div class="ctl-head">
+                <label for="lamIntSlider">水波波长 λ</label>
+                <span class="ctl-val" id="lamIntVal">2.5 cm</span>
+              </div>
+              <input id="lamIntSlider" type="range" min="1.5" max="4.5" step="0.1" value="2.5">
+              <div class="preset-row">
+                <button type="button" data-lam="1.8">1.8 cm</button>
+                <button type="button" data-lam="2.5">基准 2.5 cm</button>
+                <button type="button" data-lam="3.8">3.8 cm</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="ctl-head">
+                <label for="sepSlider">双波源间距 d（S₁ 与 S₂）</label>
+                <span class="ctl-val" id="sepVal">6.0 cm</span>
+              </div>
+              <input id="sepSlider" type="range" min="3.0" max="10.0" step="0.2" value="6.0">
+              <div class="preset-row">
+                <button type="button" data-sep="4.0">4.0 cm</button>
+                <button type="button" data-sep="6.0">基准 6.0 cm</button>
+                <button type="button" data-sep="9.0">9.0 cm</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 衍射模式右侧面板 -->
+        <div id="diffPanel" hidden>
+          <section class="card panel" aria-label="衍射状态量化读数">
+            <div class="card-head">
+              <span class="kicker">单缝衍射显著度实时评估</span>
+              <span class="pill is-ok" id="diffBadge">显著衍射</span>
+            </div>
+
+            <div class="probe-hero is-max" id="diffHero">
+              <div class="probe-type" id="diffStateText">明显衍射（a / λ = 1.00）</div>
+              <div class="probe-sub" id="diffDescText">缝宽与波长相当，水波穿过狭缝后呈弧形大幅向两侧几何阴影区铺开！</div>
+            </div>
+
+            <div class="kv-grid">
+              <div class="kv-box">
+                <span>缝宽 a</span>
+                <strong id="slitReadVal">2.0 cm</strong>
+              </div>
+              <div class="kv-box">
+                <span>波长 λ</span>
+                <strong id="diffLamReadVal">2.0 cm</strong>
+              </div>
+              <div class="kv-box">
+                <span>比值 a / λ</span>
+                <strong id="slitRatioVal">1.00</strong>
+              </div>
+              <div class="kv-box">
+                <span>阴影区波幅占比</span>
+                <strong id="shadowRatioVal">72%</strong>
+              </div>
+            </div>
+
+            <div class="diff-meter">
+              <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--indigo-deep);">
+                <span>波向阴影区“绕过去”的程度</span>
+                <span id="diffPctLabel">高（显著铺开）</span>
+              </div>
+              <div class="diff-bar-bg">
+                <div class="diff-bar-fill" id="diffBarFill" style="width:72%"></div>
+              </div>
+              <div style="font-size:0.75rem;color:var(--muted);">
+                注：比较缝后距挡板 7 cm 处几何阴影区与正前方主轴的均方根波幅之比。
+              </div>
+            </div>
+          </section>
+
+          <section class="card panel" style="margin-top:14px;" aria-label="单缝衍射参数调节">
+            <div class="card-head">
+              <span class="kicker">单缝与波长调节</span>
+              <span class="pill">惠更斯次波叠加</span>
+            </div>
+
+            <div class="control-group">
+              <div class="ctl-head">
+                <label for="slitSlider">狭缝宽度 a</label>
+                <span class="ctl-val" id="slitVal">2.0 cm</span>
+              </div>
+              <input id="slitSlider" type="range" min="1.0" max="12.0" step="0.2" value="2.0">
+              <div class="preset-row">
+                <button type="button" data-slit-ratio="1">a ≈ 1λ（显著衍射）</button>
+                <button type="button" data-slit-ratio="2.5">a ≈ 2.5λ</button>
+                <button type="button" data-slit-ratio="5">a ≈ 5λ（直线传播）</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="ctl-head">
+                <label for="lamDiffSlider">入射水波波长 λ</label>
+                <span class="ctl-val" id="lamDiffVal">2.0 cm</span>
+              </div>
+              <input id="lamDiffSlider" type="range" min="1.2" max="3.2" step="0.1" value="2.0">
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card lesson" aria-label="波的干涉与衍射核心知识点">
+      <span class="kicker">核心知识点 · 攻克波动叠加与衍射三大卡点</span>
+      <div class="lessons">
+        <div>
+          <b>① 波的叠加与干涉条件</b>
+          <p>几列波相遇时互不干扰，重叠区某质点的合位移等于各列波单独引起位移的矢量和。只有<strong>频率相同、相位差恒定</strong>的两列相干波叠加，才能形成稳定的加强带与减弱带。</p>
+        </div>
+        <div>
+          <b>② 加强点与减弱点的路程差规律</b>
+          <p>对同相双波源：到两源路程差 <strong>Δr = kλ</strong>（波长的整数倍）处两波同相叠加，为<strong>振动加强点</strong>；路程差 <strong>Δr = (2k+1)λ/2</strong>（半波长的奇数倍）处两波反相抵消，为<strong>振动减弱点</strong>。</p>
+        </div>
+        <div>
+          <b>③ 发生明显衍射的条件</b>
+          <p>波总能绕过障碍物或狭缝继续传播，但只有当<strong>缝宽或障碍物尺寸与波长差不多（a ≈ λ）或更小</strong>时，衍射才显著；当缝宽远大于波长（如 a ≈ 5λ）时，波近似沿直线传播，几何阴影清晰。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =====================================================
+      // 1. 物理空间参数（单位 cm）
+      // =====================================================
+      const TANK_W = 24.0; // cm
+      const TANK_H = 16.0; // cm
+      const SRC_X = 4.6;   // 双波源 x 坐标
+      const WALL_X = 7.2;  // 衍射挡板 x 坐标
+      const OMEGA = 5.2;   // 视觉角频率 rad/s
+
+      const state = {
+        mode: 'interference', // 'interference' | 'diffraction'
+        playing: true,
+        t: 0,
+        // 干涉参数
+        lamInt: 2.5,
+        sep: 6.0,
+        showBands: true,
+        probeX: 15.0,
+        probeY: 10.6,
+        // 衍射参数
+        lamDiff: 2.0,
+        slitW: 2.0, // 默认 1.0 * lamDiff
+        showShadowLines: true,
+        lastShadowRatio: 0.72
+      };
+
+      // =====================================================
+      // 2. 物理纯计算
+      // =====================================================
+      function getSources() {
+        const cy = TANK_H * 0.5;
+        return {
+          s1: { x: SRC_X, y: cy - state.sep * 0.5 },
+          s2: { x: SRC_X, y: cy + state.sep * 0.5 }
+        };
+      }
+
+      function analyzeProbe(px, py) {
+        const { s1, s2 } = getSources();
+        const r1 = Math.hypot(px - s1.x, py - s1.y);
+        const r2 = Math.hypot(px - s2.x, py - s2.y);
+        const dr = Math.abs(r1 - r2);
+        const nLam = dr / state.lamInt;
+        const nHalf = dr / (state.lamInt * 0.5);
+        const nearestInt = Math.round(nLam);
+        const distInt = Math.abs(nLam - nearestInt);
+        const nearestHalfOdd = Math.floor(nLam) + 0.5;
+        const distHalf = Math.abs(nLam - nearestHalfOdd);
+
+        let kind = 'mid';
+        if (distInt <= 0.14) kind = 'max';
+        else if (distHalf <= 0.14) kind = 'min';
+
+        const ampFactor = 2 * Math.abs(Math.cos(Math.PI * nLam));
+        return { r1, r2, dr, nLam, nHalf, nearestInt, nearestHalfOdd, kind, ampFactor };
+      }
+
+      // 在水波槽右侧寻找满足 |r1 - r2| = targetDr 的精确坐标（必要时自动缩短 x 距波源距离）
+      function findPointForPathDiff(targetDr, preferX = 16.5) {
+        const { s1, s2 } = getSources();
+        const cy = TANK_H * 0.5;
+        const maxPossible = state.sep * 0.96;
+        const drGoal = Math.min(targetDr, maxPossible);
+        const yEdge = TANK_H - 1.0;
+
+        // 找到离 preferX 最近且边界路程差足以覆盖 drGoal 的 x
+        let x = preferX;
+        const drAtEdge = (xx) => Math.abs(Math.hypot(xx - s1.x, yEdge - s1.y) - Math.hypot(xx - s2.x, yEdge - s2.y));
+        if (drAtEdge(x) < drGoal) {
+          let loX = SRC_X + 1.2, hiX = preferX;
+          for (let i = 0; i < 30; i++) {
+            const mX = 0.5 * (loX + hiX);
+            if (drAtEdge(mX) >= drGoal) loX = mX; else hiX = mX;
+          }
+          x = Math.max(SRC_X + 1.4, loX - 0.6);
+        }
+
+        let lo = cy, hi = yEdge;
+        for (let i = 0; i < 40; i++) {
+          const mid = 0.5 * (lo + hi);
+          const dr = Math.abs(Math.hypot(x - s1.x, mid - s1.y) - Math.hypot(x - s2.x, mid - s2.y));
+          if (dr < drGoal) lo = mid; else hi = mid;
+        }
+        return { x, y: 0.5 * (lo + hi) };
+      }
+
+      // 惠更斯次波叠加：计算单缝衍射场中某点 (x, y) 的复振幅与实时位移
+      const N_HUYGENS = 25;
+      function calcDiffractionComplex(x, y, lam, slitW) {
+        const dx = x - WALL_X;
+        const cy = TANK_H * 0.5;
+        const k = (2 * Math.PI) / lam;
+        let re = 0, im = 0;
+        const step = slitW / N_HUYGENS;
+        const yStart = cy - slitW * 0.5 + step * 0.5;
+        for (let i = 0; i < N_HUYGENS; i++) {
+          const sy = yStart + i * step;
+          const dy = y - sy;
+          const r = Math.hypot(dx, dy);
+          const cosT = dx / (r + 1e-6);
+          const obliq = 0.5 * (1 + cosT);
+          const atten = obliq / Math.sqrt(r / lam + 0.35);
+          const phase = k * r;
+          re += atten * Math.cos(phase);
+          im += atten * Math.sin(phase);
+        }
+        // 按狭缝宽度归一化，使正前方轴上振幅在各缝宽下清晰可读
+        const norm = 1 / Math.sqrt(N_HUYGENS * Math.max(1, slitW / lam));
+        return { re: re * norm, im: im * norm };
+      }
+
+      // 量化计算几何阴影区波幅与主轴波幅之比（用于衍射显著度指标）
+      function computeShadowMetric(lam, slitW) {
+        const probeX = WALL_X + 7.5;
+        const cy = TANK_H * 0.5;
+        const c0 = calcDiffractionComplex(probeX, cy, lam, slitW);
+        const axisAmp = Math.hypot(c0.re, c0.im) || 1e-6;
+
+        // 在几何阴影区（狭缝边缘之外 1.2 cm ~ 5.0 cm）采样平均振幅
+        let sumShadow = 0;
+        let cnt = 0;
+        const startOff = slitW * 0.5 + 1.0;
+        const endOff = Math.min(cy - 0.6, slitW * 0.5 + 4.8);
+        if (endOff <= startOff) return 0.15;
+        for (let off = startOff; off <= endOff; off += 0.4) {
+          const cs = calcDiffractionComplex(probeX, cy + off, lam, slitW);
+          sumShadow += Math.hypot(cs.re, cs.im);
+          cnt++;
+        }
+        const shadowAmp = cnt > 0 ? sumShadow / cnt : 0;
+        return Math.min(1, shadowAmp / axisAmp);
+      }
+
+      // =====================================================
+      // 3. DOM 引用
+      // =====================================================
+      const waveCanvas = document.getElementById('waveCanvas');
+      const waveCtx = waveCanvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+
+      // 离屏像素场缓冲
+      const FIELD_W = 240;
+      const FIELD_H = 160;
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = FIELD_W;
+      offCanvas.height = FIELD_H;
+      const offCtx = offCanvas.getContext('2d');
+      const imgData = offCtx.createImageData(FIELD_W, FIELD_H);
+
+      // 衍射复振幅场缓存（仅在参数变化时重算，渲染 60fps 零卡顿！）
+      const diffFieldRe = new Float32Array(FIELD_W * FIELD_H);
+      const diffFieldIm = new Float32Array(FIELD_W * FIELD_H);
+      let diffCacheKey = '';
+
+      function ensureDiffCache() {
+        const key = `${state.lamDiff.toFixed(2)}_${state.slitW.toFixed(2)}`;
+        if (diffCacheKey === key) return;
+        diffCacheKey = key;
+        let maxMag = 0.001;
+        for (let iy = 0; iy < FIELD_H; iy++) {
+          const y = ((iy + 0.5) / FIELD_H) * TANK_H;
+          for (let ix = 0; ix < FIELD_W; ix++) {
+            const x = ((ix + 0.5) / FIELD_W) * TANK_W;
+            const idx = iy * FIELD_W + ix;
+            if (x <= WALL_X) {
+              diffFieldRe[idx] = 0;
+              diffFieldIm[idx] = 0;
+            } else {
+              const c = calcDiffractionComplex(x, y, state.lamDiff, state.slitW);
+              diffFieldRe[idx] = c.re;
+              diffFieldIm[idx] = c.im;
+              const mag = Math.hypot(c.re, c.im);
+              if (x > WALL_X + 1.5 && mag > maxMag) maxMag = mag;
+            }
+          }
+        }
+        // 统一归一化到可读动态范围
+        const inv = 1 / maxMag;
+        for (let i = 0; i < FIELD_W * FIELD_H; i++) {
+          diffFieldRe[i] *= inv;
+          diffFieldIm[i] *= inv;
+        }
+        state.lastShadowRatio = computeShadowMetric(state.lamDiff, state.slitW);
+      }
+
+      const navBtns = Array.from(document.querySelectorAll('nav button[data-mode]'));
+      const playBtn = document.getElementById('playBtn');
+      const stepBtn = document.getElementById('stepBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const bandsBtn = document.getElementById('bandsBtn');
+      const snapMaxBtn = document.getElementById('snapMaxBtn');
+      const snapMinBtn = document.getElementById('snapMinBtn');
+      const shadowLineBtn = document.getElementById('shadowLineBtn');
+      const slit1Btn = document.getElementById('slit1Btn');
+      const slit5Btn = document.getElementById('slit5Btn');
+      const fullBtn = document.getElementById('full');
+
+      const intTools = document.getElementById('intTools');
+      const diffTools = document.getElementById('diffTools');
+      const intLegend = document.getElementById('intLegend');
+      const diffLegend = document.getElementById('diffLegend');
+      const scopeCard = document.getElementById('scopeCard');
+      const intPanel = document.getElementById('intPanel');
+      const diffPanel = document.getElementById('diffPanel');
+      const footNote = document.getElementById('footNote');
+
+      const hudStatus = document.getElementById('hudStatus');
+      const hudParams = document.getElementById('hudParams');
+
+      const probeBadge = document.getElementById('probeBadge');
+      const probeHero = document.getElementById('probeHero');
+      const probeTypeText = document.getElementById('probeTypeText');
+      const probeReason = document.getElementById('probeReason');
+      const r1Val = document.getElementById('r1Val');
+      const r2Val = document.getElementById('r2Val');
+      const drVal = document.getElementById('drVal');
+      const drRatioVal = document.getElementById('drRatioVal');
+      const intFormula1 = document.getElementById('intFormula1');
+      const intFormula2 = document.getElementById('intFormula2');
+      const intFormula3 = document.getElementById('intFormula3');
+      const scopePill = document.getElementById('scopePill');
+
+      const lamIntSlider = document.getElementById('lamIntSlider');
+      const sepSlider = document.getElementById('sepSlider');
+      const lamIntVal = document.getElementById('lamIntVal');
+      const sepVal = document.getElementById('sepVal');
+
+      const diffBadge = document.getElementById('diffBadge');
+      const diffHero = document.getElementById('diffHero');
+      const diffStateText = document.getElementById('diffStateText');
+      const diffDescText = document.getElementById('diffDescText');
+      const slitReadVal = document.getElementById('slitReadVal');
+      const diffLamReadVal = document.getElementById('diffLamReadVal');
+      const slitRatioVal = document.getElementById('slitRatioVal');
+      const shadowRatioVal = document.getElementById('shadowRatioVal');
+      const diffPctLabel = document.getElementById('diffPctLabel');
+      const diffBarFill = document.getElementById('diffBarFill');
+
+      const slitSlider = document.getElementById('slitSlider');
+      const lamDiffSlider = document.getElementById('lamDiffSlider');
+      const slitVal = document.getElementById('slitVal');
+      const lamDiffVal = document.getElementById('lamDiffVal');
+
+      // =====================================================
+      // 4. UI 同步
+      // =====================================================
+      function syncUI() {
+        const isInt = state.mode === 'interference';
+        navBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+        intTools.hidden = !isInt;
+        diffTools.hidden = isInt;
+        intLegend.hidden = !isInt;
+        diffLegend.hidden = isInt;
+        scopeCard.hidden = !isInt;
+        intPanel.hidden = !isInt;
+        diffPanel.hidden = isInt;
+        footNote.textContent = isInt ? '点击水波槽任意处移动探针 P 并观察三线叠加特写' : '调节缝宽 a 对比 a ≈ λ（明显衍射）与 a ≈ 5λ（阴影清晰）';
+
+        playBtn.textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+        playBtn.setAttribute('aria-pressed', String(state.playing));
+        bandsBtn.setAttribute('aria-pressed', String(state.showBands));
+        shadowLineBtn.setAttribute('aria-pressed', String(state.showShadowLines));
+
+        if (isInt) {
+          lamIntSlider.value = state.lamInt.toFixed(1);
+          sepSlider.value = state.sep.toFixed(1);
+          lamIntVal.textContent = `${state.lamInt.toFixed(1)} cm`;
+          sepVal.textContent = `${state.sep.toFixed(1)} cm`;
+
+          const p = analyzeProbe(state.probeX, state.probeY);
+          r1Val.textContent = `${p.r1.toFixed(2)} cm`;
+          r2Val.textContent = `${p.r2.toFixed(2)} cm`;
+          drVal.textContent = `${p.dr.toFixed(2)} cm`;
+          drRatioVal.textContent = `${p.nLam.toFixed(2)} λ`;
+
+          hudParams.textContent = `λ = ${state.lamInt.toFixed(1)} cm · 双源间距 d = ${state.sep.toFixed(1)} cm`;
+
+          if (p.kind === 'max') {
+            probeHero.className = 'probe-hero is-max';
+            probeBadge.className = 'pill is-max';
+            probeBadge.textContent = '振动加强点';
+            probeTypeText.textContent = `振动加强点（Δr ≈ ${p.nLam.toFixed(2)} λ）`;
+            probeReason.textContent = `路程差接近波长整数倍（k = ${p.nearestInt}），两列波同相叠加，振幅近似翻倍！`;
+            hudStatus.className = 'hud-badge is-max';
+            hudStatus.textContent = `探针 P：振动加强点 · Δr = ${p.dr.toFixed(2)} cm = ${p.nLam.toFixed(2)}λ (k=${p.nearestInt})`;
+            scopePill.className = 'pill is-max';
+            scopePill.textContent = `同相叠加（加强）· 合振幅 = ${p.ampFactor.toFixed(2)} A`;
+            intFormula1.textContent = `Δr / λ = ${p.dr.toFixed(2)} / ${state.lamInt.toFixed(1)} = ${p.nLam.toFixed(2)}（≈ 整数 k = ${p.nearestInt}）`;
+          } else if (p.kind === 'min') {
+            const odd = Math.round(p.nHalf);
+            probeHero.className = 'probe-hero is-min';
+            probeBadge.className = 'pill is-min';
+            probeBadge.textContent = '振动减弱点';
+            probeTypeText.textContent = `振动减弱点（Δr ≈ ${p.nLam.toFixed(2)} λ）`;
+            probeReason.textContent = `路程差接近半波长的奇数倍（${odd} × λ/2），两列波反相抵消，合位移几乎为 0！`;
+            hudStatus.className = 'hud-badge is-min';
+            hudStatus.textContent = `探针 P：振动减弱点 · Δr = ${p.dr.toFixed(2)} cm = ${p.nLam.toFixed(2)}λ (${odd}×λ/2)`;
+            scopePill.className = 'pill is-min';
+            scopePill.textContent = `反相抵消（减弱）· 合振幅 = ${p.ampFactor.toFixed(2)} A`;
+            intFormula1.textContent = `Δr / λ = ${p.dr.toFixed(2)} / ${state.lamInt.toFixed(1)} = ${p.nLam.toFixed(2)}（≈ ${odd}/2）`;
+          } else {
+            probeHero.className = 'probe-hero';
+            probeBadge.className = 'pill';
+            probeBadge.textContent = '一般叠加点';
+            probeTypeText.textContent = `一般叠加点（Δr = ${p.nLam.toFixed(2)} λ）`;
+            probeReason.textContent = `介于加强带与减弱带之间，合振幅介于 0 与 2A 之间；试试点金色加强带或红紫减弱带。`;
+            hudStatus.className = 'hud-badge';
+            hudStatus.textContent = `探针 P：一般叠加点 · Δr = ${p.dr.toFixed(2)} cm = ${p.nLam.toFixed(2)}λ`;
+            scopePill.className = 'pill';
+            scopePill.textContent = `部分叠加 · 合振幅 = ${p.ampFactor.toFixed(2)} A`;
+            intFormula1.textContent = `Δr / λ = ${p.dr.toFixed(2)} / ${state.lamInt.toFixed(1)} = ${p.nLam.toFixed(2)}`;
+          }
+          intFormula2.textContent = `半波长倍数：Δr / (λ/2) = ${p.nHalf.toFixed(2)}`;
+          intFormula3.textContent = `合振幅 A_合 = 2A·|cos(π·Δr/λ)| = ${p.ampFactor.toFixed(2)} A`;
+        } else {
+          ensureDiffCache();
+          slitSlider.value = state.slitW.toFixed(1);
+          lamDiffSlider.value = state.lamDiff.toFixed(1);
+          slitVal.textContent = `${state.slitW.toFixed(1)} cm`;
+          lamDiffVal.textContent = `${state.lamDiff.toFixed(1)} cm`;
+
+          const ratio = state.slitW / state.lamDiff;
+          const pct = Math.round(state.lastShadowRatio * 100);
+          slitReadVal.textContent = `${state.slitW.toFixed(1)} cm`;
+          diffLamReadVal.textContent = `${state.lamDiff.toFixed(1)} cm`;
+          slitRatioVal.textContent = `${ratio.toFixed(2)}`;
+          shadowRatioVal.textContent = `${pct}%`;
+          diffBarFill.style.width = `${Math.min(100, Math.max(6, pct))}%`;
+
+          hudParams.textContent = `缝宽 a = ${state.slitW.toFixed(1)} cm · 波长 λ = ${state.lamDiff.toFixed(1)} cm · a/λ = ${ratio.toFixed(2)}`;
+
+          if (ratio <= 1.6) {
+            diffHero.className = 'probe-hero is-max';
+            diffBadge.className = 'pill is-ok';
+            diffBadge.textContent = '明显衍射';
+            diffStateText.textContent = `明显衍射（a / λ = ${ratio.toFixed(2)}）`;
+            diffDescText.textContent = `缝宽与波长相当或更窄，水波穿过狭缝后明显铺开成弧形波面，深入两侧几何阴影区！`;
+            diffPctLabel.textContent = `显著铺开（${pct}%）`;
+            hudStatus.className = 'hud-badge is-max';
+            hudStatus.textContent = `明显衍射：缝宽 a ≈ ${ratio.toFixed(1)}λ，波在缝后向四周明显铺开`;
+          } else if (ratio <= 3.4) {
+            diffHero.className = 'probe-hero';
+            diffBadge.className = 'pill';
+            diffBadge.textContent = '中等衍射';
+            diffStateText.textContent = `过渡衍射（a / λ = ${ratio.toFixed(2)}）`;
+            diffDescText.textContent = `缝宽比波长大几倍，缝后中部波面较平直，仅在边缘处略微向阴影区弯曲。`;
+            diffPctLabel.textContent = `边缘轻度弯曲（${pct}%）`;
+            hudStatus.className = 'hud-badge';
+            hudStatus.textContent = `过渡衍射：缝宽 a = ${ratio.toFixed(1)}λ，继续增大缝宽阴影会更清晰`;
+          } else {
+            diffHero.className = 'probe-hero is-min';
+            diffBadge.className = 'pill is-min';
+            diffBadge.textContent = '近似直线传播';
+            diffStateText.textContent = `衍射不明显（a / λ = ${ratio.toFixed(2)}）`;
+            diffDescText.textContent = `缝宽远大于波长（如 a ≈ 5λ），水波穿过缝后近似沿直线传播，挡板后方几何阴影区清晰！`;
+            diffPctLabel.textContent = `阴影清晰（${pct}%）`;
+            hudStatus.className = 'hud-badge';
+            hudStatus.textContent = `近似直线传播：缝宽 a = ${ratio.toFixed(1)}λ，几何阴影区清晰可见`;
+          }
+        }
+      }
+
+      // =====================================================
+      // 5. 画布尺寸辅助
+      // =====================================================
+      function resizeCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width * dpr));
+        const h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      // =====================================================
+      // 6. 水波槽主画布渲染（干涉 + 衍射）
+      // =====================================================
+      function renderWaveTank() {
+        const { w, h, dpr } = resizeCanvas(waveCanvas);
+        const ctx = waveCtx;
+        const data = imgData.data;
+        const wt = OMEGA * state.t;
+
+        if (state.mode === 'interference') {
+          const { s1, s2 } = getSources();
+          const k = (2 * Math.PI) / state.lamInt;
+          const showBands = state.showBands;
+
+          for (let iy = 0; iy < FIELD_H; iy++) {
+            const y = ((iy + 0.5) / FIELD_H) * TANK_H;
+            for (let ix = 0; ix < FIELD_W; ix++) {
+              const x = ((ix + 0.5) / FIELD_W) * TANK_W;
+              const r1 = Math.hypot(x - s1.x, y - s1.y);
+              const r2 = Math.hypot(x - s2.x, y - s2.y);
+
+              const a1 = 1 / Math.sqrt(r1 * 0.16 + 0.85);
+              const a2 = 1 / Math.sqrt(r2 * 0.16 + 0.85);
+              const u = (a1 * Math.cos(k * r1 - wt) + a2 * Math.cos(k * r2 - wt)) * 0.55;
+
+              // 波峰亮青白，波谷深海蓝
+              const norm = Math.max(-1, Math.min(1, u));
+              let R = 10 + (norm > 0 ? norm * 92 : 0);
+              let G = 28 + (norm > 0 ? norm * 172 : norm * 16);
+              let B = 64 + (norm > 0 ? norm * 185 : norm * 30);
+
+              // 加强带与减弱带清晰色彩底纹
+              if (showBands) {
+                const dr = Math.abs(r1 - r2);
+                const env = Math.abs(Math.cos(Math.PI * (dr / state.lamInt)));
+                if (env > 0.92) {
+                  // 加强带金色高亮
+                  const s = (env - 0.92) / 0.08;
+                  R += s * 78;
+                  G += s * 48;
+                  B -= s * 15;
+                } else if (env < 0.14) {
+                  // 减弱带暗绯红标色
+                  const s = (0.14 - env) / 0.14;
+                  R = R * (1 - s * 0.5) + s * 115;
+                  G = G * (1 - s * 0.7) + s * 16;
+                  B = B * (1 - s * 0.65) + s * 36;
+                }
+              }
+
+              const idx = (iy * FIELD_W + ix) * 4;
+              data[idx] = Math.max(0, Math.min(255, R));
+              data[idx + 1] = Math.max(0, Math.min(255, G));
+              data[idx + 2] = Math.max(0, Math.min(255, B));
+              data[idx + 3] = 255;
+            }
+          }
+        } else {
+          // 单缝衍射水波场
+          ensureDiffCache();
+          const k = (2 * Math.PI) / state.lamDiff;
+          const cy = TANK_H * 0.5;
+          const halfSlit = state.slitW * 0.5;
+          const cosWt = Math.cos(wt);
+          const sinWt = Math.sin(wt);
+
+          for (let iy = 0; iy < FIELD_H; iy++) {
+            const y = ((iy + 0.5) / FIELD_H) * TANK_H;
+            for (let ix = 0; ix < FIELD_W; ix++) {
+              const x = ((ix + 0.5) / FIELD_W) * TANK_W;
+              const idx = (iy * FIELD_W + ix) * 4;
+
+              // 刚性挡板区域
+              if (Math.abs(x - WALL_X) < 0.24 && Math.abs(y - cy) > halfSlit) {
+                data[idx] = 72; data[idx + 1] = 88; data[idx + 2] = 118; data[idx + 3] = 255;
+                continue;
+              }
+
+              let u = 0;
+              if (x < WALL_X) {
+                // 左侧入射平面水波
+                u = 0.72 * Math.cos(k * (x - WALL_X) - wt);
+              } else {
+                const fi = iy * FIELD_W + ix;
+                u = (diffFieldRe[fi] * cosWt + diffFieldIm[fi] * sinWt) * 1.15;
+              }
+
+              const norm = Math.max(-1, Math.min(1, u));
+              const R = 9 + (norm > 0 ? norm * 96 : 0);
+              const G = 26 + (norm > 0 ? norm * 178 : norm * 14);
+              const B = 60 + (norm > 0 ? norm * 190 : norm * 28);
+              data[idx] = Math.max(0, Math.min(255, R));
+              data[idx + 1] = Math.max(0, Math.min(255, G));
+              data[idx + 2] = Math.max(0, Math.min(255, B));
+              data[idx + 3] = 255;
+            }
+          }
+        }
+
+        offCtx.putImageData(imgData, 0, 0);
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offCanvas, 0, 0, w, h);
+
+        const cmToX = (x) => (x / TANK_W) * w;
+        const cmToY = (y) => (y / TANK_H) * h;
+
+        if (state.mode === 'interference') {
+          const { s1, s2 } = getSources();
+          const px = cmToX(state.probeX);
+          const py = cmToY(state.probeY);
+          const s1x = cmToX(s1.x), s1y = cmToY(s1.y);
+          const s2x = cmToX(s2.x), s2y = cmToY(s2.y);
+
+          // 路程连线 r1, r2
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.beginPath(); ctx.moveTo(s1x, s1y); ctx.lineTo(px, py); ctx.stroke();
+          ctx.strokeStyle = '#fb923c';
+          ctx.beginPath(); ctx.moveTo(s2x, s2y); ctx.lineTo(px, py); ctx.stroke();
+          ctx.restore();
+
+          // r1, r2 线上读数
+          const p = analyzeProbe(state.probeX, state.probeY);
+          ctx.font = '700 11px Consolas, "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText(`r₁=${p.r1.toFixed(1)}cm`, (s1x + px) * 0.5, (s1y + py) * 0.5 - 8);
+          ctx.fillStyle = '#fdba74';
+          ctx.fillText(`r₂=${p.r2.toFixed(1)}cm`, (s2x + px) * 0.5, (s2y + py) * 0.5 + 14);
+
+          // 两个波源标记
+          for (const [sx, sy, lbl, col] of [[s1x, s1y, 'S₁', '#38bdf8'], [s2x, s2y, 'S₂', '#fb923c']]) {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 12px "Microsoft YaHei", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(lbl, sx - 13, sy + 4);
+          }
+
+          // 探测点 P 准星
+          ctx.strokeStyle = '#4ade80';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(px, py, 10, 0, Math.PI * 2);
+          ctx.moveTo(px - 15, py); ctx.lineTo(px + 15, py);
+          ctx.moveTo(px, py - 15); ctx.lineTo(px, py + 15);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+
+          // P 点气泡标注
+          const bx = px > w * 0.72 ? px - 138 : px + 14;
+          const by = py < 75 ? py + 24 : py - 14;
+          ctx.fillStyle = 'rgba(7, 18, 38, 0.88)';
+          ctx.strokeStyle = p.kind === 'max' ? '#fbbf24' : (p.kind === 'min' ? '#f43f5e' : '#94a3b8');
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by - 15, 126, 22, 6);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = p.kind === 'max' ? '#fde68a' : (p.kind === 'min' ? '#fecdd3' : '#e2e8f0');
+          ctx.font = '700 11px Consolas, "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`P: Δr=${p.nLam.toFixed(2)}λ`, bx + 7, by);
+        } else {
+          // 衍射挡板高清叠加与几何阴影线
+          const wx = cmToX(WALL_X);
+          const cy = TANK_H * 0.5;
+          const slitTopY = cmToY(cy - state.slitW * 0.5);
+          const slitBotY = cmToY(cy + state.slitW * 0.5);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(wx - 4, 0, 8, slitTopY);
+          ctx.fillRect(wx - 4, slitBotY, 8, h - slitBotY);
+
+          // 标注狭缝宽度 a
+          ctx.strokeStyle = '#ffca57';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(wx - 14, slitTopY); ctx.lineTo(wx - 14, slitBotY);
+          ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '700 11px Consolas, "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`a=${state.slitW.toFixed(1)}cm`, wx - 18, (slitTopY + slitBotY) * 0.5 + 4);
+
+          if (state.showShadowLines) {
+            ctx.save();
+            ctx.setLineDash([6, 5]);
+            ctx.strokeStyle = 'rgba(255, 202, 87, 0.75)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(wx, slitTopY); ctx.lineTo(w, slitTopY);
+            ctx.moveTo(wx, slitBotY); ctx.lineTo(w, slitBotY);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = 'rgba(255, 224, 138, 0.85)';
+            ctx.font = '600 11px "Microsoft YaHei", sans-serif';
+            ctx.textAlign = 'right';
+            if (slitTopY > 56) ctx.fillText('↑ 几何阴影区（波绕入处即衍射）', w - 14, Math.max(58, slitTopY - 10));
+            if (h - slitBotY > 28) ctx.fillText('↓ 几何阴影区', w - 14, Math.min(h - 12, slitBotY + 18));
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // =====================================================
+      // 7. 叠加特写三线同步示波图渲染
+      // =====================================================
+      function renderScope() {
+        if (state.mode !== 'interference') return;
+        const { w, h, dpr } = resizeCanvas(scopeCanvas);
+        const ctx = scopeCtx;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#081226';
+        ctx.fillRect(0, 0, w, h);
+
+        const padL = 42, padR = 16, padT = 18, padB = 22;
+        const gw = w - padL - padR;
+        const gh = h - padT - padB;
+        const midY = padT + gh * 0.5;
+        const scaleY = gh * 0.22; // 1A 对应像素，2A 占 0.44*gh
+
+        // 参考水平线 ±2A, ±A, 0
+        ctx.strokeStyle = 'rgba(130, 168, 235, 0.16)';
+        ctx.lineWidth = 1;
+        for (const lv of [-2, -1, 0, 1, 2]) {
+          const gy = midY - lv * scaleY;
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + gw, gy); ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px Consolas, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(lv === 0 ? '0' : `${lv > 0 ? '+' : ''}${lv}A`, padL - 6, gy + 3.5);
+        }
+
+        const p = analyzeProbe(state.probeX, state.probeY);
+        const k = (2 * Math.PI) / state.lamInt;
+        const phi1 = k * p.r1;
+        const phi2 = k * p.r2;
+        const wtNow = OMEGA * state.t;
+
+        const plotCurve = (fn, color, width, dash = []) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.setLineDash(dash);
+          ctx.beginPath();
+          const N = 220;
+          for (let i = 0; i <= N; i++) {
+            const frac = i / N;
+            const tau = (frac - 1) * 2.6; // 显示最近 2.6 s 的历史波形，最右端是此刻
+            const phaseT = wtNow + OMEGA * tau;
+            const val = fn(phaseT);
+            const px = padL + frac * gw;
+            const py = midY - val * scaleY;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        plotCurve(ph => Math.cos(phi1 - ph), '#38bdf8', 1.8, [5, 3]);
+        plotCurve(ph => Math.cos(phi2 - ph), '#fb923c', 1.8, [3, 3]);
+        plotCurve(ph => Math.cos(phi1 - ph) + Math.cos(phi2 - ph), '#ffca57', 3.2);
+
+        // 最右端“此刻”三个实时点
+        const y1Now = Math.cos(phi1 - wtNow);
+        const y2Now = Math.cos(phi2 - wtNow);
+        const ySumNow = y1Now + y2Now;
+        for (const [val, col, rad] of [[y1Now, '#38bdf8', 4], [y2Now, '#fb923c', 4], [ySumNow, '#ffca57', 5.5]]) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(padL + gw, midY - val * scaleY, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('← 过去时间   此刻 →', padL + gw, h - 6);
+
+        ctx.restore();
+      }
+
+      // =====================================================
+      // 8. 交互事件
+      // =====================================================
+      function setProbeFromClient(clientX, clientY) {
+        if (state.mode !== 'interference') return;
+        const rect = waveCanvas.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * TANK_W;
+        const y = ((clientY - rect.top) / rect.height) * TANK_H;
+        state.probeX = Math.max(0.5, Math.min(TANK_W - 0.5, x));
+        state.probeY = Math.max(0.5, Math.min(TANK_H - 0.5, y));
+        syncUI();
+      }
+
+      let draggingProbe = false;
+      waveCanvas.addEventListener('pointerdown', (e) => {
+        draggingProbe = true;
+        setProbeFromClient(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (draggingProbe) setProbeFromClient(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => { draggingProbe = false; });
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          syncUI();
+        });
+      });
+
+      playBtn.addEventListener('click', () => {
+        state.playing = !state.playing;
+        syncUI();
+      });
+
+      stepBtn.addEventListener('click', () => {
+        state.playing = false;
+        state.t += 0.12;
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.lamInt = 2.5;
+        state.sep = 6.0;
+        const pt = findPointForPathDiff(state.lamInt, 16.5);
+        state.probeX = pt.x;
+        state.probeY = pt.y;
+        state.lamDiff = 2.0;
+        state.slitW = 2.0;
+        state.playing = true;
+        diffCacheKey = '';
+        syncUI();
+      });
+
+      bandsBtn.addEventListener('click', () => {
+        state.showBands = !state.showBands;
+        syncUI();
+      });
+
+      snapMaxBtn.addEventListener('click', () => {
+        const pt = findPointForPathDiff(state.lamInt, 16.5);
+        state.probeX = pt.x;
+        state.probeY = pt.y;
+        syncUI();
+      });
+
+      snapMinBtn.addEventListener('click', () => {
+        const pt = findPointForPathDiff(state.lamInt * 1.5, 16.5);
+        state.probeX = pt.x;
+        state.probeY = pt.y;
+        syncUI();
+      });
+
+      shadowLineBtn.addEventListener('click', () => {
+        state.showShadowLines = !state.showShadowLines;
+        syncUI();
+      });
+
+      slit1Btn.addEventListener('click', () => {
+        state.slitW = Number((state.lamDiff * 1.0).toFixed(1));
+        syncUI();
+      });
+
+      slit5Btn.addEventListener('click', () => {
+        state.slitW = Math.min(12.0, Number((state.lamDiff * 5.0).toFixed(1)));
+        syncUI();
+      });
+
+      lamIntSlider.addEventListener('input', () => {
+        state.lamInt = Number(lamIntSlider.value);
+        syncUI();
+      });
+
+      sepSlider.addEventListener('input', () => {
+        state.sep = Number(sepSlider.value);
+        syncUI();
+      });
+
+      slitSlider.addEventListener('input', () => {
+        state.slitW = Number(slitSlider.value);
+        syncUI();
+      });
+
+      lamDiffSlider.addEventListener('input', () => {
+        state.lamDiff = Number(lamDiffSlider.value);
+        syncUI();
+      });
+
+      document.querySelectorAll('[data-lam]').forEach(b => b.addEventListener('click', () => {
+        state.lamInt = Number(b.dataset.lam); syncUI();
+      }));
+      document.querySelectorAll('[data-sep]').forEach(b => b.addEventListener('click', () => {
+        state.sep = Number(b.dataset.sep); syncUI();
+      }));
+      document.querySelectorAll('[data-slit-ratio]').forEach(b => b.addEventListener('click', () => {
+        const r = Number(b.dataset.slitRatio);
+        state.slitW = Math.min(12.0, Math.max(1.0, Number((state.lamDiff * r).toFixed(1))));
+        syncUI();
+      }));
+
+      fullBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      // 初始化探针到精准 k=1 加强点
+      const initPt = findPointForPathDiff(state.lamInt, 16.5);
+      state.probeX = initPt.x;
+      state.probeY = initPt.y;
+
+      window.__WAVE_DEBUG__ = {
+        getState: () => ({
+          mode: state.mode,
+          lamInt: state.lamInt,
+          sep: state.sep,
+          probe: analyzeProbe(state.probeX, state.probeY),
+          lamDiff: state.lamDiff,
+          slitW: state.slitW,
+          slitRatio: Number((state.slitW / state.lamDiff).toFixed(3)),
+          shadowRatio: Number(state.lastShadowRatio.toFixed(4))
+        }),
+        clickAtCm: (cmX, cmY) => {
+          const rect = waveCanvas.getBoundingClientRect();
+          const cx = rect.left + (cmX / TANK_W) * rect.width;
+          const cy = rect.top + (cmY / TANK_H) * rect.height;
+          waveCanvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: cx, clientY: cy, bubbles: true }));
+          window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        },
+        findPointForPathDiff
+      };
+
+      // =====================================================
+      // 9. 动画循环
+      // =====================================================
+      let lastTs = performance.now();
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (state.playing) {
+          state.t += dt;
+        }
+        renderWaveTank();
+        renderScope();
+        requestAnimationFrame(tick);
+      }
+
+      syncUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -51,6 +51,7 @@
 - 当前 `models.json` 有 95 条目，其中 93 个 `ready` 静态模型、2 个 `planned`；数量随配置变化，以实际清单为准。修改模型或共享引擎后运行 `pnpm verify`，检查配置、物理行为及观测值有限性；该脚本并不等同于所有模型的完整浏览器验收。按影响范围补充浏览器和人工检查，不固定宣称断言数量。
 - `src/ui/AiDemo.js` 负责题目队列、调用 `/api/coze/run` 识图和 `/api/deepseek/chat/completions` 生成；`scenePrompt.js` 定义提示词，`generatedScene.js` 提供生成场景辅助能力，生成结果在 sandbox iframe 展示。`server/index.js` 代理并从环境变量注入密钥；严禁将密钥写入前端、日志或仓库。真实服务验证必须使用实际响应，标记时间、场景和结果，不得以模拟冒充。
 - 静态模型由 `Engine.js` 管理 Three.js 场景、透视相机和 OrbitControls；结合模型 bounds、`fitView.js` 和配置相机取景，尺寸变化更新投影。AI 场景通过 `generatedScene.js` 的取景和相机管理器协调自由视角与跟随；避免播放期间反复重置用户视角，检查资源释放、横竖屏及遮挡。
+- **全局视觉与教学铁律（定性/定量双画布分离）**：对于 AI 生成及新建物理演示，严禁在运动物体上直接叠加受力箭头（`ArrowHelper`）、速度/加速度矢量或浮动文字标注；默认情景画布仅做纯净「定性现象演示」。受力分析与机械运动定量描述须在教师确认定性无误后按需增量加入，放在通过画布内 UI 按钮一键切换的独立「定量分析画布」（独立质点受力图 FBD + 机械运动描述与实时数据/曲线）中，两画布共享仿真时钟与播放控制，互不遮挡。
 - 手机端 `public/mobile-upload.*` 配合 `server/mobileUpload.js` 的内存会话及分角色令牌上传图片；电脑端 `AiDemo.js` 生成二维码、轮询接收并管理多题队列。会话有过期、上传大小和队列限制；修改时核查重复上传、结束、过期、切题及清理。内存会话不保证服务重启后保留。
 - 测试命令以 `package.json` 为准：`pnpm verify`、`pnpm verify:browser`、`pnpm verify:api`、`pnpm audit:models`、`pnpm audit:browser`；`pnpm build` 验证构建。浏览器脚本当前硬编码本机 Edge、调试端口及 `127.0.0.1:5199`，需要对应服务和环境；这些是现存脚本限制，不授权新增对外端口。`scripts/e2e-charts.html`、`scripts/e2e-ui.html` 是页面测试入口，先核实其运行方式。当前工作区缺少 `.preview`，端口按既有约束处理；`index.html` 当前在工作区被删除，构建和浏览器验证可能受阻，须保护这一既有改动。
 - 物理场景开发使用 `physics-scene-development` 技能：先定义阶段验收，再自主实施、测试、修复和审查；将可独立的分析和测试交给可用的子 Agent，由主 Agent 汇总核验。若运行环境不允许委派，主 Agent 完成并说明限制。

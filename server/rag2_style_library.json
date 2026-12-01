@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "1.0",
+  "derivedFrom": [
+    "public/experiments/gz_06_huangguoshu_projectile.html",
+    "public/experiments/gz_09_fuyu_bridge.html",
+    "public/experiments/gz_10_chishui_energy.html",
+    "public/experiments/gz_14_silver_pendulum.html",
+    "public/experiments/gz_21_xiaoqikong_reflection.html"
+  ],
+  "themes": {
+    "guizhou-craft": {
+      "id": "guizhou-craft",
+      "name": "黔山物理 · 克制非遗范式",
+      "applicableDomains": ["kinematics_mechanics"],
+      "pedagogyPattern": "实景引入 → 物理抽象（质点/轻线/参考系/受力矢量）→ 定量验证",
+      "palette": {
+        "paperBg": "#F5F4EE",
+        "canvasBg": "#EEF1E8",
+        "cardSurface": "#FBFCF6",
+        "pineGreen": "#205749",
+        "indigoBatik": "#264B8C",
+        "deepIndigo": "#1A2B4C",
+        "batikGold": "#BC853E",
+        "danxiaOchre": "#A84F39",
+        "poolTeal": "#185D52",
+        "timberBrown": "#8B5A2B",
+        "waxWhite": "#F2ECE7"
+      },
+      "materials": {
+        "miaoSilver": {
+          "name": "苗银花丝金属",
+          "color": "#DCE0DF",
+          "highlightColor": "#F8F4EA",
+          "metalness": 0.92,
+          "roughness": 0.22,
+          "accentColor": "#BC853E",
+          "useFor": ["摆球", "金属小球", "滑轮轴", "链条与标尺刻度"]
+        },
+        "timberWood": {
+          "name": "黔山原木",
+          "color": "#8B5A2B",
+          "metalness": 0.05,
+          "roughness": 0.72,
+          "useFor": ["斜面底座", "长木板", "滑块木块", "支撑立柱"]
+        },
+        "batikIndigo": {
+          "name": "苗疆蜡染靛蓝",
+          "color": "#264B8C",
+          "metalness": 0.12,
+          "roughness": 0.55,
+          "useFor": ["主运动物体标识", "轨道边界", "运动轨迹线"]
+        },
+        "danxiaStone": {
+          "name": "丹霞青石",
+          "color": "#A84F39",
+          "metalness": 0.08,
+          "roughness": 0.82,
+          "useFor": ["拱桥桥墩", "崖壁边缘", "固定挡板"]
+        }
+      },
+      "vectorColors": {
+        "normalOrSupport": "#087E72",
+        "gravity": "#B75236",
+        "velocity": "#264B8C",
+        "accelerationOrNet": "#BC853E",
+        "friction": "#8B5A2B"
+      },
+      "restraintRules": [
+        "物理规律、临界条件与数值正确性高于一切视觉装饰。",
+        "克制运用蜡染靛蓝、丹霞赭、潭青与苗银金属材质，不得堆砌与题意无关的建筑地标。",
+        "保持浅色纸感或柔和山地亮色画布，确保受力矢量、轨迹与坐标网格高对比清晰可读。",
+        "UI 控件仅保留开始/暂停/重置与必要实时读数，严禁大段说明文字。"
+      ]
+    },
+    "academic-blue": {
+      "id": "academic-blue",
+      "name": "纯抽象学术蓝范式",
+      "applicableDomains": ["electromagnetism", "thermodynamics", "optics_modern", "abstract_general"],
+      "pedagogyPattern": "洁净实验台 → 场/矢量与状态可视化 → 精确方程与实时读数",
+      "palette": {
+        "canvasBg": "#0F1A2E",
+        "lightSurface": "#F1F5FC",
+        "primaryBlue": "#1E3A73",
+        "deepNavy": "#162647",
+        "gridLine": "#29467A",
+        "cyanAccent": "#38BDF8",
+        "amberAccent": "#F59E0B"
+      },
+      "materials": {
+        "conductor": {
+          "name": "金属导体",
+          "color": "#CBD5E1",
+          "metalness": 0.82,
+          "roughness": 0.25,
+          "useFor": ["导体棒", "导轨", "电极板", "气缸壁"]
+        },
+        "fieldVolume": {
+          "name": "半透明场域",
+          "color": "#38BDF8",
+          "opacity": 0.14,
+          "useFor": ["匀强磁场区", "匀强电场区", "气体容积"]
+        }
+      },
+      "vectorColors": {
+        "electricField": "#F59E0B",
+        "magneticField": "#38BDF8",
+        "velocity": "#22C55E",
+        "force": "#EF4444",
+        "current": "#A855F7"
+      },
+      "restraintRules": [
+        "严禁注入任何贵州风土、蜡染、银饰或地标元素。",
+        "保持高对比学术实验室配色，突出场线方向、电荷极性、粒子轨迹或气体状态变化。",
+        "UI 控件仅保留开始/暂停/重置与核心实时读数，严禁大段解释文字。"
+      ]
+    }
+  }
+}

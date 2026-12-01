@@ -236,8 +236,11 @@ export function validatePrepRecord(record) {
       sceneCode: demo.sceneCode, sceneMetadata: demo.sceneMetadata,
     });
     parseSceneResponse(input);
+    if (demo.localAsset != null && (!object(demo.localAsset) || !/^\/experiments\/[a-z0-9_-]+\.html$/i.test(String(demo.localAsset.htmlUrl ?? '')))) {
+      throw new Error('备课记录的本地模型信息无效。');
+    }
     const consistency = checkDimensionConsistency(demo.sceneCode, demo.dimension);
-    if (consistency.status === 'mismatch') throw new Error('备课文件的演示类型与场景代码不一致。');
+    if (consistency.status === 'mismatch' && !demo.localAsset) throw new Error('备课文件的演示类型与场景代码不一致。');
     return;
   }
   throw new Error('备课记录缺少已有模型配置或完整的 AI 场景。');

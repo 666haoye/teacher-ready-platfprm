@@ -2,6 +2,7 @@
 // 返回真实上游响应与耗时；错误对象携带同一份 result，便于页面保留原始响应。
 
 import { apiErrorMessage, requestJson } from './request.js';
+import { apiPath } from './apiPath.js';
 
 export const DEFAULT_VISION_TIMEOUT_MS = 120000;
 
@@ -39,7 +40,7 @@ export async function recognizePaper(imageDataUrl, {
 
   let request;
   try {
-    request = await requestJson('/api/qwen/chat/completions', {
+    request = await requestJson(apiPath('/api/qwen/chat/completions'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

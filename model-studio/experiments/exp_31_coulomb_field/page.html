@@ -1,0 +1,167 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">点电荷电场线与等势面</h1>
+      <span class="lab-book-badge">必修第三册 · 第 9 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 立体场图</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 截面与定量</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-top">俯视等势面</button>
+          <button type="button" class="stage-3d-chip" id="cam-midplane">中垂面侧视</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">z = 0 截面电场线与等势线（拖动探针实时测 E 与 φ）</h2>
+            <div class="probe-presets" role="group" aria-label="探针快捷测点">
+              <button type="button" class="mini-chip" id="probe-mid">中点 (0, 0)</button>
+              <button type="button" class="mini-chip" id="probe-perp">中垂线 (0, 1.0m)</button>
+              <button type="button" class="mini-chip" id="probe-outer">外侧 (2.0m, 0)</button>
+            </div>
+          </div>
+          <div class="field-svg-wrap" id="field-svg-host" aria-label="二维电场线与等势线交互图"></div>
+          <div class="field-legend-bar" aria-label="图例说明">
+            <span><i class="lg-dot is-pos"></i>正电荷 +q</span>
+            <span><i class="lg-dot is-neg"></i>负电荷 −q</span>
+            <span><i class="lg-line is-field"></i>电场线</span>
+            <span><i class="lg-line is-zero"></i>φ = 0 等势线</span>
+            <span><i class="lg-line is-pos-eq"></i>正电势线</span>
+            <span><i class="lg-line is-neg-eq"></i>负电势线</span>
+            <span><i class="lg-dot is-probe"></i>检验探针</span>
+          </div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">剖面定量曲线（合场强 E 与电势 φ）</h2>
+            <div class="segmented profile-switch" role="group" aria-label="剖面轴向选择">
+              <button type="button" id="prof-xaxis" aria-pressed="true">连线轴 y=0</button>
+              <button type="button" id="prof-midperp" aria-pressed="false">中垂线 x=0</button>
+              <button type="button" id="prof-probe" aria-pressed="false">探针水平线</button>
+            </div>
+          </div>
+          <div class="profile-plots-grid">
+            <div class="sci-svg-wrap" id="plot-e"></div>
+            <div class="sci-svg-wrap" id="plot-phi"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>检验探针实时读数</span>
+          <span class="status-chip tabular-nums" id="readout-pos">(0.00, 0.00) m</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">合场强大小 E</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-e">0.00 N/C</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">电势 φ（无穷远为 0）</span>
+            <span class="readout-value tabular-nums" id="val-phi">0.00 V</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">水平分量 Ex</span>
+            <span class="readout-value tabular-nums" id="val-ex">0.00 N/C</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">竖直分量 Ey</span>
+            <span class="readout-value is-warn tabular-nums" id="val-ey">0.00 N/C</span>
+          </div>
+        </div>
+        <p class="probe-tip" id="probe-tip" hidden>探针靠近点电荷奇点，已启用最小安全距离钳位（r ≥ 0.06 m）。</p>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">电荷分布模型与演示控制</h2>
+        <div class="segmented" role="group" aria-label="电荷模型预设">
+          <button type="button" id="preset-dipole" aria-pressed="true">等量异种</button>
+          <button type="button" id="preset-same" aria-pressed="false">等量同种</button>
+          <button type="button" id="preset-single" aria-pressed="false">单个电荷</button>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle-pill">
+            <input type="checkbox" id="chk-field-lines" checked />
+            <span>显示电场线</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="chk-equipotentials" checked />
+            <span>显示等势面/线</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停场流光</button>
+          <button type="button" class="btn" id="btn-reset">重置典型值</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">电荷参数与探针位置</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-q1">
+            <span>电荷 q₁ 电量</span>
+            <span class="control-val" id="label-q1">+2.0 μC</span>
+          </label>
+          <input type="range" id="slider-q1" min="-5" max="5" step="0.5" value="2" />
+        </div>
+        <div class="control-row" id="row-q2">
+          <label class="control-label-line" for="slider-q2">
+            <span>电荷 q₂ 电量</span>
+            <span class="control-val" id="label-q2">-2.0 μC</span>
+          </label>
+          <input type="range" id="slider-q2" min="-5" max="5" step="0.5" value="-2" />
+        </div>
+        <div class="control-row" id="row-dist">
+          <label class="control-label-line" for="slider-dist">
+            <span>两电荷间距 d</span>
+            <span class="control-val" id="label-dist">2.0 m</span>
+          </label>
+          <input type="range" id="slider-dist" min="1.0" max="3.6" step="0.2" value="2.0" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-px">
+            <span>探针横坐标 x</span>
+            <span class="control-val" id="label-px">0.00 m</span>
+          </label>
+          <input type="range" id="slider-px" min="-3.0" max="3.0" step="0.1" value="0" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-py">
+            <span>探针纵坐标 y</span>
+            <span class="control-val" id="label-py">0.00 m</span>
+          </label>
+          <input type="range" id="slider-py" min="-1.8" max="1.8" step="0.1" value="0" />
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          真空中静止点电荷模型，取无穷远处电势为零（φ<sub>∞</sub> = 0），忽略检验电荷对原静电场分布的反作用。点电荷极小邻域（r &lt; 0.06 m）内进行数值安全钳位，保证探针接近源电荷时不发生数值溢出。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

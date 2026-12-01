@@ -1,0 +1,144 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">测量电源的电动势和内阻</h1>
+      <span class="lab-book-badge">必修第三册 · 第 12 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 实验台</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 定量图像</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-rheostat">变阻器特写</button>
+          <button type="button" class="stage-3d-chip" id="cam-meters">双表盘特写</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">路端电压 U-I 散点与最小二乘拟合（纵截距 = E，|斜率| = r）</h2>
+            <span class="status-chip" id="badge-fit-2d">E测 = 1.500 V · r测 = 0.800 Ω</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-ui"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">电源输出功率 P 随外电阻 R 变化（R = r 时达最大值）</h2>
+            <span class="status-chip is-amber" id="badge-pmax-2d">Pmax = 0.703 W @ R = 0.80 Ω</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-pr"></div>
+        </div>
+
+        <div class="fit-verify-strip" id="fit-verify-strip">
+          <div><span class="fv-label">已采 (I, U) 组数</span><strong class="tabular-nums" id="fv-count">6 组</strong></div>
+          <div><span class="fv-label">拟合电动势 E测</span><strong class="tabular-nums" id="fv-e">1.500 V</strong></div>
+          <div><span class="fv-label">拟合内阻 r测</span><strong class="tabular-nums" id="fv-r">0.800 Ω</strong></div>
+          <div><span class="fv-label">线性拟合度 R²</span><strong class="tabular-nums" id="fv-r2">1.0000</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时测量读数</span>
+          <span class="status-chip tabular-nums" id="readout-status">通电测量中</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">回路电流 I</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-i">0.50 A</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">路端电压 U</span>
+            <span class="readout-value tabular-nums" id="val-u">1.10 V</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">输出功率 P</span>
+            <span class="readout-value tabular-nums" id="val-p">0.55 W</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">最大功率 Pmax</span>
+            <span class="readout-value is-warn tabular-nums" id="val-pmax">0.703 W</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">开关控制与数据采集</h2>
+        <div class="segmented" role="group" aria-label="电路开关">
+          <button type="button" id="sw-closed" aria-pressed="true">合上开关 · 测量</button>
+          <button type="button" id="sw-open" aria-pressed="false">断开开关 · 断路</button>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="btn btn-primary" id="btn-sample">+ 记录当前点</button>
+          <button type="button" class="btn" id="btn-play-pause">自动扫阻</button>
+          <button type="button" class="btn" id="btn-reset">重置实验</button>
+        </div>
+        <div class="preset-row" style="margin-top: 10px;" aria-label="典型实验工况预设">
+          <button type="button" class="preset-chip" id="preset-typical">典型值 R=2.20Ω</button>
+          <button type="button" class="preset-chip" id="preset-pmax">最大功率 R=r</button>
+          <button type="button" class="preset-chip" id="preset-open">断路 R→∞</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">电路参数与电表误差模式</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-r">
+            <span>滑动变阻器阻值 R</span>
+            <span class="control-val" id="label-r">2.20 Ω</span>
+          </label>
+          <input type="range" id="slider-r" min="0.20" max="10.00" step="0.05" value="2.20" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-e">
+            <span>电源电动势 E</span>
+            <span class="control-val" id="label-e">1.50 V</span>
+          </label>
+          <input type="range" id="slider-e" min="1.20" max="3.00" step="0.05" value="1.50" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-intr">
+            <span>电源内阻 r</span>
+            <span class="control-val" id="label-intr">0.80 Ω</span>
+          </label>
+          <input type="range" id="slider-intr" min="0.20" max="2.00" step="0.05" value="0.80" />
+        </div>
+        <div class="meter-mode-wrap">
+          <span class="control-label-line" style="margin-bottom: 4px;">
+            <span>电表模型选择</span>
+            <span class="control-val" id="label-meter-mode">理想电表</span>
+          </span>
+          <div class="segmented" role="group" aria-label="电表误差模式">
+            <button type="button" id="mode-ideal" aria-pressed="true">理想电表</button>
+            <button type="button" id="mode-shunt" aria-pressed="false">计入电压表分流</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          电池电动势 E 与内阻 r 在短时测量内保持恒定；默认采用理想电表，断路（R → ∞）时 I = 0、U = E，当 R = r 时电源输出功率达最大值 Pmax = E²/(4r)。切换“计入电压表分流”（教学等效 Rv = 20 Ω）可对比电流表外接法的系统误差（E测 &lt; E真，r测 &lt; r真）。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

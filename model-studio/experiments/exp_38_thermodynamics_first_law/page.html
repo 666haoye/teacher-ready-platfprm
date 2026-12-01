@@ -1,0 +1,164 @@
+<div class="lab-shell">
+  <header class="lab-header">
+    <div class="lab-title-group">
+      <a class="lab-back-link" href="./" aria-label="返回模型目录">← 返回目录</a>
+      <h1 class="lab-title">热力学第一定律与气体 P-V 循环</h1>
+      <span class="lab-book-badge">选择性必修第三册 · 第 3 章</span>
+    </div>
+    <div class="view-switch" role="group" aria-label="视图切换">
+      <button type="button" class="view-btn" id="btn-view-3d" aria-pressed="true">3D 实验台</button>
+      <button type="button" class="view-btn" id="btn-view-2d" aria-pressed="false">2D 定量图像</button>
+    </div>
+  </header>
+
+  <div class="webgl-fallback-banner" id="webgl-banner" hidden role="status">
+    <span>⚠</span>
+    <span id="webgl-banner-text">当前环境不支持 WebGL，已自动切换至 2D 定量分析视图。</span>
+  </div>
+
+  <main class="lab-workspace">
+    <section class="stage-viewport" aria-label="物理演示画布">
+      <div class="view-pane" data-view-pane="3d" id="pane-3d">
+        <div class="stage-3d-canvas" id="stage-3d-host"></div>
+        <div class="stage-3d-badge-bar" aria-live="polite">
+          <span class="status-chip" id="badge-wall-3d">导热气缸壁</span>
+          <span class="status-chip is-amber" id="badge-heat-3d">热源供热中</span>
+        </div>
+        <div class="stage-3d-overlay" aria-label="三维视角快捷按钮">
+          <button type="button" class="stage-3d-chip" id="cam-overview">总览视角</button>
+          <button type="button" class="stage-3d-chip" id="cam-cylinder">气缸与活塞</button>
+          <button type="button" class="stage-3d-chip" id="cam-gauges">表盘特写</button>
+        </div>
+        <div class="stage-3d-hint">拖拽旋转 · 滚轮缩放 · R 键复位</div>
+      </div>
+
+      <div class="view-pane" data-view-pane="2d" id="pane-2d" hidden>
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">气体 P-V 状态曲线（阴影面积 = 做功 |W|）</h2>
+            <span class="status-chip" id="badge-stage-2d">等压过程（导热壁 · 恒压）</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-pv"></div>
+        </div>
+
+        <div class="pane-2d-card">
+          <div class="pane-card-head">
+            <h2 class="pane-card-title">ΔU = Q + W 能量账本演化曲线</h2>
+            <span class="status-chip is-amber" id="badge-ledger-2d">单原子理想气体 · CV = 1.5nR</span>
+          </div>
+          <div class="sci-svg-wrap" id="plot-energy"></div>
+        </div>
+
+        <div class="energy-verify-strip" id="energy-verify-strip">
+          <div><span class="ev-label">P-V 积分算功 W测</span><strong class="tabular-nums" id="ev-w-int">0.0 J</strong></div>
+          <div><span class="ev-label">解析计算功 W</span><strong class="tabular-nums" id="ev-w-exact">0.0 J</strong></div>
+          <div><span class="ev-label">热功总和 Q + W</span><strong class="tabular-nums" id="ev-qw">+0.0 J</strong></div>
+          <div><span class="ev-label">内能增量 ΔU</span><strong class="tabular-nums" id="ev-du">+0.0 J</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel" aria-label="实验参数与实时读数">
+      <section class="panel-card">
+        <h2 class="panel-card-title">
+          <span>实时状态与能量账本</span>
+          <span class="status-chip tabular-nums" id="readout-progress">进度 0%</span>
+        </h2>
+        <div class="readout-grid">
+          <div class="readout-item">
+            <span class="readout-label">压强 P / 体积 V</span>
+            <span class="readout-value tabular-nums" id="val-pv">207.9 kPa · 12.0 L</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">热力学温度 T</span>
+            <span class="readout-value tabular-nums" id="val-t">300.0 K</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">吸放热 Q（吸+ / 放−）</span>
+            <span class="readout-value is-warn tabular-nums" id="val-q">+0.0 J</span>
+          </div>
+          <div class="readout-item">
+            <span class="readout-label">做功 W（压+ / 膨−）</span>
+            <span class="readout-value tabular-nums" id="val-w">0.0 J</span>
+          </div>
+          <div class="readout-item readout-span-2">
+            <span class="readout-label">内能变化 ΔU = Q + W</span>
+            <span class="readout-value is-highlight tabular-nums" id="val-du">+0.0 J</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">热力学过程与壁面切换</h2>
+        <div class="process-grid" role="group" aria-label="热力学过程选择">
+          <button type="button" class="proc-btn" data-mode="isobaric" aria-pressed="true">等压（导热）</button>
+          <button type="button" class="proc-btn" data-mode="isothermal" aria-pressed="false">等温（导热）</button>
+          <button type="button" class="proc-btn" data-mode="isochoric" aria-pressed="false">等容（锁死）</button>
+          <button type="button" class="proc-btn" data-mode="adiabatic" aria-pressed="false">绝热（绝热壁）</button>
+          <button type="button" class="proc-btn" data-mode="cycle_carnot" aria-pressed="false">卡诺闭合循环</button>
+          <button type="button" class="proc-btn" data-mode="cycle_rect" aria-pressed="false">矩形闭合循环</button>
+        </div>
+
+        <div class="control-row" style="margin-top: 10px;">
+          <label class="control-label-line" for="slider-progress">
+            <span>过程演化进度 s</span>
+            <span class="control-val" id="label-progress">0%</span>
+          </label>
+          <input type="range" id="slider-progress" min="0" max="1" step="0.005" value="0" />
+        </div>
+
+        <div class="btn-row" style="margin-top: 8px;">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">暂停</button>
+          <button type="button" class="btn" id="btn-reset">复位初态</button>
+          <button type="button" class="btn" id="btn-preset-textbook">教材典型例题</button>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2 class="panel-card-title">气体初始态与过程参数</h2>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-n">
+            <span>物质的量 n</span>
+            <span class="control-val" id="label-n">1.0 mol</span>
+          </label>
+          <input type="range" id="slider-n" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-t0">
+            <span>初态温度 T₀</span>
+            <span class="control-val" id="label-t0">300 K</span>
+          </label>
+          <input type="range" id="slider-t0" min="240" max="480" step="10" value="300" />
+        </div>
+        <div class="control-row">
+          <label class="control-label-line" for="slider-v0">
+            <span>初态体积 V₀</span>
+            <span class="control-val" id="label-v0">12.0 L</span>
+          </label>
+          <input type="range" id="slider-v0" min="6" max="20" step="1" value="12" />
+        </div>
+        <div class="control-row" id="row-vol-ratio">
+          <label class="control-label-line" for="slider-vol-ratio">
+            <span>体积变化倍数 V₁/V₀</span>
+            <span class="control-val" id="label-vol-ratio">2.00 ×</span>
+          </label>
+          <input type="range" id="slider-vol-ratio" min="0.5" max="2.5" step="0.05" value="2.0" />
+        </div>
+        <div class="control-row" id="row-temp-ratio" hidden>
+          <label class="control-label-line" for="slider-temp-ratio">
+            <span>温度变化倍数 T₁/T₀</span>
+            <span class="control-val" id="label-temp-ratio">1.50 ×</span>
+          </label>
+          <input type="range" id="slider-temp-ratio" min="0.5" max="2.2" step="0.05" value="1.5" />
+        </div>
+      </section>
+
+      <section class="boundary-card" aria-label="模型约定与科学边界">
+        <h3 class="boundary-card-title">模型约定与科学边界</h3>
+        <p style="margin: 0;">
+          采用理想单原子分子气体（CV = 1.5nR，γ = 5/3），过程为准静态平衡过程，忽略活塞摩擦与气缸壁热容。遵循热力学第一定律 ΔU = Q + W：吸热 Q &gt; 0，外界对气体压缩做功 W &gt; 0，气体膨胀对外做功 W &lt; 0。
+        </p>
+      </section>
+    </aside>
+  </main>
+</div>

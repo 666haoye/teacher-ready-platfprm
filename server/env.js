@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // 只用于启动提示；日志里只会出现键名，永远不会打印值。
-const REQUIRED_KEYS = ['QWEN_API_KEY', 'DEEPSEEK_API_KEY'];
+const REQUIRED_KEYS = ['QWEN_API_KEY'];
 // 优先级：进程已有的环境变量 > .env.local > .env
 // （Node 内置解析器不会覆盖已存在的变量，所以进程里 export 的值始终优先）
 const ENV_FILES = ['.env.local', '.env'];
@@ -34,7 +34,7 @@ export function loadProjectEnv(rootDir = process.cwd()) {
   if (missing.length) {
     console.warn(
       `[env] 未检测到 ${missing.join('、')}：请把 .env.example 复制为项目根目录的 .env.local 并填入密钥，` +
-        '否则 /api/qwen、/api/deepseek 会返回 401 missing token。',
+        '否则识图与 AI 编排接口会返回鉴权错误。',
     );
   }
   return process.env;

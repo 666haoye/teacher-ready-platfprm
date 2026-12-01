@@ -1,0 +1,77 @@
+/* exp-37 利用传感器制作自动控制装置 — 专属微调 */
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.preset-btn {
+  padding: 5px 6px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.preset-btn.is-active {
+  background: var(--accent-indigo-soft);
+  border-color: var(--accent-indigo);
+  color: var(--accent-indigo);
+}
+
+.scale-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  margin-top: -1px;
+}
+
+.status-chip.is-off {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.readout-value.is-off {
+  color: var(--text-muted);
+}
+
+.sensor-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.sensor-summary-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ss-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sensor-summary-strip strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent-indigo);
+}
+
+@media (max-width: 640px) {
+  .sensor-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .preset-btn {
+    font-size: 11.5px;
+    padding: 5px 4px;
+  }
+}
