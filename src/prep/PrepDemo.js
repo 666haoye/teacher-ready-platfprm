@@ -383,11 +383,8 @@ export class PrepDemo {
     this.q('#prep-demo-result').hidden = true;
     this.q('#prep-demo-reset').disabled = true;
     this.q('#prep-demo-status').textContent = '';
-    this.q('#prep-demo-meta').textContent = '';
-    const detailsEl = this.q('#prep-demo-details');
-    if (detailsEl) detailsEl.textContent = '';
-    const detailsWrap = this.q('#prep-demo-details-wrap');
-    if (detailsWrap) detailsWrap.open = false;
+    const statusLine = this.q('#prep-stage-statusline');
+    if (statusLine) statusLine.hidden = !this.q('#prep-generation-status')?.textContent;
     this.resetFeedbackPanel();
     const fbCard = this.q('#prep-feedback-card');
     if (fbCard) fbCard.hidden = true;
@@ -817,21 +814,23 @@ export class PrepDemo {
     camera.replaceChildren();
     camera.disabled = true;
     this.q('#prep-demo-reset').disabled = true;
-    this.q('#prep-demo-status').textContent = '正在加载场景…';
+    this.q('#prep-demo-status').textContent = '正在加载演示…';
+    const statusLine = this.q('#prep-stage-statusline');
+    if (statusLine) statusLine.hidden = false;
     try {
       const localUrl = this.shown.localAsset?.htmlUrl;
-      const result = localUrl
-        ? await this.preview.waitForUrl(localUrl)
-        : await this.preview.run(this.shown.scene.sceneCode);
+      await (localUrl
+        ? this.preview.waitForUrl(localUrl)
+        : this.preview.run(this.shown.scene.sceneCode));
       if (seq !== this.sequence) return;
-      this.q('#prep-demo-status').textContent = localUrl
-        ? `本地模型已直载（${(result.elapsedMs / 1000).toFixed(1)} 秒，未调用大模型）。`
-        : `场景已绘制首帧（${(result.elapsedMs / 1000).toFixed(1)} 秒）。`;
+      this.q('#prep-demo-status').textContent = '';
+      if (statusLine) statusLine.hidden = !this.q('#prep-generation-status')?.textContent;
       this.refreshScale();
     } catch (error) {
       if (seq === this.sequence) {
         this.preview.stop();
-        this.q('#prep-demo-status').textContent = `场景预览失败：${error.message}。可尝试重新加载。`;
+        this.q('#prep-demo-status').textContent = `演示加载失败：${error.message}，可点击「重新加载」。`;
+        if (statusLine) statusLine.hidden = false;
       }
     } finally {
       if (seq === this.sequence) {
