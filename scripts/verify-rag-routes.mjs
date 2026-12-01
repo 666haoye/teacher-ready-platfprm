@@ -243,7 +243,20 @@ const brokenJsHtml = valid3DHtml.replace('loop();', 'loop(((');
 const brokenCheck = validateSceneHtml(brokenJsHtml, '3D');
 assert.equal(brokenCheck.ok, false);
 assert.ok(brokenCheck.errors.some((e) => e.includes('语法错误')), '应检出内联 JS 语法错误');
-console.log('PASS 6/9 节点 4 纯代码静态体检：3D/2D 相机校验 + 内联 JS 语法编译校验通过');
+
+const techDarkHtml = valid3DHtml.replace('<head>', '<head><style>body{background:#0F1A2E;color:#fff;}</style>');
+const warmRejectCheck = validateSceneHtml(techDarkHtml, '3D', { themeId: 'guizhou-warm', allowGuizhouStyle: true });
+assert.equal(warmRejectCheck.ok, false, '非电磁学出现冷科技深蓝底色应被静态体检拦截并触发自愈');
+assert.ok(warmRejectCheck.errors.some((e) => e.includes('冷科技深色背景')), '应输出暖色自愈指引');
+
+const emAllowCheck = validateSceneHtml(techDarkHtml, '3D', { themeId: 'academic-blue', allowGuizhouStyle: false });
+assert.equal(emAllowCheck.ok, true, '电磁学学术蓝主题允许深蓝实验室背景');
+
+const warmValidHtml = valid3DHtml.replace('<head>', '<head><style>body{background:#F5F4EE;color:#163830;}.optical-screen{background:#163830;}</style>');
+const warmPassCheck = validateSceneHtml(warmValidHtml, '3D', { themeId: 'guizhou-warm', allowGuizhouStyle: true });
+assert.equal(warmPassCheck.ok, true, '浮玉桥宣纸暖阳底色及暗室光屏局部墨绿不应误杀');
+
+console.log('PASS 6/9 节点 4 纯代码静态体检：3D/2D 相机 + 内联 JS 语法 + 非电磁暖色防跑偏校验通过');
 
 // 7. 节点 1 视觉识图 enable_thinking 拒收 -> 自动回退 reasoning_effort: "none"
 const originalFetch = globalThis.fetch;

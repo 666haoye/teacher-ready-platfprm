@@ -5,6 +5,10 @@
 const ALLOWED_THREE_SRC = /^https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/(?:build\/three\.min\.js|examples\/js\/controls\/OrbitControls\.js)$/i;
 const FORBIDDEN_RUNTIME_RE = /\b(?:fetch|importScripts|WebSocket|EventSource|XMLHttpRequest)\s*\(|\bimport\s*\(|@import\b|url\s*\(\s*['"]?(?:https?:|\/\/)/i;
 const FORBIDDEN_PROJECT_RE = /\b(?:startPhysicsPrepModel|PhysicsLab|prep-model-runtime)\b|(?:^|[/"'])src\/models\//m;
+// 非电磁学（浮玉桥宣纸暖阳风）严禁出现的典型深蓝/深黑冷科技背景色（不拦截墨绿 #163830）
+const TECH_DARK_HEX_RE = /(?:#|0x)(?:0f1a2e|0b1220|0a1128|0f172a|0d1117|111827|162647|020617|08111f|0c1426)\b/gi;
+const TECH_DARK_BODY_BG_RE = /(?:html|body|:root)\s*\{[^}]*background(?:-color)?\s*:\s*(?:#000(?:000)?\b|#0[0-9a-f]{5}\b|#1[0-2][0-9a-f]{4}\b|rgb\(\s*(?:[0-9]|1[0-9]|2[0-5])\s*,\s*(?:[0-9]|1[0-9]|2[0-5])\s*,\s*(?:[0-9]|[1-4][0-9])\s*\))/i;
+const TECH_DARK_THREE_BG_RE = /(?:scene\.background\s*=\s*new\s+THREE\.Color|setClearColor)\s*\(\s*(?:0x0[0-9a-f]{5}|0x1[0-2][0-9a-f]{4}|['"]#0[0-9a-f]{5}['"]|['"]#000(?:000)?['"])\s*[,)]/i;
 
 function isVector3(value) {
   return Array.isArray(value) && value.length === 3 && value.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -90,9 +94,9 @@ export function parseRawScenePayload(rawContent) {
 }
 
 /**
- * 静态扫描 HTML 场景代码（结构、依赖、维度相机、离线导出兼容性、内联 JS 语法检查）。
+ * 静态扫描 HTML 场景代码（结构、依赖、维度相机、离线导出兼容性、内联 JS 语法检查、暖色主题防跑偏）。
  */
-export function validateSceneHtml(sceneCode, dimension = '3D') {
+export function validateSceneHtml(sceneCode, dimension = '3D', options = {}) {
   const errors = [];
   const warnings = [];
   const code = String(sceneCode ?? '');
@@ -184,6 +188,25 @@ export function validateSceneHtml(sceneCode, dimension = '3D') {
     errors.push('代码中出现非法字面量 NaN 或 Infinity');
   }
 
+  // 非电磁学科（浮玉桥宣纸暖阳风）防跑偏体检：拦截深蓝/深黑冷科技背景色
+  const enforceWarmTheme = options?.themeId === 'guizhou-craft'
+    || options?.themeId === 'guizhou-warm'
+    || (options?.allowGuizhouStyle === true && options?.themeId !== 'academic-blue');
+  if (enforceWarmTheme) {
+    const techHexHits = [...new Set((code.match(TECH_DARK_HEX_RE) || []).map((v) => v.toLowerCase()))];
+    const hasDarkBodyBg = TECH_DARK_BODY_BG_RE.test(code);
+    const hasDarkThreeBg = TECH_DARK_THREE_BG_RE.test(code);
+    if (techHexHits.length > 0 || hasDarkBodyBg || hasDarkThreeBg) {
+      const reasons = [];
+      if (techHexHits.length > 0) reasons.push(`冷科技深色色号 ${techHexHits.slice(0, 4).join(' / ')}`);
+      if (hasDarkBodyBg) reasons.push('页面 body/:root 深黑或深蓝背景');
+      if (hasDarkThreeBg) reasons.push('Three.js 深黑或深蓝画布背景');
+      errors.push(
+        `当前为非电磁学科（浮玉桥黔山宣纸暖阳风），检测到冷科技深色背景（${reasons.join('、')}）。请将页面底色改为 #F5F4EE、卡片改为 #FFFEFA、边框 #E2E5DB、主文字 #163830、主按钮 #205749，3D/2D 画布底色改为浅暖色（#EEF1E8 或 #A4C7BC → #E8DBB6 晨雾暖阳渐变）。`,
+      );
+    }
+  }
+
   return {
     ok: errors.length === 0,
     errors,
@@ -196,7 +219,7 @@ export function validateSceneHtml(sceneCode, dimension = '3D') {
   };
 }
 
-export function validateScenePayload(rawContent, dimension = '3D') {
+export function validateScenePayload(rawContent, dimension = '3D', options = {}) {
   const parsed = parseRawScenePayload(rawContent);
   if (!parsed.ok) {
     return {
@@ -207,7 +230,7 @@ export function validateScenePayload(rawContent, dimension = '3D') {
       sceneCode: null,
     };
   }
-  const check = validateSceneHtml(parsed.sceneCode, dimension);
+  const check = validateSceneHtml(parsed.sceneCode, dimension, options);
   return {
     ...check,
     sceneMetadata: parsed.sceneMetadata,

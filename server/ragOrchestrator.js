@@ -716,7 +716,10 @@ export async function runCodeStage(checkpoint, {
   });
 
   onEvent('stage', { stage: 'validating', label: '正在执行静态代码与物理契约体检…' });
-  const validated = validateScenePayload(coderRes.content, dimension);
+  const validated = validateScenePayload(coderRes.content, dimension, {
+    themeId: checkpoint.theme?.id,
+    allowGuizhouStyle: checkpoint.domainInfo?.allowGuizhouStyle,
+  });
   const fallbackUsed = Boolean(coderRes.fallbackUsed);
   const fallbackReason = fallbackNotice?.reason || coderRes.fallbackReason || null;
 
@@ -812,7 +815,10 @@ export async function runHealStage(healCheckpoint, {
   const fallbackUsed = Boolean(healCheckpoint.fallbackUsed || repairRes.fallbackUsed);
   const fallbackReason = fallbackNotice?.reason || healCheckpoint.fallbackReason || repairRes.fallbackReason || null;
 
-  const rechecked = validateScenePayload(repairRes.content, dimension);
+  const rechecked = validateScenePayload(repairRes.content, dimension, {
+    themeId: checkpoint.theme?.id,
+    allowGuizhouStyle: checkpoint.domainInfo?.allowGuizhouStyle,
+  });
   if (!rechecked.ok) {
     throw new Error(`场景代码体检与自愈均未通过：${rechecked.errors.join('；')}`);
   }
