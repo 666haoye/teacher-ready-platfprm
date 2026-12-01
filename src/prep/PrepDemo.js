@@ -40,12 +40,18 @@ export class PrepDemo {
     this.onGenerate = onGenerate;
     this.onPrepareModel = onPrepareModel;
     this.sequence = 0;
-    this.zoomMode = 'fit'; // 'fit' | 'actual'
+    this.isFullscreen = false;
     this.lastScale = 1;
     this.pendingFeedbackRating = null; // 'neutral' | 'unsatisfied' | null
     this.selectedFeedbackTags = new Set();
     this.modificationDrafts = new Map();
     this.completedModifications = new Set();
+    this.onKeyDown = (event) => {
+      if (event.key === 'Escape' && this.isFullscreen) {
+        this.setFullscreen(false);
+      }
+    };
+    document.addEventListener('keydown', this.onKeyDown);
 
     host.innerHTML = `
       <div class="prep-stage-layout">
@@ -59,6 +65,9 @@ export class PrepDemo {
               <button type="button" class="prep-primary" id="prep-generate">生成演示</button>
               <button type="button" class="prep-secondary" id="prep-retry-generation" hidden>重试生成</button>
               <button type="button" class="prep-secondary" id="prep-cancel-generation" hidden>取消生成</button>
+            </div>
+            <div class="prep-stage-toolbar-group">
+              <button type="button" class="prep-secondary" id="prep-fullscreen-enter" disabled>全屏观看</button>
             </div>
             <div class="prep-stage-toolbar-group">
               <label class="prep-toolbar-field">速度
@@ -78,10 +87,6 @@ export class PrepDemo {
               <label id="prep-preview-choice" class="prep-toolbar-field" hidden>历史版本
                 <select id="prep-preview-select"></select>
               </label>
-              <div class="prep-zoom-group" aria-label="画布缩放控制">
-                <span class="prep-zoom-badge" id="prep-zoom-ratio">1280×720 · —</span>
-                <button type="button" class="prep-secondary" id="prep-zoom-toggle" aria-pressed="false">100% 实际大小</button>
-              </div>
             </div>
           </div>
 
@@ -90,7 +95,8 @@ export class PrepDemo {
             <span id="prep-demo-status" role="status"></span>
           </div>
 
-          <div class="prep-canvas-viewport" id="prep-canvas-viewport" data-zoom-mode="fit">
+          <div class="prep-canvas-viewport" id="prep-canvas-viewport">
+            <button type="button" class="prep-fullscreen-exit" id="prep-fullscreen-exit" hidden>✕ 退出全屏</button>
             <div class="prep-canvas-empty" id="prep-canvas-empty">
               <div class="prep-canvas-empty-icon" aria-hidden="true">▶</div>
               <strong>物理交互演示舞台</strong>
@@ -105,7 +111,6 @@ export class PrepDemo {
                 <div class="prep-skeleton-progress" aria-hidden="true">
                   <div class="prep-skeleton-progress-bar" id="prep-skeleton-bar" style="width: 18%"></div>
                 </div>
-                <div class="prep-skeleton-badges" id="prep-skeleton-badges"></div>
               </div>
             </div>
 
@@ -196,8 +201,8 @@ export class PrepDemo {
     this.viewportEl = this.q('#prep-canvas-viewport');
     this.scalerEl = this.q('#prep-canvas-scaler');
     this.frameEl = this.q('#prep-demo-frame');
-    this.zoomRatioEl = this.q('#prep-zoom-ratio');
-    this.zoomToggleEl = this.q('#prep-zoom-toggle');
+    this.fullscreenEnterEl = this.q('#prep-fullscreen-enter');
+    this.fullscreenExitEl = this.q('#prep-fullscreen-exit');
 
     this.preview = new ScenePreview(this.frameEl, {
       onCameraModes: modes => {
@@ -284,8 +289,11 @@ export class PrepDemo {
       this.previewRequest = '';
       this.onChange(this.task);
     });
-    this.zoomToggleEl.addEventListener('click', () => {
-      this.setZoomMode(this.zoomMode === 'fit' ? 'actual' : 'fit');
+    this.fullscreenEnterEl?.addEventListener('click', () => {
+      this.setFullscreen(true);
+    });
+    this.fullscreenExitEl?.addEventListener('click', () => {
+      this.setFullscreen(false);
     });
 
     this.q('#prep-feedback-card').addEventListener('click', (event) => {
@@ -326,9 +334,14 @@ export class PrepDemo {
     this.updateCanvasScale();
   }
 
-  setZoomMode(mode) {
-    this.zoomMode = mode === 'actual' ? 'actual' : 'fit';
-    this.updateCanvasScale();
+  setFullscreen(active) {
+    const next = Boolean(active && this.shown && this.visible);
+    if (this.isFullscreen === next) return;
+    this.isFullscreen = next;
+    this.viewportEl?.classList.toggle('is-fullscreen', next);
+    if (this.fullscreenExitEl) this.fullscreenExitEl.hidden = !next;
+    document.body.style.overflow = next ? 'hidden' : '';
+    this.refreshScale();
   }
 
   refreshScale() {
@@ -337,15 +350,10 @@ export class PrepDemo {
 
   updateCanvasScale() {
     if (!this.viewportEl || !this.scalerEl || !this.frameEl) return;
-    this.viewportEl.dataset.zoomMode = this.zoomMode;
-    if (this.zoomMode === 'actual') {
-      this.lastScale = 1;
-      this.scalerEl.style.width = `${STAGE_WIDTH}px`;
-      this.scalerEl.style.height = `${STAGE_HEIGHT}px`;
-      this.frameEl.style.transform = 'scale(1)';
-      this.zoomRatioEl.textContent = `${STAGE_WIDTH}×${STAGE_HEIGHT} · 100%`;
-      this.zoomToggleEl.textContent = '适应预览框';
-      this.zoomToggleEl.setAttribute('aria-pressed', 'true');
+    if (this.isFullscreen) {
+      this.scalerEl.style.width = '';
+      this.scalerEl.style.height = '';
+      this.frameEl.style.transform = '';
       return;
     }
 
@@ -361,12 +369,11 @@ export class PrepDemo {
     this.scalerEl.style.width = `${Math.round(STAGE_WIDTH * scale)}px`;
     this.scalerEl.style.height = `${Math.round(STAGE_HEIGHT * scale)}px`;
     this.frameEl.style.transform = `scale(${scale})`;
-    this.zoomRatioEl.textContent = `${STAGE_WIDTH}×${STAGE_HEIGHT} · ${Math.round(scale * 100)}%`;
-    this.zoomToggleEl.textContent = '100% 实际大小';
-    this.zoomToggleEl.setAttribute('aria-pressed', 'false');
   }
 
   dispose() {
+    this.setFullscreen(false);
+    document.removeEventListener('keydown', this.onKeyDown);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.stopPreview();
@@ -374,6 +381,7 @@ export class PrepDemo {
   }
 
   stopPreview() {
+    this.setFullscreen(false);
     this.sequence++;
     this.preview.stop();
     this.shown = null;
@@ -543,6 +551,8 @@ export class PrepDemo {
     const resultBox = this.q('#prep-demo-result');
     const emptyBox = this.q('#prep-canvas-empty');
     if (busy) {
+      this.setFullscreen(false);
+      if (this.fullscreenEnterEl) this.fullscreenEnterEl.disabled = true;
       skeleton.hidden = false;
       resultBox.hidden = true;
       emptyBox.hidden = true;
@@ -550,6 +560,8 @@ export class PrepDemo {
     }
     skeleton.hidden = true;
     const hasResult = Boolean(this.shown);
+    if (this.fullscreenEnterEl) this.fullscreenEnterEl.disabled = !hasResult;
+    if (!hasResult) this.setFullscreen(false);
     resultBox.hidden = !hasResult;
     emptyBox.hidden = hasResult;
     if (hasResult) this.refreshScale();
@@ -582,12 +594,6 @@ export class PrepDemo {
 
     const bar = this.q('#prep-skeleton-bar');
     if (bar) bar.style.width = `${pct}%`;
-
-    const badges = [];
-    if (attempt.dimension) badges.push(`<span class="prep-skel-badge">${escape(attempt.dimension)} 演示</span>`);
-    if (p.domainLabel) badges.push(`<span class="prep-skel-badge">${escape(p.domainLabel)}</span>`);
-    if (isQuant) badges.push('<span class="prep-skel-badge is-gz">定性 + 定量</span>');
-    this.q('#prep-skeleton-badges').innerHTML = badges.join('');
   }
 
   generate() {
@@ -602,6 +608,7 @@ export class PrepDemo {
 
   sync(task, visible) {
     this.visible = visible;
+    if (!visible && this.isFullscreen) this.setFullscreen(false);
     if (this.task !== task) {
       this.stopPreview();
       this.previewRequest = '';

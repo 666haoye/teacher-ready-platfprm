@@ -663,29 +663,6 @@
   color: var(--ink-2);
   font-size: 12px;
 }
-.prep-zoom-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.prep-zoom-badge {
-  padding: 4px 9px;
-  border: 1px solid #cde2dc;
-  border-radius: 8px;
-  background: #f2faf7;
-  color: #16564c;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-#prep-zoom-toggle[aria-pressed="true"] {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-ink);
-  font-weight: 600;
-}
-
 .prep-stage-statusline {
   display: flex;
   flex-wrap: wrap;
@@ -696,9 +673,8 @@
   color: var(--muted);
 }
 .prep-stage-statusline span:empty { display: none; }
-#prep-demo-meta { color: #1a4d78; font-weight: 500; }
 
-/* 方案 A：1280×720 等比缩放画布视口 */
+/* 等比缩放画布视口 & 整页全屏模式 */
 .prep-canvas-viewport {
   position: relative;
   width: 100%;
@@ -706,16 +682,56 @@
   padding: 12px;
   border: 1px solid #d4e0ef;
   border-radius: 12px;
-  background: #0d1626;
+  background: #f5f4ee;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
-.prep-canvas-viewport[data-zoom-mode="actual"] {
-  align-items: flex-start;
-  justify-content: flex-start;
-  overflow: auto;
+.prep-canvas-viewport.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #f5f4ee;
+}
+.prep-canvas-viewport.is-fullscreen .prep-canvas-result,
+.prep-canvas-viewport.is-fullscreen .prep-canvas-scaler,
+.prep-canvas-viewport.is-fullscreen #prep-demo-frame {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none !important;
+}
+.prep-fullscreen-exit {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 10001;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(226, 229, 219, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 254, 250, 0.92);
+  color: #163830;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(22, 56, 48, 0.16);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+.prep-fullscreen-exit:hover {
+  background: #fffefa;
+  border-color: #205749;
+  color: #205749;
 }
 .prep-canvas-result {
   display: flex;
@@ -730,8 +746,8 @@
   flex: none;
   overflow: hidden;
   border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
-  background: #0b1220;
+  box-shadow: 0 8px 24px rgba(22, 56, 48, 0.14);
+  background: #f5f4ee;
 }
 #prep-demo-frame {
   position: absolute;
@@ -741,7 +757,7 @@
   height: 720px;
   border: 0;
   transform-origin: top left;
-  background: #0b1220;
+  background: #f5f4ee;
 }
 #prep-demo-frame[hidden] { display: none; }
 

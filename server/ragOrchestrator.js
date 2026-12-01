@@ -70,9 +70,7 @@ function buildPlannerMessages({ questionText, description, structured, dimension
     '【最高红线】',
     '1. 物理规律、受力分析、守恒定律、临界条件、阶段衔接必须 100% 符合人教版高中物理标准，绝不编造题目没有的条件。',
     '2. 明确每个阶段的微分/代数运动方程、切换临界条件、无冲量状态衔接规则（如离边条件看球心投影、弹簧端点随物体连续伸缩、不可跳变重置）。',
-    isMechanics
-      ? '3. 【力学/运动学定性情景铁律】默认 3D/2D 情景画布只做纯净「定性现象演示」，严禁规划挂在运动物体上的受力箭头（ArrowHelper）、速度/加速度矢量或浮动文字标签；受力与定量描述留待教师确认定性无误后在独立定量画布展现。'
-      : '3. 场景元素需围绕当前学科核心物理现象清晰表达，避免无关文字遮挡物理主体。',
+    '3. 【全学科第一步定性情景零批注铁律】默认 3D/2D 情景画布只做纯净「定性现象演示」，直接把物理场景、装置与动态过程刻画干净生动即可！严禁规划画布内任何文字批注、浮动标签（CanvasTexture 文字 Sprite、CSS 绝对定位标注、引线文字）、受力箭头（ArrowHelper）、速度/加速度矢量或画布内浮层读数；受力分析与定量数据留待教师确认定性无误后在独立定量画布展现。',
     domainInfo.allowGuizhouStyle
       ? theme.id === 'guizhou-craft'
         ? `4. 视觉主题为【${theme.name}（浮玉桥宣纸暖阳风）】：遵循「${theme.pedagogyPattern}」，页面底色 ${theme.palette.paperBg}、卡片 ${theme.palette.cardSurface}、松绿主色 ${theme.palette.pineGreen}、墨绿主字 ${theme.palette.textPrimary}、丹霞赭 ${theme.palette.danxiaOchre}、暖金 ${theme.palette.warmGold}，画布天光渐变 ${theme.palette.skyTop} → ${theme.palette.skyHorizon}；可克制选用原木 ${theme.palette.timberBrown}、苗银（metalness 0.92 / roughness 0.22）等材质，严禁使用深蓝/纯黑科技风背景，严禁堆砌无关地标或改变任何物理参数。`
@@ -155,25 +153,20 @@ function buildCoderMessages({
 - 当前学科为 ${domainInfo.label}，严禁加入任何贵州风土、苗银、蜡染、建筑地标等装饰元素！
 - 推荐色卡：学术深蓝背景 ${theme.palette.canvasBg}，主蓝 ${theme.palette.primaryBlue}，网格线 ${theme.palette.gridLine}，高亮青 ${theme.palette.cyanAccent}，电场/高亮琥珀 ${theme.palette.amberAccent}，矢量色（仅用于独立定量受力分析图：速度 #22C55E，受力 #EF4444，磁场 #38BDF8）。`;
 
-  const isMechanics = domainInfo.domain === 'kinematics_mechanics';
   const qualitativeOrQuantRule = enrichQuantitative
     ? `4. 【定量分析双画布增量扩展铁律（极重要）】：
    - 必须在**完整保留原定性 HTML 的 3D/2D 物理情景、物体模型与运动方程**的基础上做增量丰富，严禁破坏原有流畅动画！
-   - 【绝对禁止】仍严禁在原定性情景的运动物体上叠加受力箭头（ArrowHelper）、速度/加速度矢量或浮动标注！原定性情景画布必须保持纯净！
-   - 【必须新增切换 UI】在顶栏或底栏显著位置增加一键切换按钮：「定性情景」 / 「定量分析（受力与运动）」（默认显示「定性情景」，点击即可在两个独立画布间平滑切换，且切换时不得重置仿真时钟）。
+   - 【绝对禁止】仍严禁在原定性情景画布上叠加受力箭头（ArrowHelper）、速度/加速度矢量或任何浮动文字批注！原定性情景画布必须保持纯净！
+   - 【必须新增切换 UI】在顶栏或底栏显著位置增加一键切换按钮：「定性情景」 / 「定量分析」（默认显示「定性情景」，点击即可在两个独立画布间平滑切换，且切换时不得重置仿真时钟）。
    - 【独立定量分析画布】切入「定量分析」后，全区域展示独立、清晰、不遮挡实物的定量分析视图（Flex/Grid 分区），包含：
-     (a) 独立质点受力分析图画布（2D Canvas 或 SVG FBD）：将研究对象抽象为质点（圆点/小方块），随仿真时钟实时动态绘制各分力/合力矢量箭头（如 mg、F_N、f、T 等）及正交分解虚线与规范符号；
-     (b) 机械运动定量描述与实时数据区：实时同步当前时刻的位移、速率、加速度、支持力/拉力数值、当前物理阶段与核心公式推导，以及一条简洁的实时运动或受力变化曲线（2D Canvas 绘图）；
+     (a) 独立质点受力/物理量分析图画布（2D Canvas 或 SVG）：将研究对象抽象并随仿真时钟实时动态绘制矢量箭头或核心图示；
+     (b) 物理过程定量描述与实时数据区：实时同步关键物理量数值、当前阶段与核心公式，以及一条简洁的实时变化曲线（2D Canvas 绘图）；
    - 两个画布共享同一套物理状态与底部横排播放/暂停/重置/倍速控制条（所有按钮横向排列、white-space:nowrap，禁止竖排挤压）。`
-    : isMechanics
-      ? `4. 【力学/运动学定性情景纯净铁律与防遮挡分区（极重要）】：
-   - 本阶段仅构建纯净的「定性情景演示」画布！**绝对禁止**在运动物体上直接绘制受力箭头（严禁在 3D 物体上挂 THREE.ArrowHelper）、速度/加速度矢量箭头或浮动文字标注！物体与装置只需以干净、直观的物理形态呈现真实运动过程。
-   - 不在本阶段堆砌复杂的受力分析图或大段定量公式侧边栏（定量分析将在教师确认定性准确后再按需扩展到独立画布）；页面仅保留三区严格 Flex 分区：极简顶栏（标题 + 计时） + 满宽纯净 3D/2D 情景画布 + 底部横排控制条（播放/暂停、重置、0.5×/1×/2×、视角复位）。
+    : `4. 【全学科第一步定性情景「零批注纯净画布」铁律（极重要）】：
+   - 本阶段仅构建纯净的「定性情景演示」画布，**直接把物理场景、实验装置与物体运动/演化过程刻画干净生动即可**！
+   - 【绝对禁止任何画布内批注】：严禁在 3D/2D 画布上绘制或悬浮任何文字批注、物体名称标签（严禁 CanvasTexture 文字 Sprite、CSS position:absolute/fixed 悬浮文字标注、引线注释、图例浮层）、受力箭头（严禁 THREE.ArrowHelper）、速度/加速度矢量箭头或数值浮层！
+   - 不在本阶段堆砌复杂的受力分析图、实时数据读数侧边栏或大段公式面板（定量分析将在教师确认定性准确后再按需扩展到独立画布）；页面仅保留极简三区严格 Flex 分区：极简顶栏（仅标题） + 满宽纯净 3D/2D 情景画布 + 底部横排控制条（播放/暂停、重置、0.5×/1×/2×、视角复位）。
    - 严禁将任何卡片或按钮用 "position:absolute/fixed" 悬浮盖住画布主体；所有控制按钮必须横向排列（"display:flex; flex-wrap:wrap; align-items:center; gap:8px"）且文字 "white-space:nowrap"。
-   - 监听画布容器尺寸变化（window resize 与 ResizeObserver），按容器真实宽高更新 renderer 与 camera，保证所有主要物理对象完整居中在画布视野内。`
-      : `4. 【页面分区与防遮挡铁律（极重要）】：
-   - 整个 HTML 页面必须采用严格的 Flex/Grid 分区布局，将「3D/2D 渲染画布」「读数卡片」「底部横排控制条」物理隔离，严禁悬浮遮挡画布主体。
-   - 所有控制按钮必须横向排列（"display:flex; flex-wrap:wrap; align-items:center; gap:8px"）且文字 "white-space:nowrap"。
    - 监听画布容器尺寸变化（window resize 与 ResizeObserver），按容器真实宽高更新 renderer 与 camera，保证所有主要物理对象完整居中在画布视野内。`;
 
   const systemPrompt = `你是精通高中物理与 Three.js r128 的前端工程大师。根据题目与物理蓝图，生成可直接运行且支持离线导出的完整单文件 HTML 演示。
