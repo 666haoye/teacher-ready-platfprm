@@ -24,11 +24,11 @@ const VISION_TIMEOUT_MS = DEFAULT_VISION_TIMEOUT_MS;
 const PHONE_POLL_MS = 1000;
 const PHONE_RETRY_MS = 3000;
 
-const STEPS = [
-  { id: 1, title: '输入题目', note: '文字描述 / 上传图片 / 扫码' },
-  { id: 2, title: '核对题目', note: '仅图片题目需要 · 可编辑' },
-  { id: 3, title: '生成与验收', note: '1280×720 舞台 · 调整与导出' },
-];
+const STEP_HEADINGS = {
+  1: '输入题目',
+  2: '核对题目',
+  3: '演示舞台',
+};
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const esc = (value) => String(value ?? '')
@@ -207,47 +207,35 @@ export class PrepView {
         <main class="prep-main">
           <section class="prep-card prep-records" id="prep-records" aria-label="本地备课记录" hidden></section>
 
-          <nav class="prep-wizard-nav" id="prep-wizard-nav" aria-label="备课步骤">
-            <ol class="prep-steps">
-              ${STEPS.map((step) => `
-                <li class="prep-step" data-step="${step.id}">
-                  <button type="button" class="prep-step-btn" data-step-goto="${step.id}">
-                    <span class="prep-step-no">${String(step.id).padStart(2, '0')}</span>
-                    <span class="prep-step-copy">
-                      <strong>${step.title}</strong>
-                      <small data-step-note="${step.id}">${step.note}</small>
-                    </span>
-                  </button>
-                </li>`).join('')}
-            </ol>
-          </nav>
+          <div class="prep-backbar" id="prep-wizard-nav" hidden>
+            <button type="button" class="prep-secondary prep-back-btn" id="prep-step-prev">← 返回上一步</button>
+            <span class="prep-backbar-title" id="prep-step-heading"></span>
+          </div>
 
           <div id="prep-active-task" hidden>
             <!-- 第 ① 步：输入题目 -->
             <div class="prep-step-panel prep-step-narrow" data-step-panel="1">
               <section class="prep-card prep-intake" aria-label="输入题目">
                 <div class="prep-card-head">
-                  <div><span class="prep-kicker">STEP 01</span><h2>输入题目（文字或图片）</h2></div>
-                  <span class="prep-tag" id="prep-upload-tag">等待输入</span>
+                  <h2>输入题目</h2>
                 </div>
 
                 <label class="prep-field prep-description">
-                  <span>文字描述物理情境（无需图片，可直接生成）</span>
+                  <span>文字描述</span>
                   <textarea id="prep-description" rows="4" placeholder="例如：小车以 5 m/s 通过半径 20 m 的凹形桥最低点，求桥面对小车的支持力"></textarea>
                 </label>
                 <div class="prep-text-generate">
-                  <button type="button" class="prep-primary" id="prep-generate-text">按文字生成演示 →</button>
-                  <span class="prep-text-hint">无需图片，输入物理情境后直接进入第 ③ 步大画布生成。</span>
+                  <button type="button" class="prep-primary" id="prep-generate-text">生成演示 →</button>
                 </div>
 
-                <div class="prep-divider"><span>或上传试卷 / 习题图片</span></div>
+                <div class="prep-divider"><span>或上传题目图片</span></div>
 
                 <input id="prep-file" class="prep-file" type="file" accept="image/jpeg,image/png,image/webp" />
                 <div class="prep-dropzone" id="prep-dropzone" role="button" tabindex="0" aria-label="点击选择或拖入题目图片">
                   <div class="prep-drop-empty" id="prep-drop-empty">
                     <span class="prep-drop-icon">↑</span>
-                    <strong>点击选择题目图片</strong>
-                    <p>支持 JPEG / PNG / WebP，不超过 10 MB；也可以直接拖入或 Ctrl+V 粘贴图片。</p>
+                    <strong>点击、拖入或 Ctrl+V 粘贴图片</strong>
+                    <p>支持 JPEG / PNG / WebP（10 MB 以内）</p>
                   </div>
                   <div class="prep-preview" id="prep-preview" hidden>
                     <img id="prep-image" alt="当前题目图片预览" />
@@ -259,39 +247,32 @@ export class PrepView {
                   </div>
                 </div>
 
-                <div class="prep-upload-status" id="prep-upload-status" role="status" aria-live="polite">尚未选择图片。</div>
+                <div class="prep-upload-status" id="prep-upload-status" role="status" aria-live="polite" hidden></div>
                 <div class="prep-error" id="prep-upload-error" role="alert" hidden></div>
 
                 <div class="prep-upload-actions">
-                  <button type="button" class="prep-primary" id="prep-phone-toggle">手机扫码上传</button>
+                  <button type="button" class="prep-secondary" id="prep-phone-toggle">手机扫码上传</button>
+                  <button type="button" class="prep-primary" id="prep-step-next" hidden>继续核对题目 →</button>
                   <button type="button" class="prep-text-button" id="prep-clear" hidden>清除图片</button>
                 </div>
 
                 <div class="prep-phone" id="prep-phone" hidden>
                   <div class="prep-phone-head">
-                    <strong>微信扫码 / 手机拍照</strong>
+                    <strong>手机扫码拍照上传</strong>
                     <button type="button" class="prep-text-button" id="prep-phone-cancel">取消</button>
                   </div>
                   <div class="prep-phone-body">
                     <div class="prep-qr-wrap"><img id="prep-qr" alt="手机上传二维码" hidden /><span id="prep-qr-empty">正在生成二维码…</span></div>
                     <div class="prep-phone-copy">
-                      <p id="prep-phone-status" role="status">正在创建上传会话…</p>
+                      <p id="prep-phone-status" role="status">正在准备二维码…</p>
                       <p id="prep-phone-expiry" class="prep-phone-expiry"></p>
                       <label id="prep-address-label" class="prep-address-label" hidden>电脑网络地址
                         <select id="prep-address"></select>
                       </label>
-                      <p class="prep-phone-hint">网络提示：手机与电脑须处于同一 WiFi（本机部署地址时必须）；使用线上站点时手机也可用移动流量扫码上传。连续上传的题目可在左侧「备课任务」抽屉中切换。</p>
+                      <p class="prep-phone-hint">使用本机地址时，手机与电脑须连接同一 WiFi；连续上传的题目可在左上角「备课任务」中切换。</p>
                       <button type="button" class="prep-secondary" id="prep-phone-retry" hidden>重新生成二维码</button>
                     </div>
                   </div>
-                </div>
-
-                <p class="prep-inline-note">图片上传后将自动跳转第 ② 步识图并核对；文字题目自动跳过第 ② 步。</p>
-
-                <div class="prep-divider"><span>或导入已有 HTML 课件进行二次更改</span></div>
-                <div class="prep-text-generate">
-                  <button type="button" class="prep-primary" id="prep-step1-import-html">修改我的 HTML 课件 →</button>
-                  <span class="prep-text-hint">电脑选择或微信扫码上传您已有的 HTML，直接进入第 ③ 步舞台预览并让 AI 二次修改。</span>
                 </div>
               </section>
 
@@ -300,61 +281,44 @@ export class PrepView {
 
             <!-- 第 ② 步：核对题目（仅图片） -->
             <div class="prep-step-panel prep-step-narrow" data-step-panel="2" hidden>
-              <section class="prep-card prep-recognize" aria-label="AI 识图状态">
-                <div class="prep-card-head">
-                  <div><span class="prep-kicker">STEP 02</span><h2>AI 识图与核对</h2></div>
-                  <span class="prep-tag" id="prep-recognize-tag">未开始</span>
-                </div>
-
+              <section class="prep-card prep-recognize" id="prep-recognize-card" aria-label="题目识别状态">
                 <div class="prep-recognize-state" id="prep-recognize-state" data-state="idle">
                   <span class="prep-state-dot"></span>
-                  <div><strong id="prep-recognize-title">尚未识别</strong><p id="prep-recognize-copy">上传题目图片后自动识图，完成后请教师核对确认。</p></div>
+                  <div><strong id="prep-recognize-title">正在读取题目文字…</strong><p id="prep-recognize-copy"></p></div>
                 </div>
 
-                <dl class="prep-metrics" id="prep-metrics" hidden>
-                  <div><dt>HTTP</dt><dd id="prep-metric-http">—</dd></div>
-                  <div><dt>耗时</dt><dd id="prep-metric-time">—</dd></div>
-                  <div><dt>响应大小</dt><dd id="prep-metric-bytes">—</dd></div>
-                  <div><dt>run_id</dt><dd id="prep-metric-run">—</dd></div>
-                </dl>
-
                 <div class="prep-recognize-actions">
-                  <button type="button" class="prep-primary" id="prep-recognize" hidden disabled>开始识图</button>
-                  <button type="button" class="prep-text-button" id="prep-cancel-recognize" hidden>取消识图</button>
+                  <button type="button" class="prep-primary" id="prep-recognize" hidden disabled>重新读取</button>
+                  <button type="button" class="prep-text-button" id="prep-cancel-recognize" hidden>取消</button>
                 </div>
 
                 <div class="prep-error" id="prep-recognize-error" role="alert" hidden>
-                  <strong id="prep-error-title">识图失败</strong>
+                  <strong id="prep-error-title">读取失败</strong>
                   <p id="prep-error-copy"></p>
-                  <button type="button" class="prep-secondary" id="prep-recognize-retry">重试识图</button>
+                  <button type="button" class="prep-secondary" id="prep-recognize-retry">重试</button>
                 </div>
-
-                <details class="prep-raw" id="prep-raw-details" hidden>
-                  <summary>查看 Qwen 原始响应</summary>
-                  <pre id="prep-raw"></pre>
-                </details>
               </section>
 
-              <section class="prep-card prep-editor" id="prep-editor" aria-label="题目与物理信息确认" hidden>
+              <section class="prep-card prep-editor" id="prep-editor" aria-label="核对题目" hidden>
                 <div class="prep-card-head prep-editor-head">
-                  <div><span class="prep-kicker">TEACHER CHECK</span><h2>题目与物理信息确认</h2></div>
-                  <span class="prep-tag" id="prep-editor-badge">AI 已识别 · 待确认</span>
+                  <h2>核对题目</h2>
+                  <span class="prep-tag" id="prep-editor-badge">待确认</span>
                 </div>
 
-                <div class="prep-editor-tabs" role="tablist" aria-label="识图结果视图">
-                  <button type="button" class="prep-tab is-active" data-tab="edit" role="tab" aria-selected="true">题目文字</button>
-                  <button type="button" class="prep-tab" data-tab="original" role="tab" aria-selected="false">AI 原始结果</button>
+                <div class="prep-editor-tabs" role="tablist" aria-label="题目文字视图">
+                  <button type="button" class="prep-tab is-active" data-tab="edit" role="tab" aria-selected="true">编辑题文</button>
+                  <button type="button" class="prep-tab" data-tab="original" role="tab" aria-selected="false">识别原文</button>
                 </div>
 
                 <div class="prep-pane" id="prep-pane-edit" role="tabpanel">
                   <label class="prep-field">
-                    <span>题目文字 <small>可修改识别错误的文字；原始识图结果仍保留在“AI 原始结果”中</small></span>
+                    <span>题目文字</span>
                     <textarea id="prep-question-text" rows="5" spellcheck="false"></textarea>
                   </label>
 
                   <div class="prep-pane-actions">
-                    <button hidden type="button" class="prep-secondary" id="prep-reextract">按当前题文重新抽取</button>
-                    <button type="button" class="prep-text-button" id="prep-restore">恢复 AI 原始结果</button>
+                    <button hidden type="button" class="prep-secondary" id="prep-reextract">重新提取</button>
+                    <button type="button" class="prep-text-button" id="prep-restore">恢复原文</button>
                   </div>
 
                   <div hidden>
@@ -385,53 +349,41 @@ export class PrepView {
                 </div>
 
                 <div class="prep-pane" id="prep-pane-original" role="tabpanel" hidden>
-                  <h3 class="prep-original-title">Qwen 返回的题目原文</h3>
                   <pre class="prep-original" id="prep-original-question"></pre>
-                  <h3 class="prep-original-title">本次识图的结构化快照</h3>
-                  <pre class="prep-original" id="prep-original-structured"></pre>
-                  <p class="prep-inline-note">该快照用于核对教师修改。对本题重新识图后会更新。</p>
+                  <pre class="prep-original" id="prep-original-structured" hidden></pre>
                 </div>
 
                 <div class="prep-confirm-bar">
                   <div class="prep-confirm-copy">
-                    <strong id="prep-edit-state">AI 已识别 · 待教师确认</strong>
-                    <p id="prep-confirm-note">请核对并确认题目文字。</p>
+                    <strong id="prep-edit-state">请核对题目文字</strong>
+                    <p id="prep-confirm-note"></p>
                   </div>
-                  <button type="button" class="prep-primary prep-confirm" id="prep-confirm">确认题目信息并继续 →</button>
+                  <button type="button" class="prep-primary prep-confirm" id="prep-confirm">确认并生成演示 →</button>
                 </div>
                 <div class="prep-confirmed" id="prep-confirmed" hidden>
-                  <strong>教师已确认，可进入第 ③ 步生成演示</strong>
+                  <strong>题目已确认</strong>
                   <p id="prep-confirmed-copy"></p>
-                  <p class="prep-inline-note">若继续修改，确认状态会失效并要求重新确认。</p>
                 </div>
               </section>
             </div>
 
-            <!-- 第 ③ 步：生成与验收（左 ~75% 大画布 + 右 ~25% 验收栏） -->
+            <!-- 第 ③ 步：演示舞台（左画布 + 右功能栏） -->
             <div class="prep-step-panel prep-step-wide" data-step-panel="3" hidden>
               <section id="prep-demo" hidden></section>
 
-              <!-- 挂载到 PrepDemo 右侧验收栏 #prep-sidebar-save-slot 中 -->
-              <section class="prep-side-card prep-save" id="prep-save" aria-label="课件命名与缓存">
-                <div class="prep-side-card-head"><h3>课件命名与缓存</h3></div>
+              <!-- 挂载到 PrepDemo 右侧功能栏 #prep-sidebar-save-slot 中 -->
+              <section class="prep-side-card prep-save" id="prep-save" aria-label="课件名称">
+                <div class="prep-side-card-head"><h3>课件名称</h3></div>
                 <div class="prep-record-tools">
                   <label class="prep-field">
-                    <span>课件名称（也是导出文件名）</span>
-                    <input type="text" id="prep-record-title" maxlength="120" placeholder="输入课件名称" />
+                    <input type="text" id="prep-record-title" maxlength="120" placeholder="输入课件名称（导出 HTML 时作为文件名）" aria-label="课件名称" />
                   </label>
                 </div>
-                <p class="prep-inline-note" id="prep-task-save-state"></p>
-                <p class="prep-inline-note" id="prep-save-hint"></p>
+                <p class="prep-inline-note" id="prep-task-save-state" hidden></p>
+                <p class="prep-inline-note" id="prep-save-hint" hidden></p>
                 <p class="prep-record-status" id="prep-save-status" role="status"></p>
               </section>
             </div>
-
-            <!-- 底部统一翻页栏 -->
-            <footer class="prep-wizard-footer" id="prep-wizard-footer">
-              <button type="button" class="prep-secondary" id="prep-step-prev">← 上一步</button>
-              <span class="prep-wizard-hint" id="prep-wizard-hint"></span>
-              <button type="button" class="prep-primary" id="prep-step-next">下一步 →</button>
-            </footer>
           </div>
         </main>
       </div>`;
@@ -440,12 +392,10 @@ export class PrepView {
   cache() {
     const q = (selector) => this.container.querySelector(selector);
     this.el = {
-      steps: q('.prep-steps'),
       wizardNav: q('#prep-wizard-nav'),
-      wizardFooter: q('#prep-wizard-footer'),
       stepPrev: q('#prep-step-prev'),
       stepNext: q('#prep-step-next'),
-      wizardHint: q('#prep-wizard-hint'),
+      stepHeading: q('#prep-step-heading'),
       drawer: q('#prep-drawer'),
       drawerScrim: q('#prep-drawer-scrim'),
       drawerToggle: q('#prep-drawer-toggle'),
@@ -477,7 +427,6 @@ export class PrepView {
       imageName: q('#prep-image-name'),
       imageSize: q('#prep-image-size'),
       imageSource: q('#prep-image-source'),
-      uploadTag: q('#prep-upload-tag'),
       uploadStatus: q('#prep-upload-status'),
       generateText: q('#prep-generate-text'),
       uploadError: q('#prep-upload-error'),
@@ -492,23 +441,16 @@ export class PrepView {
       phoneCancel: q('#prep-phone-cancel'),
       address: q('#prep-address'),
       addressLabel: q('#prep-address-label'),
-      recognizeTag: q('#prep-recognize-tag'),
+      recognizeCard: q('#prep-recognize-card'),
       recognizeState: q('#prep-recognize-state'),
       recognizeTitle: q('#prep-recognize-title'),
       recognizeCopy: q('#prep-recognize-copy'),
       recognize: q('#prep-recognize'),
       cancelRecognize: q('#prep-cancel-recognize'),
-      metrics: q('#prep-metrics'),
-      metricHttp: q('#prep-metric-http'),
-      metricTime: q('#prep-metric-time'),
-      metricBytes: q('#prep-metric-bytes'),
-      metricRun: q('#prep-metric-run'),
       recognizeError: q('#prep-recognize-error'),
       errorTitle: q('#prep-error-title'),
       errorCopy: q('#prep-error-copy'),
       retry: q('#prep-recognize-retry'),
-      rawDetails: q('#prep-raw-details'),
-      raw: q('#prep-raw'),
       editor: q('#prep-editor'),
       editorBadge: q('#prep-editor-badge'),
       questionText: q('#prep-question-text'),
@@ -539,17 +481,10 @@ export class PrepView {
       if (event.key === 'Escape' && this.drawerOpen) this.setDrawerOpen(false);
     }, { signal: this.listeners.signal });
 
-    on(this.el.steps, 'click', (event) => {
-      const btn = event.target.closest('[data-step-goto]');
-      if (!btn || btn.disabled) return;
-      const target = Number(btn.dataset.stepGoto);
-      if (target >= 1 && target <= 3) this.goToStep(target);
-    });
     on(this.el.stepPrev, 'click', () => this.prevStep());
     on(this.el.stepNext, 'click', () => this.nextStep());
 
     on(this.container.querySelector('#prep-top-import-html'), 'click', () => this.htmlImport.show());
-    on(this.container.querySelector('#prep-step1-import-html'), 'click', () => this.htmlImport.show());
     on(this.el.taskNew, 'click', () => this.newTask());
     on(this.el.taskClearAll, 'click', () => void this.clearAllTasks());
     on(this.el.taskNewForm, 'submit', event => { event.preventDefault(); this.createTaskFromForm(); });
@@ -878,16 +813,8 @@ export class PrepView {
     const hasImage = Boolean(this.image);
     const text = (task?.description || '').trim();
     if (!hasImage) {
-      this.el.uploadTag.textContent = text ? '文字就绪' : '等待输入';
-      this.el.uploadStatus.textContent = text
-        ? '已输入文字描述，可直接点击「按文字生成演示」进入第 ③ 步。'
-        : '输入文字描述或选择题目图片，二者任一即可。';
-    }
-    if (!hasImage && this.recognition.status === 'idle') {
-      this.el.recognizeTag.textContent = text ? '文字模式' : '未开始';
-      this.setRecognizeState('idle',
-        text ? '文字模式 · 无需识图' : '尚未识别',
-        text ? '已输入文字描述，可直接生成演示；AI 识图仅用于图片题目。' : '输入文字描述可直接生成；上传图片后自动识图。');
+      this.el.uploadStatus.hidden = true;
+      this.el.uploadStatus.textContent = '';
     }
     const busy = ['queued', 'running'].includes(latestAttempt(task)?.status);
     this.el.generateText.hidden = hasImage;
@@ -916,7 +843,6 @@ export class PrepView {
     this.task = task;
     this.el.taskNewForm.hidden = true;
     this.el.activeTask.hidden = !task;
-    this.el.wizardNav.hidden = !task;
     try {
       if (task) sessionStorage.setItem('physics-lab-prep-active', task.taskId);
       else sessionStorage.removeItem('physics-lab-prep-active');
@@ -924,7 +850,6 @@ export class PrepView {
     this.el.title.value = task?.title ?? '';
     this.container.querySelector('#prep-description').value = task?.description ?? '';
     if (task && !task.dimension) task.dimension = '3D';
-    this.el.rawDetails.open = false;
     this.hideUploadError();
     this.selectTab('edit');
     this.renderImage();
@@ -1074,8 +999,8 @@ export class PrepView {
     this.el.clear.hidden = !image;
     if (!image) {
       this.el.image.removeAttribute('src');
-      this.el.uploadTag.textContent = '等待输入';
-      this.el.uploadStatus.textContent = '尚未选择图片。';
+      this.el.uploadStatus.hidden = true;
+      this.el.uploadStatus.textContent = '';
       return;
     }
     const { blob, name, source } = image;
@@ -1084,8 +1009,8 @@ export class PrepView {
     this.el.imageName.textContent = name;
     this.el.imageSize.textContent = bytes(blob.size);
     this.el.imageSource.textContent = { pc: '电脑上传', phone: '手机上传', paste: '粘贴上传' }[source] || '上传';
-    this.el.uploadTag.textContent = source === 'phone' ? '手机图片已接收' : '图片已选择';
-    this.el.uploadStatus.textContent = `已选择 ${name}（${bytes(blob.size)}），正在准备识图。`;
+    this.el.uploadStatus.hidden = true;
+    this.el.uploadStatus.textContent = '';
   }
 
   validateImage(file) {
@@ -1209,53 +1134,46 @@ export class PrepView {
     const loading = status === 'loading';
     const errorState = status === 'error';
     const metrics = errorResult ?? result;
-    this.el.editor.hidden = loading || !this.draft || !this.original;
-    this.el.metrics.hidden = !metrics || loading;
-    this.el.rawDetails.hidden = this.el.metrics.hidden;
+    const editorReady = !loading && Boolean(this.draft && this.original);
+    this.el.editor.hidden = !editorReady;
+    if (this.el.recognizeCard) {
+      this.el.recognizeCard.hidden = editorReady && status === 'success';
+    }
     this.el.recognizeError.hidden = !errorState;
     this.el.recognize.hidden = !['canceled', 'interrupted'].includes(status);
     this.el.recognize.disabled = !this.image || loading;
-    this.el.recognize.textContent = this.draft ? '重新识图' : '开始识图';
+    this.el.recognize.textContent = '重新读取';
     this.el.cancelRecognize.hidden = !loading;
-    this.el.recognizeTag.classList.toggle('is-ok', status === 'success');
-    this.el.recognizeTag.classList.toggle('is-error', errorState);
     const states = {
-      idle: ['未开始', '尚未识别', '上传题目图片后自动识图。'],
-      loading: ['识图中', '正在调用 Qwen 识图', '识图期间可从左侧抽屉切换准备其他题目。'],
-      success: result?.cached
-        ? ['原图缓存命中', '已秒速还原题目文字（跳过识图模型）', '检测到相同试卷图片，已直接复用历史识别文字，请核对确认。']
-        : ['识图成功', '已获取题目信息', '请核对题文，确认后自动进入第 ③ 步生成演示。'],
-      canceled: ['已取消', '识图已取消', '图片仍保留，可重新开始识图。'],
-      interrupted: ['待重新识图', '上次识图尚未完成', '可使用保存的图片重新识图。'],
-      error: ['识图失败', '识图失败', '请检查错误信息后重试。'],
+      idle: ['请上传题目图片', '上传后将自动提取题目文字。'],
+      loading: ['正在读取题目文字…', '读取完成后可直接核对修改，期间可随时切换其他备课任务。'],
+      success: ['已读取题目文字', '请核对下方题目内容。'],
+      canceled: ['已取消读取', '图片仍保留，可点击重新读取。'],
+      interrupted: ['读取未完成', '请点击重新读取题目文字。'],
+      error: ['题目读取失败', '请检查网络或图片清晰度后重试。'],
     };
-    const [label, title, copy] = states[status];
-    this.el.recognizeTag.textContent = label;
+    const [title, copy] = states[status] || states.idle;
     this.setRecognizeState(errorState || loading || status === 'success' ? status : 'idle', title, copy);
     if (errorState) {
-      this.el.errorTitle.textContent = error?.code === 'VISION_TIMEOUT' ? '识图超时' : '识图失败';
-      this.el.errorCopy.textContent = error?.message || '识图服务返回失败，请重试。';
+      this.el.errorTitle.textContent = error?.code === 'VISION_TIMEOUT' ? '读取超时' : '读取失败';
+      this.el.errorCopy.textContent = error?.message || '题目文字读取失败，请重试。';
     }
     if (metrics && !loading) {
-      this.el.metricHttp.textContent = metrics.httpStatus ?? '—';
-      this.el.metricTime.textContent = seconds(metrics.elapsedMs);
-      this.el.metricBytes.textContent = bytes(metrics.bytes);
-      this.el.metricRun.textContent = metrics.runId || '未返回';
-      this.showRaw(metrics);
+      console.debug('[prep-vision]', {
+        httpStatus: metrics.httpStatus,
+        elapsedMs: metrics.elapsedMs,
+        bytes: metrics.bytes,
+        runId: metrics.runId,
+        cached: Boolean(metrics.cached),
+      });
     }
-    if (!this.el.editor.hidden) this.renderEditor();
+    if (editorReady) this.renderEditor();
   }
 
   setRecognizeState(state, title, copy) {
     this.el.recognizeState.dataset.state = state;
     this.el.recognizeTitle.textContent = title;
     this.el.recognizeCopy.textContent = copy;
-  }
-
-  showRaw(result) {
-    const raw = result.raw ?? result.rawText ?? null;
-    this.el.rawDetails.hidden = false;
-    this.el.raw.textContent = typeof raw === 'string' ? raw : JSON.stringify(raw, null, 2);
   }
 
   // ---------- editor ----------
@@ -1389,26 +1307,26 @@ export class PrepView {
     const state = this.confirmed ? 'confirmed' : edited ? 'edited' : 'recognized';
     this.el.editor.dataset.state = state;
     if (this.confirmed) {
-      this.el.editorBadge.textContent = '教师已确认';
+      this.el.editorBadge.textContent = '已确认';
       this.el.editorBadge.className = 'prep-tag is-ok';
-      this.el.editState.textContent = '教师已确认';
-      this.el.confirmNote.textContent = '确认结果已锁定，可进入第 ③ 步生成与验收。';
-      this.el.confirm.textContent = '进入第 ③ 步生成演示 →';
-      this.el.confirmed.hidden = false;
-      this.el.confirmedCopy.textContent = `确认时间：${timeLabel(this.lastConfirmed.source.confirmedAt)}。`;
+      this.el.editState.textContent = '题目已确认';
+      this.el.confirmNote.textContent = '';
+      this.el.confirm.textContent = '进入演示舞台 →';
+      this.el.confirmed.hidden = true;
+      this.el.confirmedCopy.textContent = '';
     } else if (edited) {
-      this.el.editorBadge.textContent = '教师已修改 · 待确认';
+      this.el.editorBadge.textContent = '已修改';
       this.el.editorBadge.className = 'prep-tag is-warn';
-      this.el.editState.textContent = '教师已修改 · 需要重新确认';
-      this.el.confirmNote.textContent = '检测到修改，请确认后进入第 ③ 步。';
-      this.el.confirm.textContent = '确认修改并继续 →';
+      this.el.editState.textContent = '题目已修改，请确认';
+      this.el.confirmNote.textContent = '';
+      this.el.confirm.textContent = '确认并生成演示 →';
       this.el.confirmed.hidden = true;
     } else {
-      this.el.editorBadge.textContent = 'AI 已识别 · 待确认';
+      this.el.editorBadge.textContent = '待确认';
       this.el.editorBadge.className = 'prep-tag';
-      this.el.editState.textContent = 'AI 已识别 · 待教师确认';
-      this.el.confirmNote.textContent = '请核对并确认题目文字。';
-      this.el.confirm.textContent = '确认题目信息并继续 →';
+      this.el.editState.textContent = '核对无误后即可生成演示';
+      this.el.confirmNote.textContent = '';
+      this.el.confirm.textContent = '确认并生成演示 →';
       this.el.confirmed.hidden = true;
     }
     this.el.confirm.disabled = !this.draft.questionText.trim();
@@ -1546,68 +1464,20 @@ export class PrepView {
     const canExport = Boolean(task?.confirmationValid && selection);
     const exportBtn = this.container.querySelector('#prep-top-export');
     if (exportBtn) exportBtn.disabled = !canExport;
-    this.el.saveHint.textContent = canExport
-      ? '所有进度已自动缓存在左上角「备课任务」中，可直接点击顶栏「导出 HTML」。'
-      : '生成演示或选定模型后，即可点击顶栏「导出 HTML」保存到任意盘符。';
     const error = this.tasks.errors.get(task?.taskId);
-    this.el.taskSaveState.textContent = '';
-    if (task && !error) {
-      this.el.taskSaveState.textContent = this.tasks.isSaved(task)
-        ? '已自动缓存至「备课任务」（刷新不丢失）。'
-        : '正在缓存至「备课任务」…';
-    }
-    this.setSaveStatus(error ? `本地缓存失败：${error}` : task?.recordMessage || '', Boolean(error || task?.recordError));
+    this.setSaveStatus(error ? `保存失败：${error}` : '', Boolean(error));
 
     const hasImage = Boolean(this.image);
-    const hasText = Boolean((task?.description || '').trim());
-    const hasInput = hasImage || hasText;
-    const step2Note = this.container.querySelector('[data-step-note="2"]');
-    if (step2Note) {
-      step2Note.textContent = !hasImage && hasText ? '文字模式 · 自动跳过' : '仅图片题目需要 · 可编辑';
+    // 顶部极简返回栏：第 1 步隐藏，第 2/3 步仅显示「← 返回上一步」与当前页面名
+    if (this.el.wizardNav) {
+      this.el.wizardNav.hidden = !task || this.currentStep <= 1;
     }
-
-    const doneFlags = [
-      hasInput && this.currentStep > 1,
-      hasImage ? (this.confirmed && this.currentStep > 2) : hasText,
-      Boolean(selection),
-    ];
-
-    this.el.steps.querySelectorAll('[data-step]').forEach((node) => {
-      const id = Number(node.dataset.step);
-      const isCurrent = id === this.currentStep;
-      const isSkipped = id === 2 && !hasImage && hasText;
-      const isDone = !isCurrent && doneFlags[id - 1];
-      const clickable = this.canEnterStep(id) && !isCurrent;
-      node.classList.toggle('is-active', isCurrent);
-      node.classList.toggle('is-done', isDone);
-      node.classList.toggle('is-skipped', isSkipped);
-      const btn = node.querySelector('[data-step-goto]');
-      if (btn) {
-        btn.disabled = !clickable && !isCurrent;
-        btn.setAttribute('aria-current', isCurrent ? 'step' : 'false');
-      }
-    });
-
-    // 底部翻页栏状态
-    this.el.stepPrev.hidden = this.currentStep === 1;
-    this.el.stepNext.hidden = this.currentStep === 3;
-    if (this.currentStep === 1) {
-      this.el.stepNext.disabled = !hasInput;
-      this.el.stepNext.textContent = hasImage ? '下一步：核对题目 →' : '下一步：进入生成舞台 →';
-      this.el.wizardHint.textContent = hasInput
-        ? (hasImage ? '图片已就绪，可前往第 ② 步核对识图结果。' : '文字已就绪，点击「按文字生成演示」或「下一步」直达大画布。')
-        : '请先输入文字描述或上传题目图片。';
-    } else if (this.currentStep === 2) {
-      const readyNext = Boolean(this.confirmed || (this.recognition.status === 'success' && this.draft?.questionText?.trim()));
-      this.el.stepNext.disabled = !readyNext;
-      this.el.stepNext.textContent = '下一步：生成与验收 →';
-      this.el.wizardHint.textContent = this.recognition.status === 'loading'
-        ? '正在识别图片文字，请稍候…'
-        : readyNext ? '核对无误后进入第 ③ 步大画布生成演示。' : '请先完成图片识别。';
-    } else {
-      this.el.wizardHint.textContent = selection
-        ? '进度已自动缓存在「备课任务」中，可继续微调场景或点击顶栏「导出 HTML」。'
-        : '点击「生成初始演示」启动物理仿真引擎，也可返回修改题干。';
+    if (this.el.stepHeading) {
+      this.el.stepHeading.textContent = STEP_HEADINGS[this.currentStep] || '';
+    }
+    if (this.el.stepNext) {
+      this.el.stepNext.hidden = !(this.currentStep === 1 && hasImage);
+      this.el.stepNext.disabled = !hasImage;
     }
   }
 

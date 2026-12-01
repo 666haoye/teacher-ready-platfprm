@@ -180,12 +180,12 @@ export class PrepTasks {
     const enrichQuantitative = Boolean(options.enrichQuantitative || previous?.enrichQuantitative);
     const bypassCache = Boolean(options.bypassCache || qualityTier !== 'basic' || enrichQuantitative);
     const initialLabel = enrichQuantitative
-      ? '正在基于当前定性演示增量构建「定量分析」独立画布…'
+      ? '正在生成定量分析视图…'
       : qualityTier === 'premium'
-        ? '正在启用高参数模型 qwen4-max 深度思考，可能会耗费更多时间，请稍等…'
+        ? '正在深度重新构建物理演示…'
         : qualityTier === 'enhanced'
-          ? '正在启用高思考强度精修当前场景，请稍等…'
-          : '已进入备课生成队列…';
+          ? '正在按反馈优化演示…'
+          : '正在准备生成演示…';
     const attempt = {
       requestId: newPrepId(), taskId: task.taskId, status: 'queued',
       confirmed: structuredClone(previous?.confirmed ?? task.confirmed),
@@ -262,12 +262,12 @@ export class PrepTasks {
       qualityTier,
       enrichQuantitative,
       label: enrichQuantitative
-        ? '保留原定性 3D 情景，正在增量构建独立「定量分析」画布（质点受力图 + 运动曲线 + 切换按钮）…'
+        ? '正在生成定量分析视图…'
         : qualityTier === 'premium'
-          ? '正在使用高参数模型 qwen4-max 深度思考，可能会耗费更多时间，请稍等…'
+          ? '正在深度重新构建物理演示…'
           : qualityTier === 'enhanced'
-            ? '正在使用高思考强度模型精修场景，请稍候…'
-            : '正在检索本地精品物理模型库…',
+            ? '正在按反馈优化演示…'
+            : '正在生成物理演示…',
     };
     this.change(task, { defer: true });
 
@@ -414,7 +414,7 @@ export class PrepTasks {
 
         // 首帧沙盒健康校验 + 运行报错按需静默自愈（最多 1 次）
         if (!result.cached) {
-          updateProgress({ stage: 'verifying_frame', label: '正在沙盒中验证首帧渲染与脚本健康…' });
+          updateProgress({ stage: 'verifying_frame', label: '正在准备演示画面…' });
           try {
             await verifySceneInOffscreenFrame(sceneCode, controller.signal);
           } catch (runtimeErr) {
@@ -422,7 +422,7 @@ export class PrepTasks {
             if (runtimeErr?.code !== 'SCENE_WEBGL') {
               updateProgress({
                 stage: 'self_healing',
-                label: '检测到首帧脚本异常，正在自动定点自愈（最多 1 次）…',
+                label: '正在优化演示画面…',
               });
               const repaired = await repairSceneOnServer({
                 questionText,

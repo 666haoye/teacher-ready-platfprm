@@ -6,27 +6,27 @@ import { currentAiResult, GENERATION_LABELS, latestAttempt } from './PrepTasks.j
 const escape = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const CAMERA_LABELS = { overview: '总览', follow: '跟随', firstPerson: '第一人称' };
 const TIER_LABELS = {
-  basic: '基础档 · 极速生成',
-  enhanced: '精修档 · 高强度思考',
-  premium: '旗舰档 · qwen4-max 深度思考',
+  basic: '标准演示',
+  enhanced: '精细版本',
+  premium: '深度版本',
 };
 const STAGE_WIDTH = 1280;
 const STAGE_HEIGHT = 720;
 
-const STAGE_INDEX = {
-  queued: 0,
-  cache_check: 0,
-  local_route: 0,
-  domain_gate: 1,
-  planning: 1,
-  planning_degraded: 1,
-  planned: 1,
-  coding: 2,
-  coder_fallback: 2,
-  validating: 3,
-  self_healing: 3,
-  verifying_frame: 3,
-  done: 4,
+const STAGE_PROGRESS = {
+  queued: 12,
+  cache_check: 16,
+  local_route: 20,
+  domain_gate: 28,
+  planning: 42,
+  planning_degraded: 48,
+  planned: 55,
+  coding: 72,
+  coder_fallback: 76,
+  validating: 88,
+  self_healing: 92,
+  verifying_frame: 95,
+  done: 100,
 };
 
 export class PrepDemo {
@@ -56,7 +56,7 @@ export class PrepDemo {
                 <label><input type="radio" name="prep-dimension" value="2D"> 2D</label>
                 <label><input type="radio" name="prep-dimension" value="3D"> 3D</label>
               </span>
-              <button type="button" class="prep-primary" id="prep-generate">生成初始演示</button>
+              <button type="button" class="prep-primary" id="prep-generate">生成演示</button>
               <button type="button" class="prep-secondary" id="prep-retry-generation" hidden>重试生成</button>
               <button type="button" class="prep-secondary" id="prep-cancel-generation" hidden>取消生成</button>
             </div>
@@ -85,71 +85,57 @@ export class PrepDemo {
             </div>
           </div>
 
-          <div class="prep-stage-statusline">
+          <div class="prep-stage-statusline" id="prep-stage-statusline">
             <span id="prep-generation-status" role="status"></span>
             <span id="prep-demo-status" role="status"></span>
-            <span id="prep-demo-meta"></span>
           </div>
 
           <div class="prep-canvas-viewport" id="prep-canvas-viewport" data-zoom-mode="fit">
             <div class="prep-canvas-empty" id="prep-canvas-empty">
               <div class="prep-canvas-empty-icon" aria-hidden="true">▶</div>
-              <strong>1280×720 标准教学演示舞台</strong>
-              <p>选择 2D / 3D 并点击「生成初始演示」，系统将优先秒载本地精品模型库与缓存；长尾题自动走“物理大脑推导 → 代码合成 → 自动体检”流水线。</p>
+              <strong>物理交互演示舞台</strong>
+              <p>选择 2D 或 3D 后点击「生成演示」即可开始预览。</p>
             </div>
 
             <div id="prep-skeleton" class="prep-skeleton" hidden>
-              <div class="prep-skeleton-inner">
-                <div class="prep-skeleton-head">
-                  <span class="prep-skeleton-pulse" aria-hidden="true"></span>
-                  <div>
-                    <strong id="prep-skeleton-title">AI 物理演示引擎正在构建场景…</strong>
-                    <p id="prep-skeleton-sub">优先保证物理方程与临界条件准确，生成完毕后将自动无缝渲染。</p>
-                  </div>
+              <div class="prep-skeleton-inner prep-skeleton-minimal">
+                <div class="prep-skeleton-orbit" aria-hidden="true"></div>
+                <strong id="prep-skeleton-title">正在生成物理演示…</strong>
+                <p id="prep-skeleton-sub">请稍候，完成后将自动呈现交互演示画面。</p>
+                <div class="prep-skeleton-progress" aria-hidden="true">
+                  <div class="prep-skeleton-progress-bar" id="prep-skeleton-bar" style="width: 18%"></div>
                 </div>
                 <div class="prep-skeleton-badges" id="prep-skeleton-badges"></div>
-                <ol class="prep-skeleton-steps" id="prep-skeleton-steps">
-                  <li data-idx="0">1. 本地缓存与精品模型库极速路由</li>
-                  <li data-idx="1" id="prep-skel-step-1">2. 学科域闸门 + 物理内核蓝图规划</li>
-                  <li data-idx="2">3. deepseek-flash 场景代码流式合成</li>
-                  <li data-idx="3">4. 静态代码与首帧沙盒自动体检</li>
-                </ol>
-                <div class="prep-skeleton-canvas" aria-hidden="true">
-                  <div class="prep-skeleton-orbit"></div>
-                  <div class="prep-skeleton-bars"><span></span><span></span><span></span></div>
-                </div>
-                <p class="prep-skeleton-metric" id="prep-skeleton-metric"></p>
               </div>
             </div>
 
             <div id="prep-demo-result" class="prep-canvas-result" hidden>
               <div class="prep-canvas-scaler" id="prep-canvas-scaler">
-                <iframe id="prep-demo-frame" title="AI 生成的演示" sandbox="allow-scripts" hidden></iframe>
+                <iframe id="prep-demo-frame" title="物理交互演示" sandbox="allow-scripts" hidden></iframe>
               </div>
             </div>
           </div>
         </section>
 
-        <aside class="prep-stage-sidebar" aria-label="演示验收与调整">
+        <aside class="prep-stage-sidebar" aria-label="演示调整与导出">
           <div class="prep-side-card prep-feedback-card" id="prep-feedback-card" hidden>
             <div class="prep-side-card-head prep-feedback-head">
-              <h3>生成效果满意度</h3>
-              <span class="prep-tag" id="prep-tier-badge">基础档</span>
+              <h3>演示效果</h3>
+              <span class="prep-tag" id="prep-tier-badge">定性演示</span>
             </div>
-            <p class="prep-feedback-tip">首次默认生成纯净「定性情景」演示；确认定性准确后可按需增量加入独立「定量分析」画布，不满意也可阶梯升档重做。</p>
-            <div class="prep-feedback-ratings" role="group" aria-label="满意度评价">
-              <button type="button" class="prep-rate-btn" data-rate="satisfied">满意（定性准确）</button>
-              <button type="button" class="prep-rate-btn" data-rate="neutral">一般满意</button>
-              <button type="button" class="prep-rate-btn" data-rate="unsatisfied">很不满意</button>
+            <div class="prep-feedback-ratings" role="group" aria-label="效果评价">
+              <button type="button" class="prep-rate-btn" data-rate="satisfied">满意</button>
+              <button type="button" class="prep-rate-btn" data-rate="neutral">需要微调</button>
+              <button type="button" class="prep-rate-btn" data-rate="unsatisfied">重新生成</button>
             </div>
             <p class="prep-feedback-saved" id="prep-feedback-saved" hidden></p>
             <div class="prep-quant-prompt" id="prep-quant-prompt" hidden>
               <div class="prep-quant-copy">
-                <strong>定性情景已确认无误，是否需要加入「定量分析」？</strong>
-                <p>将在当前定性演示 HTML 基础上增量新增「定性情景 / 定量分析」一键切换按钮与独立定量画布（质点受力分析图 + 机械运动描述与曲线），绝不在原物体上叠箭头。</p>
+                <strong>是否加入「定量分析」视图？</strong>
+                <p>保留当前定性情景，新增一键切换的独立受力分析图与运动曲线视图。</p>
               </div>
               <div class="prep-demo-controls">
-                <button type="button" class="prep-primary" id="prep-quant-add">需要 · 加入定量分析</button>
+                <button type="button" class="prep-primary" id="prep-quant-add">加入定量分析</button>
                 <button type="button" class="prep-secondary" id="prep-quant-skip">暂不需要</button>
               </div>
             </div>
@@ -162,11 +148,11 @@ export class PrepDemo {
                 <button type="button" class="prep-chip-btn" data-fb-tag="缺少关键受力矢量或实时读数">缺矢量/读数</button>
               </div>
               <label class="prep-field">
-                <span>补充具体问题（可选，留空也可直接升档重生成）</span>
-                <textarea id="prep-feedback-note" rows="2" placeholder="例如：桥底支持力矢量方向画反了"></textarea>
+                <span>补充说明（可选）</span>
+                <textarea id="prep-feedback-note" rows="2" placeholder="例如：桥底支持力方向画反了"></textarea>
               </label>
               <div class="prep-demo-controls">
-                <button type="button" class="prep-primary" id="prep-feedback-upgrade">升级重生成</button>
+                <button type="button" class="prep-primary" id="prep-feedback-upgrade">重新生成</button>
                 <button type="button" class="prep-text-button" id="prep-feedback-cancel">取消</button>
               </div>
             </div>
@@ -174,10 +160,10 @@ export class PrepDemo {
 
           <div class="prep-side-card">
             <div class="prep-field">
-              <label for="prep-modification">修改当前演示（优化与调整）</label>
-              <textarea id="prep-modification" rows="3" placeholder="例如：把倾角改成 45° 并显示摩擦力矢量（命中本地成品时也将按此意见生成专属定制版）"></textarea>
+              <label for="prep-modification">修改演示</label>
+              <textarea id="prep-modification" rows="3" placeholder="例如：把倾角改成 45°，或调整小车初速度"></textarea>
               <div class="prep-demo-controls">
-                <button type="button" class="prep-primary" id="prep-modify">修改场景</button>
+                <button type="button" class="prep-primary" id="prep-modify">应用修改</button>
                 <button type="button" class="prep-secondary" id="prep-restore-version" hidden>恢复此版本</button>
               </div>
               <p id="prep-modify-status" role="status"></p>
@@ -186,32 +172,20 @@ export class PrepDemo {
 
           <div id="prep-sidebar-save-slot"></div>
 
-          <section class="prep-card prep-models-card" id="prep-models-details" aria-label="已有模型库搜索">
+          <section class="prep-card prep-models-card" id="prep-models-details" aria-label="已有模型库">
             <div class="prep-card-head">
-              <div><span class="prep-kicker">MODEL LIBRARY</span><h2>已有模型库搜索</h2></div>
-              <span class="prep-tag">直接搜索选用</span>
+              <h2>已有模型库</h2>
             </div>
             <div class="prep-demo-controls" id="prep-selected-model" hidden>
               <strong></strong>
-              <button type="button" class="prep-secondary">打开所选模型</button>
+              <button type="button" class="prep-secondary">打开模型</button>
             </div>
             <p id="prep-model-status" class="prep-record-status" role="status"></p>
             <label class="prep-field">
-              <span>直接搜索已有物理模型（无需先输入题目）</span>
-              <input id="prep-model-search" type="search" placeholder="输入模型名称、章节或知识点，如：拱桥、单摆、斜面">
+              <input id="prep-model-search" type="search" placeholder="搜索已有物理模型，如：拱桥、单摆、斜面" aria-label="搜索已有物理模型">
             </label>
             <div id="prep-models" class="prep-model-list"></div>
           </section>
-
-          <details class="prep-side-details" id="prep-generation-response" hidden>
-            <summary>本次协同流水线详情</summary>
-            <pre class="prep-original"></pre>
-          </details>
-
-          <details class="prep-side-details" id="prep-demo-details-wrap">
-            <summary>场景代码与生成详情</summary>
-            <pre id="prep-demo-details" class="prep-original"></pre>
-          </details>
         </aside>
       </div>`;
 
@@ -457,7 +431,7 @@ export class PrepDemo {
     const hasQuant = Boolean(result.hasQuantitative || result.enrichQuantitative || result.response?.pipeline?.hasQuantitative);
     const tier = result.response?.pipeline?.qualityTier || result.qualityTier || 'basic';
     const badge = this.q('#prep-tier-badge');
-    badge.textContent = hasQuant ? '定性 + 定量双画布' : (TIER_LABELS[tier] || TIER_LABELS.basic);
+    badge.textContent = hasQuant ? '定性 + 定量' : '定性演示';
     badge.className = `prep-tag ${(hasQuant || tier === 'premium') ? 'is-ok' : tier === 'enhanced' ? 'is-warn' : ''}`;
 
     const activeRate = this.pendingFeedbackRating || result.userRating || null;
@@ -500,12 +474,12 @@ export class PrepDemo {
     const upgradeBtn = this.q('#prep-feedback-upgrade');
     if (this.pendingFeedbackRating === 'neutral') {
       notice.className = 'prep-feedback-notice is-enhanced';
-      notice.textContent = '将升级为「高强度精修档（deepseek-flash 高思考强度）」，保留当前场景结构定向精修，思考时间会略微增加，请稍候。';
-      upgradeBtn.textContent = '高强度精修重生成';
+      notice.textContent = '将保留当前演示结构，根据你的意见做定向优化。';
+      upgradeBtn.textContent = '按反馈微调';
     } else {
       notice.className = 'prep-feedback-notice is-premium';
-      notice.textContent = '将升级为「旗舰深度档（qwen4-max 高强度思考 + deepseek-flash 高强度重写）」，推倒重新推导物理蓝图。正在使用高参数模型思考，可能会耗费更多时间，请稍等。';
-      upgradeBtn.textContent = '启用 qwen4-max 深度重做';
+      notice.textContent = '将按更高精度重新推导并构建整套演示，耗时略长。';
+      upgradeBtn.textContent = '深度重新生成';
     }
     upgradeBtn.disabled = busy;
   }
@@ -595,52 +569,28 @@ export class PrepDemo {
     const p = attempt.progress || {};
     const tier = p.qualityTier || attempt.qualityTier || 'basic';
     const isQuant = Boolean(p.enrichQuantitative || attempt.enrichQuantitative);
-    const stageIdx = STAGE_INDEX[p.stage] ?? 0;
-    this.q('#prep-skeleton-title').textContent = p.label || 'AI 物理演示引擎正在构建场景…';
-    this.q('#prep-skeleton-sub').textContent = isQuant
-      ? '保留原定性情景纯净无遮挡，正在增量构建独立「定量分析画布」（质点受力分析图 + 机械运动描述与实时曲线）及一键切换按钮…'
-      : tier === 'premium'
-        ? '正在使用高参数模型 qwen4-max（高强度思考）深度推导物理规律，可能会耗费更多时间，请稍等…'
-        : tier === 'enhanced'
-          ? '正在使用高思考强度模型定向精修当前演示，思考时间会略微增加，请稍候…'
-          : p.themeName
-            ? `当前主题：${p.themeName}（${p.domainLabel || '物理仿真'}）`
-            : '当前使用极速基础档，先构建纯净定性情景，生成完毕后将无缝渲染。';
+    const isModify = Boolean(attempt.modification && !isQuant);
+    const pct = STAGE_PROGRESS[p.stage] ?? 18;
 
-    const step1El = this.q('#prep-skel-step-1');
-    if (step1El) {
-      step1El.textContent = isQuant
-        ? '2. 锁定原定性 HTML 情景 + 扩展独立定量画布'
+    this.q('#prep-skeleton-title').textContent = isQuant
+      ? '正在生成定量分析视图…'
+      : isModify
+        ? '正在按意见调整演示…'
         : tier === 'premium'
-          ? '2. 学科域闸门 + qwen4-max 高强度物理蓝图规划'
-          : tier === 'enhanced'
-            ? '2. 保留场景骨架 + 锁定教师反馈精修目标'
-            : '2. 学科域闸门 + deepseek-flash 极速定性规划';
-    }
+          ? '正在深度重新构建物理演示…'
+          : '正在生成物理演示…';
+    this.q('#prep-skeleton-sub').textContent = isQuant
+      ? '正在补充受力分析图与运动数据曲线，完成后可一键切换。'
+      : '请稍候，完成后将自动呈现交互演示画面。';
+
+    const bar = this.q('#prep-skeleton-bar');
+    if (bar) bar.style.width = `${pct}%`;
 
     const badges = [];
-    if (isQuant) badges.push('<span class="prep-skel-badge is-gz">增量扩展 · 定性+定量双画布</span>');
-    badges.push(`<span class="prep-skel-badge ${tier === 'premium' ? 'is-gz' : tier === 'enhanced' ? 'is-warn' : ''}">${escape(TIER_LABELS[tier] || TIER_LABELS.basic)}</span>`);
+    if (attempt.dimension) badges.push(`<span class="prep-skel-badge">${escape(attempt.dimension)} 演示</span>`);
     if (p.domainLabel) badges.push(`<span class="prep-skel-badge">${escape(p.domainLabel)}</span>`);
-    if (p.themeId === 'guizhou-craft') badges.push('<span class="prep-skel-badge is-gz">黔山山水 · 暖阳风土</span>');
-    else if (p.themeId === 'guizhou-warm') badges.push('<span class="prep-skel-badge is-gz">黔山暖阳 · 宣纸实验台</span>');
-    else if (p.allowGuizhouStyle === true) badges.push('<span class="prep-skel-badge is-gz">黔山暖阳 · 宣纸风</span>');
-    else if (p.allowGuizhouStyle === false) badges.push('<span class="prep-skel-badge is-pure">电磁学 · 学术深蓝</span>');
-    if (p.plannerDegraded) badges.push('<span class="prep-skel-badge is-warn">已自动降级跳过规划 · 高强度直出</span>');
-    if (p.fallbackUsed) badges.push(`<span class="prep-skel-badge is-warn">跨厂商容灾兜底 · ${escape(p.fallbackModel || 'qwen3.8-flash')}</span>`);
+    if (isQuant) badges.push('<span class="prep-skel-badge is-gz">定性 + 定量</span>');
     this.q('#prep-skeleton-badges').innerHTML = badges.join('');
-
-    this.q('#prep-skeleton-steps').querySelectorAll('li').forEach((li) => {
-      const idx = Number(li.dataset.idx);
-      li.classList.toggle('is-done', idx < stageIdx);
-      li.classList.toggle('is-active', idx === stageIdx);
-    });
-
-    const metrics = [];
-    if (p.thinkingChars) metrics.push(`物理大脑思考 ${p.thinkingChars} 字`);
-    if (p.chars) metrics.push(`已流式合成 ${p.chars} 字符（约 ${p.lines || 1} 行）`);
-    if (p.planSummary?.phases?.length) metrics.push(`物理阶段：${p.planSummary.phases.join(' → ')}`);
-    this.q('#prep-skeleton-metric').textContent = metrics.join(' · ');
   }
 
   generate() {
@@ -690,27 +640,17 @@ export class PrepDemo {
     this.q('#prep-retry-generation').disabled = settling || deleting;
     this.q('#prep-cancel-generation').hidden = !busy;
     const older = attempt && (!confirmed || attempt.confirmationId !== task.confirmationId || attempt.dimension !== task.dimension);
-    const liveProgress = busy && attempt?.progress?.label ? attempt.progress.label : '';
     const status = attempt
-      ? [GENERATION_LABELS[attempt.status], attempt.dimension, liveProgress, older ? '使用先前确认或维度' : '', attempt.error?.message].filter(Boolean).join(' · ')
-      : confirmed ? '已就绪，点击「生成初始演示」。' : '';
+      ? [
+        busy ? '正在生成演示…' : (attempt.status === 'failed' ? '生成失败' : attempt.status === 'canceled' ? '已取消' : attempt.status === 'interrupted' ? '生成中断，请重试' : ''),
+        attempt.error?.message || '',
+        older && !busy ? '已切换维度或题目，点击重新生成' : '',
+      ].filter(Boolean).join(' · ')
+      : '';
     this.q('#prep-generation-status').textContent = status;
-    const details = this.q('#prep-generation-response');
-    details.hidden = !attempt?.response;
-    if (this.detailAttempt !== attempt || this.detailResponse !== attempt?.response) {
-      this.detailAttempt = attempt;
-      this.detailResponse = attempt?.response;
-      const response = attempt?.response;
-      details.open = false;
-      details.querySelector('pre').textContent = response
-        ? [
-          `请求编号 ${attempt.requestId}`,
-          response.jobId && `后台任务 ${response.jobId}`,
-          response.model && `协同链路 ${response.model}`,
-          response.httpStatus != null && `最近一次 HTTP ${response.httpStatus}`,
-          response.errorCode && `错误代码 ${response.errorCode}`,
-        ].filter(Boolean).join('\n') + `\n\n${response.rawText || response.content || ''}`
-        : '';
+    const statusLine = this.q('#prep-stage-statusline');
+    if (statusLine) {
+      statusLine.hidden = !status && !this.q('#prep-demo-status')?.textContent;
     }
     const current = task?.model ? null : currentAiResult(task);
     const previous = task?.attempts.filter(item => item.status === 'success' && item !== current) ?? [];
@@ -734,15 +674,15 @@ export class PrepDemo {
     const modifyButton = this.q('#prep-modify');
     modifyButton.disabled = !eligible || busy || settling || deleting;
     modifyButton.classList.toggle('is-loading', modifying);
-    modifyButton.textContent = modifying ? '正在定制场景' : '修改场景';
+    modifyButton.textContent = modifying ? '正在应用修改…' : '应用修改';
     this.q('#prep-modification').disabled = !eligible || busy || settling || deleting;
     this.q('#prep-restore-version').hidden = !selected || !eligible;
     this.q('#prep-restore-version').disabled = busy || settling || deleting;
     const modifyStatus = this.q('#prep-modify-status');
-    modifyStatus.textContent = modifying ? (attempt?.progress?.label || 'AI 正在根据你的意见定制场景，请稍候……')
-      : attempt?.modification && attempt.status === 'success' ? '场景修改完成。'
-      : attempt?.modification && attempt.status === 'failed' ? `修改失败：${attempt.error?.message || '请重试'}；当前版本已保留。`
-      : attempt?.modification && ['canceled', 'interrupted'].includes(attempt.status) ? `修改未完成：${attempt.error?.message || '已取消'}；当前版本已保留。` : '';
+    modifyStatus.textContent = modifying ? '正在根据意见调整演示，请稍候…'
+      : attempt?.modification && attempt.status === 'success' ? '修改已应用。'
+      : attempt?.modification && attempt.status === 'failed' ? `修改失败：${attempt.error?.message || '请重试'}；已保留原版本。`
+      : attempt?.modification && ['canceled', 'interrupted'].includes(attempt.status) ? '修改已取消；已保留原版本。' : '';
     modifyStatus.classList.toggle('is-error', Boolean(attempt?.modification && ['failed', 'canceled', 'interrupted'].includes(attempt.status)));
 
     this.renderSkeleton(attempt, visible && busy);
@@ -854,27 +794,21 @@ export class PrepDemo {
 
   showAi({ sceneCode, sceneMetadata, generation, dimension, localAsset }) {
     const pipe = generation?.pipeline;
-    if (localAsset) {
-      this.q('#prep-demo-meta').textContent = `本地命中 · ${localAsset.branch === 'guizhou' ? '山隅通象' : '教材实验库'} · ${localAsset.name}（零大模型请求）`;
-    } else if (pipe) {
-      const tags = [];
-      if (pipe.cached) tags.push('本地缓存秒回');
-      if (pipe.themeName) tags.push(pipe.themeName);
-      if (pipe.plannerDegraded) tags.push('已降级跳过规划');
-      if (pipe.fallbackUsed) tags.push(`跨厂商兜底(${pipe.coderModel})`);
-      if (pipe.selfHealed || pipe.runtimeRepaired) tags.push('已自动体检自愈');
-      const sec = Number.isFinite(generation.elapsedMs) ? `${(generation.elapsedMs / 1000).toFixed(1)} 秒` : '—';
-      this.q('#prep-demo-meta').textContent = `${tags.join(' · ') || 'AI 协同生成'} · 链路：${generation.model || '—'} · 耗时 ${sec}`;
-    } else if (generation) {
-      this.q('#prep-demo-meta').textContent = `模型：${generation.model || generation.requestedModel || '未记录'}；HTTP ${generation.httpStatus ?? '—'}；耗时 ${Number.isFinite(generation.elapsedMs) ? (generation.elapsedMs / 1000).toFixed(1) + ' 秒' : '—'}`;
-    } else {
-      this.q('#prep-demo-meta').textContent = '未记录生成模型信息。';
-    }
     const consistency = localAsset
-      ? { message: '本地成品模型，内置 2D/3D 双视图切换，按页面内控件选择视角。' }
+      ? { ok: true, message: 'local_asset' }
       : checkDimensionConsistency(sceneCode, dimension);
-    const raw = generation?.rawText ?? generation?.content;
-    this.q('#prep-demo-details').textContent = `维度检查：${consistency.message}\nmetadata：\n${JSON.stringify(sceneMetadata, null, 2)}${sceneCode ? `\nsceneCode（${sceneCode.length} 字符）：\n${sceneCode}` : '\nsceneCode：静态本地成品文件（按 URL 直载）'}${raw ? `\n\n流水线详情：\n${raw}` : ''}`;
+    console.debug('[prep-pipeline]', {
+      localAsset: localAsset?.id || null,
+      domain: pipe?.domain || null,
+      themeId: pipe?.themeId || null,
+      model: generation?.model || null,
+      elapsedMs: generation?.elapsedMs ?? null,
+      cached: Boolean(pipe?.cached),
+      fallbackUsed: Boolean(pipe?.fallbackUsed),
+      selfHealed: Boolean(pipe?.selfHealed || pipe?.runtimeRepaired),
+      consistency: consistency.message,
+      title: sceneMetadata?.title || '',
+    });
   }
 
   async runPreview(seq) {

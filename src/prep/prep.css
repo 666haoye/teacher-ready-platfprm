@@ -255,64 +255,22 @@
   min-height: 0;
 }
 
-.prep-wizard-nav {
-  width: 100%;
-}
-.prep-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.prep-step {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: var(--shadow-sm);
-  transition: border-color .18s var(--ease), background .18s var(--ease);
-}
-.prep-step-btn {
-  width: 100%;
+.prep-backbar {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+  gap: 12px;
+  width: 100%;
 }
-.prep-step-btn:disabled { cursor: default; }
-.prep-step-btn:not(:disabled):hover { background: rgba(15, 143, 122, 0.04); }
-.prep-step-no {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--surface-2);
+.prep-back-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.prep-backbar-title {
   color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
-.prep-step-copy strong { display: block; font-size: 13px; color: var(--ink-2); }
-.prep-step-copy small { display: block; margin-top: 1px; color: var(--muted-2); font-size: 11px; }
-.prep-step.is-active {
-  border-color: var(--brand);
-  background: linear-gradient(180deg, #f5fcf9, #fff);
-  box-shadow: 0 0 0 2px rgba(15, 143, 122, 0.12);
-}
-.prep-step.is-active .prep-step-no { background: var(--brand); color: #fff; }
-.prep-step.is-done {
-  border-color: #bfe3da;
-  background: #f2faf7;
-}
-.prep-step.is-done .prep-step-no { background: var(--brand-ink); color: #fff; }
-.prep-step.is-skipped { opacity: .68; }
 
 #prep-active-task {
   flex: 1 1 auto;
@@ -326,7 +284,7 @@
   min-height: 0;
 }
 .prep-step-narrow {
-  width: min(920px, 100%);
+  width: min(860px, 100%);
   margin: 0 auto;
   display: grid;
   gap: 14px;
@@ -338,23 +296,35 @@
   flex-direction: column;
 }
 
-/* 底部翻页栏 */
-.prep-wizard-footer {
-  display: flex;
+/* 极简等待加载态 */
+.prep-skeleton-minimal {
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: var(--shadow-sm);
-}
-.prep-wizard-hint {
-  flex: 1 1 auto;
   text-align: center;
-  color: var(--muted);
-  font-size: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  gap: 12px;
+}
+.prep-skeleton-minimal strong {
+  color: #163830;
+  font-size: 16px;
+}
+.prep-skeleton-minimal p {
+  margin: 0;
+  color: #536860;
+  font-size: 13px;
+}
+.prep-skeleton-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e5db;
+  overflow: hidden;
+}
+.prep-skeleton-progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #205749, #087e72);
+  transition: width 0.45s ease;
 }
 
 /* 通用卡片与按钮 */
